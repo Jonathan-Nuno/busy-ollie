@@ -99,22 +99,22 @@ const readOn = ({ helpers }: Live, isStill: boolean): void =>
     reads.t = isStill ? READING_STILL : reads.age
     if (reads.age >= (isStill ? STILL : READS[reads.how])) delete helper.reads
   })
-const flyOn = (live: Live, room: number): void => {
+const flyOn = (live: Live, clear: number): void => {
   live.planes = live.planes.filter(plane => {
     plane.t += FRAME
     // Whom it is for may be somewhere else all at once, but it only ever glides there.
     const at = helperOf(live, plane.to)?.place ?? plane.place ?? 0
     plane.place = plane.place === undefined ? at : plane.place + Math.max(-GLIDE, Math.min(GLIDE, at - plane.place))
-    if (plane.fallen === undefined && !canSee(live, room, plane.to)) plane.fallen = 0
+    if (plane.fallen === undefined && !canSee(live, clear, plane.to)) plane.fallen = 0
     if (plane.fallen !== undefined) return (plane.fallen += 1 / FALL) < 1
     // It sees one coming in, and stops what it is doing.
     if (!plane.isDiving && plane.t >= landsAt(plane) - 1.5) {
-      arrive(live, room, plane.to, 'page')
+      arrive(live, clear, plane.to, 'page')
       const reads = helperOf(live, plane.to)?.reads
       if (reads?.how === 'page' && reads.age === 0) reads.age = reads.t = plane.t - opensAt(plane)
     }
     if (plane.t < opensAt(plane)) return true
-    arrive(live, room, plane.to, 'page')
+    arrive(live, clear, plane.to, 'page')
     return false
   })
 }
@@ -131,10 +131,11 @@ const callOne = (live: Live, room: number, show: Show, to: number): void => {
   Object.assign(show, { age: 0, t: 0, to, isSeen: canSee(live, room, to), isSent: false, keys: live.beat })
 }
 /**
- * He begins with the first that waits. The ways take turns, but nothing flies without a mini to be seen. A letter needs a
- * moment for his screen to be cleared, unless he is only coming up at it now.
+ * He begins with the first that waits. The ways take turns, but nothing flies without a mini to be seen, nor to one that
+ * has something over it: only the first `clear` places are open to the sky. A letter needs a moment for his screen to be
+ * cleared, unless he is only coming up at it now.
  */
-const beginShow = (live: Live, room: number, isStill: boolean, isComingUp: boolean): void => {
+const beginShow = (live: Live, room: number, isStill: boolean, isComingUp: boolean, clear: number): void => {
   const { waiting, last } = live.post
   const mail = waiting[0]?.mail
   if (mail === undefined) return
@@ -149,7 +150,7 @@ const beginShow = (live: Live, room: number, isStill: boolean, isComingUp: boole
     waiting.shift()
     return
   }
-  last.message = show.way = pick(MESSAGE, live.chosen, last.message, one => one.flies !== true || canSee(live, room, mail.to))?.id ?? ''
+  last.message = show.way = pick(MESSAGE, live.chosen, last.message, one => one.flies !== true || canSee(live, clear, mail.to))?.id ?? ''
   const isPlane = isThrown(show)
   setMoment(show, isStill)
   if (isStill) {
@@ -189,7 +190,7 @@ const goOn = (live: Live, show: Show): void => {
 }
 
 /** One frame of the message he is at. */
-const playOn = (live: Live, room: number, show: Show, isStill: boolean): void => {
+const playOn = (live: Live, room: number, show: Show, isStill: boolean, clear: number): void => {
   // Before it has changed hands there is nothing to be read yet, so it doesn't keep him.
   if (!isStill && isLetter(show) && live.post.letter?.isBehind === true && show.age < changesHands(show)) show.away ??= 0
   if (show.away === undefined) goOn(live, show)
@@ -214,7 +215,7 @@ const playOn = (live: Live, room: number, show: Show, isStill: boolean): void =>
   const next = live.post.waiting[0]?.mail.to
   const isSoon = show.age >= (messageOf(show)?.next ?? 0)
   if (isThrown(show)) {
-    if (isSoon && next !== undefined && canSee(live, room, next)) throwOne(live, show, next)
+    if (isSoon && next !== undefined && canSee(live, clear, next)) throwOne(live, show, next)
     else if (show.age >= lastsFor(show)) endShow(live)
     return
   }
@@ -259,7 +260,7 @@ const cutShort = (live: Live): void => {
 }
 
 /** One frame of all that goes between him and the others. It comes before the frame's own moving about. */
-export const deliver = (live: Live, room: number, isStill: boolean): void => {
+export const deliver = (live: Live, room: number, isStill: boolean, clear = room): void => {
   const { post } = live
   takeIn(live)
   follow(live)
@@ -281,10 +282,10 @@ export const deliver = (live: Live, room: number, isStill: boolean): void => {
   if (isStill) live.planes = []
 
   readOn(live, isStill)
-  flyOn(live, room)
-  if (live.show !== undefined) playOn(live, room, live.show, isStill)
+  flyOn(live, clear)
+  if (live.show !== undefined) playOn(live, room, live.show, isStill, clear)
   else if (post.waiting.length === 0) delete live.stop
-  else if (live.swap === DUCK && seatOf(live.scene, 0) !== -1 && live.scene !== 'nap' && post.waiting[0]?.mail.way === 'in') beginShow(live, room, isStill, true)
+  else if (live.swap === DUCK && seatOf(live.scene, 0) !== -1 && live.scene !== 'nap' && post.waiting[0]?.mail.way === 'in') beginShow(live, room, isStill, true, clear)
   // Asleep on his keyboard he gets up to his work first, or he would have hands and eyes for nothing.
   else if (live.swap !== undefined || live.finishing !== undefined || isGoing || seatOf(live.scene, 0) === -1 || live.scene === 'nap' || live.off !== undefined || isLookingUp(live)) delete live.stop
   else {
@@ -292,7 +293,7 @@ export const deliver = (live: Live, room: number, isStill: boolean): void => {
       live.stop = 0
       moveHands(live, false)
     }
-    if (isStill || live.stop >= FINISH || isFinished(live)) beginShow(live, room, isStill, false)
+    if (isStill || live.stop >= FINISH || isFinished(live)) beginShow(live, room, isStill, false, clear)
   }
   live.isMinding = live.wanted === 'done' && (live.planes.length > 0 || live.helpers.some(({ reads }) => reads !== undefined))
 }

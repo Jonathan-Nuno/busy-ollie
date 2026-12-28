@@ -1,6 +1,6 @@
 {
   "name": "busy-ollie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ollie the Maltipoo on the message box, who acts out what Claude is doing, in the desktop app and in the terminal. Changes nothing else about how Claude Code looks.",
   "author": { "name": "Jonathan-Nuno" },
   "license": "MIT",

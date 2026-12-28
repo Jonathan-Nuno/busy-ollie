@@ -248,7 +248,7 @@ test('when the window changes width he is where he belongs at once, and stays th
   const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
   await ui.advance(1000)
   const seen: unknown[] = []
-  for (const [floatColumns, room] of [[90, 1], [150, 5], [100, 3]] as const) {
+  for (const [floatColumns, room] of [[56, 1], [150, 5], [74, 3]] as const) {
     await ui.redraw(beside(floatColumns).props as never)
     // The app measures the new region and has him drawn once more, before his next tick.
     await ui.resize({ columns: Math.floor((WIDTH + room * HELPER_WIDTH) / PER_COLUMN), rows: 4 })
