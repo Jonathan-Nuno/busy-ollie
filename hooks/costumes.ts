@@ -298,7 +298,7 @@ export const CLOTHES: Record<string, Clothes> = {
 
 /**
  * `mouth` is how far under the top of his head his mouth is with it, if that isn't up above it, and `isOnMouth` for what is
- * right where it is. `isTied` is something around his neck.
+ * right where it is.
  */
 type Accessory = {
   name: string
@@ -310,10 +310,9 @@ type Accessory = {
   mouth?: number
   isOnMouth?: boolean
   isSealed?: boolean
-  isTied?: boolean
 }
 /** Around his neck, over his collar, which is that far under the top of his head. */
-const NECK = { view: [0, 24, 9], isTied: true } as const
+const NECK = { view: [0, 24, 9] } as const
 const COLLAR = 11
 /** What is tied round a pup's neck has the color of its collar, which is that of its bar, with white on it. On him it has colors of its own. */
 const tied = (own: string, marks: string): readonly [string, string] => (paint.bar === undefined ? [ink(own), ink(marks)] : [paint.bar, PAPER])

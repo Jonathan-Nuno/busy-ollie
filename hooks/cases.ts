@@ -1,7 +1,6 @@
 import type { Shell } from '../types'
 import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
-import { collarWith } from './minis'
 import type { Worn } from './minis'
 import { ACCENT, BLUE, body, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, INK, LINE, paint, PALE, PAPER, pick, pup, pupFace, put, r, RED, snout, TALL, times } from './pixels'
 import type { Look, Paw } from './pixels'
@@ -202,7 +201,7 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
   pup(1 + nudge, top, 48, {
-    collar: collarWith(worn, hat),
+    collar: hat,
     paws: [shrugs(1 - 2.5 * shrug), paw],
     looks: ex,
     clothes: worn && (() => worn.body(1 + nudge, top, 47)),

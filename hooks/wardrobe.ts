@@ -71,7 +71,6 @@ type Extra = {
   mouth?: number
   isOnMouth?: boolean
   isSealed?: boolean
-  isTied?: boolean
 }
 type Named<T> = Readonly<Record<string, T>>
 /** Everything for each slot by its name, in the order it is offered in. */
@@ -193,7 +192,7 @@ export const dress = (look: Look = NOTHING, cap = 0): void => {
   const hasNightcap = look.hat === 'nightcap'
   const gone = hasNightcap ? 0 : Math.min(1, cap / 0.8)
   const { garment, extra, hat, line, view, mouth, isCovered, isSealed, its, tall, low, top } = (gone < 1 ? hatted : hatless)(look)
-  Object.assign(dressed, { isCovered, isSealed, isTied: extra?.isTied === true, hasNightcap, ...(view && { view }), ...(mouth !== undefined && { mouth }) })
+  Object.assign(dressed, { isCovered, isSealed, hasNightcap, ...(view && { view }), ...(mouth !== undefined && { mouth }) })
 
   /** Where something on his shoulder stands: on his arm, or on the laptop he sits behind. */
   let floor: number | undefined

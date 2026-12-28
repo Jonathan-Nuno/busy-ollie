@@ -1,5 +1,4 @@
 import { DOG } from './dog'
-import { collarWith } from './minis'
 import type { Worn } from './minis'
 import { ACCENT, ease, edge, GRAY, HEIGHT, HELPER_WIDTH, inCoat, INK, INSET, LEFT, LINE, paint, PALE, PAPER, pup, pupFace, pupReach, put, r, times, WIDTH, within } from './pixels'
 import type { Look, Paw } from './pixels'
@@ -643,7 +642,7 @@ const portrait = (x: number, low: number, { color, coat, worn }: Known, isShut: 
   const floor = half(low)
   inCoat(coat, () =>
     pup(x - 6, floor - 8, floor, {
-      collar: collarWith(worn, color),
+      collar: color,
       clothes: worn && (() => worn.body(x - 6, floor - 8, floor)),
       hat: worn && (() => worn.hat(x - 6, floor - 8)),
       front: () => pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open', 0, 0, () => worn?.face(x - 4, floor - 6)),

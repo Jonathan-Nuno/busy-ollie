@@ -6,7 +6,7 @@ import type { LeftOn, Press } from './cases'
 import { him, IDLES, isIn, turnedFace, turning } from './idles'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Known, Place, Plane, Reading, Show, Staged } from './mail'
-import { collarWith, worn } from './minis'
+import { worn } from './minis'
 import { curled, flopped, FULL_PAGE, napping, ON_BIG, ON_LAPTOP, ON_SMALL, onGiant, OVER_LID, zeds } from './nap'
 import type { Bed, Desk } from './nap'
 import { ACCENT, anew, BLUE, body, clicked, drawnBy, ease, eyes, GOLD, GRAY, GREEN, HEIGHT, HELPER_WIDTH, inCoat, INK, INSET, keys, laid, LEFT, LINE, MINT, MOST_HELPERS, paint, PALE, PAPER, pick, pup, pupFace, pupSnout, put, r, RED, stamp, TALL, times, WIDTH, within } from './pixels'
@@ -275,7 +275,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
       // Both its paws are on the little desk in front of it, and go down in turn.
       inCoat(coat, () =>
         pup(middle - 6, top, desk + 5, {
-          collar: collarWith(on, color),
+          collar: color,
           paws: [[middle - 6, desk + (tap === 0 ? 2.5 : 1.5)], [middle + 3, desk + (tap === 1 ? 2.5 : 1.5)]],
           clothes: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.body(middle - 6, top, desk + 5))),
           hat: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.hat(middle - 6, top))),
@@ -757,7 +757,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
   // Its right paw is on the keys, or at its page, and on the ground once it is done.
   const grip = isDown ? 43 : holds ? holdsAt(reads) + 1 : 42
   pup(1, top, 48, {
-    collar: collarWith(on, color),
+    collar: color,
     paws: ['down', isDone ? 'down' : [13.5, grip]],
     raised: [0, wave],
     step: stride,

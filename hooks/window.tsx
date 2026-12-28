@@ -10,7 +10,7 @@ import { drawLines, drawPlanner, listLines, listPlanner, planner, stayAt } from 
 import { drawPlaybill, drawSettings, listPlaybill, listSettings, marked, playbill } from './playbill'
 import { anew, BLUE, body, eyes, GOLD, GREEN, inCoat, LEFT, paint, pick, pup, pupFace, RED } from './pixels'
 import type { Part } from './pixels'
-import { collarWith, worn } from './minis'
+import { worn } from './minis'
 import { frame } from './scenes'
 import { settingsNow } from './settings'
 import { styleHere, terminal } from './terminal'
@@ -164,7 +164,7 @@ const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
   // A pup of its own coat, with the collar of the first bar it would have.
   inCoat(who - 1, () =>
     pup(1, 37, 48, {
-      collar: collarWith(has, pick([GOLD, GREEN, BLUE, RED, '#ee8fb4'], who - 1)),
+      collar: pick([GOLD, GREEN, BLUE, RED, '#ee8fb4'], who - 1),
       clothes: has && (() => has.body(1, 37, 47)),
       hat: has && (() => has.hat(1, 37)),
       front: () => pupFace(1, 37, 'open', 0, 0, () => has?.face(3, 39)),

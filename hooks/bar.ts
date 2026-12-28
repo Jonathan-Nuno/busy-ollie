@@ -1,6 +1,6 @@
 import type { Look } from '../types'
 import { during, him, isIn } from './idles'
-import { collarWith, worn } from './minis'
+import { worn } from './minis'
 import { BLUE, ease, edge, GOLD, GREEN, inCoat, INK, LINE, MINT, paint, PALE, PAPER, pup, pupFace, put, r, times } from './pixels'
 import type { Paw } from './pixels'
 import { DIM, TIME_WIDE, timeAt } from './spent'
@@ -63,7 +63,7 @@ const guest = ({ x, look, hat, ex, isShut, isHappy, paw }: Guest): void => {
   const on = worn(look)
   const top = GUEST_TOP
   pup(x + 1, top, CRATE, {
-    collar: collarWith(on, hat),
+    collar: hat,
     paws: ['down', paw],
     looks: ex,
     clothes: on && (() => on.body(x + 1, top, CRATE - 1)),

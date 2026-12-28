@@ -320,6 +320,8 @@ test('all that is on his arm goes up with it when he waves, however many pieces 
   })
 })
 
+// ---- The right button ----
+
 test('a right-click on him asks for his wardrobe, wherever he is, and otherwise leaves him to what he is at', () => {
   for (const [act, computer] of [...SITUATIONS, ['compact', 0] as const, ['done', 2] as const]) {
     const [him, twin] = [0, 1].map(() => actor(calm(begin(doing(act, { computer, helpers: [1, 2] }))), { room: MOST_HELPERS })) as [Actor, Actor]

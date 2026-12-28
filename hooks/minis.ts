@@ -25,8 +25,6 @@ export type Worn = {
   /** What is on its face, by the left one of its eyes, just before they go over it. */
   face: (eye: number, y: number) => void
 }
-/** The color of the collar that shows on someone in that. Its clothes begin under it, so it is always the one it has. */
-export const collarWith = (_on: Worn | undefined, color: string): string | undefined => color
 
 // ---- Its own pictures ----
 

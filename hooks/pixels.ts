@@ -395,8 +395,7 @@ export type Look = 'open' | 'shut' | 'happy' | 'peek' | 'stir'
  * `over` is what goes in front of everything on his head as well. `view` is where his eyes stay: how far from his left side
  * to either side, and how far under the top of his head at the lowest and the highest. The rest is a hood, a collar or a
  * brim. `mouth` is how far down there his mouth reaches, if not as far as it does with nothing on. It is `isCovered` if it
- * doesn't show even when it is open, and `isSealed` if nothing gets out of it. `isTied` is for his clothes: there is
- * something around his neck, so they leave out a tie of their own.
+ * doesn't show even when it is open, and `isSealed` if nothing gets out of it.
  * With `hasNightcap` the hat he picked is his nightcap already, and `beard` is how far what is on his face reaches down from
  * the top of his eyes.
  */
@@ -413,7 +412,6 @@ export const dressed: {
   isCovered?: boolean
   isSealed?: boolean
   beard?: number
-  isTied?: boolean
   hasNightcap?: boolean
   hat?: Worn
 } = {}
