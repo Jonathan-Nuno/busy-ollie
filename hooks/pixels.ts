@@ -254,7 +254,11 @@ export const fur = (x: number, y: number, w: number, h: number, tone: 0 | 1 = 0)
 }
 /** The same for the finer pieces of anyone, which are on halves of a pixel. Drawn coarsely there are none, and they are on whole ones. */
 const soft = (x: number, y: number, w: number, h: number, tone: Tone = 0): void => {
-  paint.fur.push(...laid(() => (paint.isCoarse ? r(x, y, w, h, toneOf(tone)) : put(x, y, w, h, toneOf(tone)))))
+  const { length } = paint.parts
+  if (paint.isCoarse) r(x, y, w, h, toneOf(tone))
+  else put(x, y, w, h, toneOf(tone))
+  const part = paint.parts[length]
+  if (part !== undefined) paint.fur.push(part)
 }
 /** A piece of someone: its left, its top, and how wide and high it is. */
 type Box = readonly [x: number, y: number, w: number, h: number]
