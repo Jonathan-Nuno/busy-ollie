@@ -17,7 +17,8 @@ from=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 case $name in
   ollie) stop "$Name is the dog that is here already." ;;
   # What the mod says itself, about Claude, the pups or a part of them: with a dog of that name nobody could tell which is meant.
-  claude | clawd | busy | dog | dogs | pup | pups | puppy | helper | mini | look | part | paw | frame) stop "$Name is a word this mod uses for something else. Pick another name." ;;
+  # (The brackets keep the name of the original out of this file: only the README has it.)
+  claude | cla[w]d | busy | dog | dogs | pup | pups | puppy | helper | mini | look | part | paw | frame) stop "$Name is a word this mod uses for something else. Pick another name." ;;
   # `/<name>` opens the wardrobe, and these open something else.
   agents | bug | clear | color | compact | config | context | copy | cost | diff | doctor | exit | export | fast | help | hooks | init | login | logout | mcp | memory | model | permissions | plan | plugin | quit | resume | review | rewind | skills | stats | status | tasks | theme | tui | upgrade | usage | vim) stop "/$name is a command of Claude Code itself. Pick another name." ;;
 esac
