@@ -8,9 +8,9 @@ import { favouritesNow, forgetLook, isSameEveryone, pickedNow, saveLook, SEASONA
 import { CREWS } from './crews'
 import { drawLines, drawPlanner, listLines, listPlanner, planner, stayAt } from './planner'
 import { drawPlaybill, drawSettings, listPlaybill, listSettings, marked, playbill } from './playbill'
-import { anew, BLUE, body, eyes, fur, GOLD, GREEN, inCoat, INK, LEFT, legs, miniEyes, paint, pick, pupBody, r, RED, stub } from './pixels'
+import { anew, BLUE, body, eyes, GOLD, GREEN, inCoat, LEFT, paint, pick, pup, pupFace, RED } from './pixels'
 import type { Part } from './pixels'
-import { miniLegs, ownHat, worn } from './minis'
+import { worn } from './minis'
 import { frame } from './scenes'
 import { settingsNow } from './settings'
 import { styleHere, terminal } from './terminal'
@@ -94,11 +94,7 @@ const withThis = (look: Look, slot: Slot, id: string): Look => {
 const standing = (look: Look): readonly Part[] => {
   Object.assign(paint, { ...anew(), coat: 0, origin: LEFT, drop: 0, isBlinking: false, window: undefined, into: 1, lean: 0, shrug: 0, turned: 0 })
   dress(look)
-  legs(12, 44)
-  stub(8, 36)
-  stub(35, 36, true)
-  body(12, 28)
-  eyes(16, 32, 'open', 14)
+  body(12, 28, undefined, undefined, () => eyes(16, 32, 'open', 14))
   sew()
   dress()
 
@@ -166,19 +162,16 @@ const himIn = (look: Look): Figure => once(idOf(look), () => figureOf(standing(l
 const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
   Object.assign(paint, { ...anew(), origin, drop: 0, isBlinking: false, window: undefined, into: 1, lean: 0, shrug: 0, turned: 0 })
   const has = worn(look)
-  inCoat(who - 1, () => {
-    miniLegs(0)
-    ;[0, 12].forEach(x => {
-      // Its left arm only just shows, and drawn coarsely its right one wouldn't.
-      fur(x > 0 && paint.isCoarse ? 13 : x, 41, 2, 2)
-      has?.arm(x, 41, x > 0)
-    })
-    pupBody(1, 37, 9)
-    if (has === undefined) ownHat(1, 37, pick([GOLD, GREEN, BLUE, RED, '#ee8fb4'], who - 1))
-    else has.body(1, 37, 46)
-    has?.face(4, 39)
-    miniEyes().forEach(x => r(x, 39, 1, 2, INK))
-  })
+  // A pup of its own coat, with the collar of the first bar it would have.
+  inCoat(who - 1, () =>
+    pup(1, 37, 48, {
+      collar: pick([GOLD, GREEN, BLUE, RED, '#ee8fb4'], who - 1),
+      clothes: has && (() => has.body(1, 37, 46)),
+      front: () => {
+        has?.face(3, 39)
+        pupFace(1, 37)
+      },
+    }))
 
   return paint.parts
 }

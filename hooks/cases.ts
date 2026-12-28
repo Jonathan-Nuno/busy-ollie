@@ -1,10 +1,9 @@
 import type { Shell } from '../types'
 import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
-import { miniLegs, ownHat } from './minis'
 import type { Worn } from './minis'
-import { ACCENT, BLUE, body, clicked, drawnBy, dressed, ease, eyes, fur, GOLD, GRAY, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, pupBody, put, r, RED, stub, times } from './pixels'
-import type { Look, Part } from './pixels'
+import { ACCENT, BLUE, body, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, INK, LINE, paint, PALE, PAPER, pick, pup, pupFace, put, r, RED, snout, TALL, times } from './pixels'
+import type { Look, Paw } from './pixels'
 
 /**
  * The times something is out of the ordinary: he can't get through to Claude, Claude won't do something, the usage has run
@@ -136,18 +135,25 @@ export const goodnight = (t: number, comes: number, cocoa: number, leaving: numb
   const squash = (isSettling ? 1 : 0) + 2.4 * nod
   const isAwake = isWoken || cap < 1 || cocoa < 0.5 || leaving > 0 || isIn(p, NODS[3] - 1, WIDE_AWAKE)
   const isShut = sip > 0.7 || nod > 0.6
-  him({ squash, right: sip - has, look: isShut ? 'shut' : isAwake ? 'open' : 'none', ey: cap < 1 ? -2 * (1 - ease(cap, 0, 1)) : 0 })
   const y = 28 + Math.round(squash)
-  // Heavy eyes: only the lower half of them.
-  if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) {
-    dressed.face?.(16, y + 4, 14)
-    ;[16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
-  }
-  nightcap(y, cap)
-  if (has <= 0) return
   const [a, b] = [38 - sip * 14, 48 - has * 13 - sip + nod]
-  mug(a, b, t)
-  hand(a + 5, b + 1)
+  // His cocoa is in his right paw, which has it from below.
+  him({
+    squash,
+    look: isShut ? 'shut' : isAwake ? 'open' : 'none',
+    ey: cap < 1 ? -2 * (1 - ease(cap, 0, 1)) : 0,
+    holds: ['down', has > 0 ? [a - 3.5, b + 2.5] : 'down'],
+    front: () => {
+      // Heavy eyes: only the lower half of them.
+      if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) {
+        dressed.face?.(16, y + 4, 14)
+        snout(16, y + 4, 14, 'shut')
+        ;[16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
+      }
+      if (has > 0) mug(a, b, t)
+    },
+  })
+  nightcap(y, cap)
 }
 
 /** Whether he is in the middle of a movement there that is worth drawing between one tenth of a second and the next. */
@@ -161,7 +167,8 @@ export const GIVES_OUT = 21.5
 export const NOTICED = [5, 20] as const
 /**
  * A helper whose work failed or was stopped, `u` tenths of a second ago: its little screen gives out, it taps the side
- * twice, shrugs and shuts the lid. Only one that failed gets the cross and the smoke, since nothing went wrong otherwise.
+ * twice with its paw, shrugs and shuts the lid. Only one that failed gets the cross and the smoke, since nothing went wrong
+ * otherwise. `hat` is the color of its bar, which its collar has.
  */
 export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: boolean, worn?: Worn): void => {
   const nudge = isIn(u, 5.5, 7) || isIn(u, 8.5, 10) ? 1 : 0
@@ -187,27 +194,24 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     const size = v > 0.6 ? 1 : 2
     if (v > 0 && v < 1) r(27 + i * 2 + Math.sin(v * 5) * 1.5, 30 - v * 9, size, size, LINE)
   })
-  miniLegs(nudge)
-  ;[
-    [0, top + 4 - 3 * shrug],
-    [12, top + 4 - (isReaching ? 3 : 3 * shrug)],
-  ].forEach(([x = 0, y = 0]) => {
-    fur(x + nudge, y, 2, 2)
-    worn?.arm((x > 0 ? 13 : 0) + nudge, Math.round(y), x > 0)
-    worn?.side((x > 0 ? 13 : 0) + nudge, Math.round(y) + 2, top + 5, x > 0)
-  })
-  pupBody(1 + nudge, top, 46 - top)
-  if (worn === undefined) ownHat(1 + nudge, top, hat)
-  worn?.body(1 + nudge, top, 46)
-  if (u < 11) {
-    const [x, y] = isReaching ? [14, 38] : [13, 41]
-    fur(x + nudge, y, 2, 2, 1)
-    worn?.arm(x + nudge, y, true)
-  }
+  // Its right paw is on the keys, then at the side of its laptop, and then both are up as it shrugs.
+  const paw: Paw = u >= 11 ? 'down' : isReaching ? [14.5 + nudge, 38.5] : [13.5 + nudge, 42]
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
-  worn?.face(3 + ex + nudge, top + 2)
-  miniEyes().map(q => (paint.isCoarse ? q - ex : q - 1)).forEach(q => (shrug > 0.5 || isBlinking ? r(q + ex - (ex > 0 ? 1 : 0) + nudge, top + 3, 2, 1, INK) : r(q + ex + nudge, top + 2, 1, 2, INK)))
+  pup(1 + nudge, top, 48, {
+    collar: hat,
+    paws: ['down', paw],
+    raised: [4 * shrug, u < 11 ? 0 : 4 * shrug],
+    clothes: worn && (() => worn.body(1 + nudge, top, 46)),
+    sleeve: worn && ((x, y, isRight) => {
+      worn.arm(x, y, isRight)
+      worn.side(x, y + 2, top + 5, isRight)
+    }),
+    front: () => {
+      worn?.face(3 + ex + nudge, top + 2)
+      pupFace(1 + nudge, top, shrug > 0.5 || isBlinking ? 'shut' : 'open', ex)
+    },
+  })
 }
 /** In a narrow window it is only a picture on his screen, and there the call drops. */
 export const callDrops = (x: number, y: number, w: number, h: number, hasFailed: boolean): void => {
@@ -331,19 +335,17 @@ const softLaptop = (flat: number, dent: number, drop: number, page: () => void):
   const give = dent * ease(flat, 0.05, 0.6)
   bend(page, cuts, toX, (y, x) => toY(y, Math.max(seat, seatOn(0) + drop) - give * riseAt(x)))
 }
-/** Him on something whose top is at `top`: `sit` from 0, on his feet, to 3, sat down with his toes over the edge. */
+/** Him on something whose top is at `top`: `sit` from 0, on his feet, to 3, sat down on it, his paws where they were. */
 const perched = (top: number, sit: number, air: number, look: Look, ex: number, ey: number, arms: number, give: number): void => {
   const { drop } = paint
   paint.drop = drop + top - 48 - air
   if (sit < 1) him({ look, ex, ey, left: arms, right: arms, squash: give })
   else {
     const down = Math.round(sit) + give
-    stub(8, 36 + down - arms)
-    stub(35, 36 + down - arms, true)
-    body(12, 28 + down, 20 - down)
-    fur(14, 47, 5, 2, 1)
-    fur(29, 47, 5, 2, 1)
-    eyes(16 + ex, 32 + down + ey, look, 14)
+    const { raised } = paint
+    paint.raised = [raised[0] + arms, raised[1] + arms]
+    body(12, 28 + down, TALL - down, undefined, () => eyes(16 + ex, 32 + down + ey, look, 14))
+    paint.raised = raised
   }
   paint.drop = drop
 }

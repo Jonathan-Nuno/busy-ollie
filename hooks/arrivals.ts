@@ -1,5 +1,5 @@
-import { body, dressed, ease, eyes, fur, GRAY, GREEN, INK, legs, LINE, MINT, paint, PALE, PAPER, r, RED, stub, within } from './pixels'
-import type { Look } from './pixels'
+import { body, dressed, ease, eyes, GRAY, GREEN, INK, LINE, MINT, paint, PALE, PAPER, r, RED, TALL, within } from './pixels'
+import type { Look, Paws } from './pixels'
 import { pickPlace } from './repertoire'
 import type { Chosen, Kind, Turn } from './repertoire'
 import { dress } from './wardrobe'
@@ -16,14 +16,14 @@ const tallest = (): number => dressed.hat?.tall ?? 0
 /** Far enough down for nothing of him to show, whatever he has on his head. */
 const hidden = (): number => 20 + tallest()
 
-type How = { down?: number; squash?: number; arms?: number; wave?: number; look?: Look; ex?: number; ey?: number }
-const him = ({ down = 0, squash = 0, arms = 0, wave = 0, look = 'open', ex = 0, ey = 0 }: How = {}): void => {
+/** `arms` is how far both his front legs are up, `wave` how much further the right one is, and `paws` where they are, if not on the ground. */
+type How = { down?: number; squash?: number; arms?: number; wave?: number; look?: Look; ex?: number; ey?: number; paws?: Paws }
+const him = ({ down = 0, squash = 0, arms = 0, wave = 0, look = 'open', ex = 0, ey = 0, paws }: How = {}): void => {
+  const { raised } = paint
   paint.drop += down
-  legs(12, 44)
-  stub(8, 36 - arms + squash)
-  stub(35, 36 - arms - wave + squash, true)
-  body(12, 28 + squash, 16 - squash)
-  eyes(16 + ex, 32 + squash + ey, look, 14)
+  paint.raised = [raised[0] + arms, raised[1] + arms + wave]
+  body(12, 28 + squash, TALL - squash, paws, () => eyes(16 + ex, 32 + squash + ey, look, 14))
+  paint.raised = raised
   paint.drop -= down
 }
 /** Up from behind the message box, a little too far, and settled. */
@@ -32,22 +32,15 @@ const popsUp = (t: number): How => ({ down: hidden() * (1 - ease(t, 0, 7)) - 4 *
 /** How far down he is while only his eyes are over the edge. */
 const PEEKING = 11
 const climbsUp = (t: number): void => {
-  // Hands over the edge, a look about, and then he heaves himself up.
+  // His paws over the edge, a look about, and then he heaves himself up.
   const grip = 3 * ease(t, 0, 4) * (1 - along(t, 33, 36))
-  if (t >= 9) {
-    const hop = 3 * arc(t, 34, 43)
-    const down = t < 32 ? hidden() - (hidden() - PEEKING) * ease(t, 9, 14) : PEEKING * (1 - ease(t, 32, 39)) - hop
-    const squash = 3 * arc(t, 42, 49) + 1.5 * arc(t, 28, 33)
-    const [ex, look] = [t >= 16 && t < 22 ? -3 : t >= 24 && t < 30 ? 3 : 0, t >= 22 && t < 24 ? 'shut' : 'open'] as const
-    if (t > 33) him({ down, squash, arms: hop, ex, look })
-    else {
-      paint.drop += down
-      body(12, 28 + squash, 16 - squash)
-      eyes(16 + ex, 32 + squash, look, 14)
-      paint.drop -= down
-    }
-  }
-  if (grip > 0) [6, 37].forEach(x => fur(x, 48 - grip, 5, 3, 1))
+  const hop = 3 * arc(t, 34, 43)
+  const down = t < 9 ? hidden() : t < 32 ? hidden() - (hidden() - PEEKING) * ease(t, 9, 14) : PEEKING * (1 - ease(t, 32, 39)) - hop
+  const squash = 3 * arc(t, 42, 49) + 1.5 * arc(t, 28, 33)
+  const [ex, look] = [t >= 16 && t < 22 ? -3 : t >= 24 && t < 30 ? 3 : 0, t >= 22 && t < 24 ? 'shut' : 'open'] as const
+  // They are his own two, up from where the rest of him is, on either side of him.
+  const high = 48 - grip - down
+  him({ down, squash, arms: t > 33 ? hop : 0, ex, look, ...(grip > 0.5 && { paws: [[6.5, high], [36, high]] as const }) })
 }
 
 const dropsIn = (t: number): void => {

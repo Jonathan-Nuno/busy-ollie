@@ -1,3 +1,5 @@
+import { DOG } from './dog'
+
 /** One flat rectangle: x, y, width, height, color, in his own small pixels. */
 export type Part = readonly [number, number, number, number, string]
 
@@ -16,11 +18,11 @@ export const INSET = 2
 export const MOST_HELPERS = 5
 export const HEIGHT = 48
 
-/** The two colors of the coats below, by the names the tests know them by. Nothing is drawn in them by name: that goes by `COATS`. */
-export const CLAY = '#d97757'
-export const HAND = '#bf5f3e'
-/** For what is set off on a screen, on his things or in the window, and is nobody's fur. */
-export const ACCENT = '#d97757'
+/** His fur and the shade of it, by the names the tests know them by. Nothing is drawn in them by name: that goes by `COATS`. */
+export const CLAY: string = DOG.coat.fur
+export const HAND: string = DOG.coat.shade
+/** For what is set off on a screen, on his things or in the window, and is nobody's fur: the blue of his collar. */
+export const ACCENT: string = DOG.collar
 export const INK = '#1f1e1d'
 export const PAPER = '#f4f1ea'
 export const LINE = '#9aa8a0'
@@ -32,15 +34,23 @@ export const BLUE = '#6aabf1'
 export const PALE = '#c9d6ce'
 export const GRAY = '#7f958a'
 
-/** A coat: its fur, and the shade of that on paws. */
-type Coat = { fur: string; shade: string }
-/** The coats there are, by the look of whoever wears it. They are read again for every piece. */
+/** A tuft on top of a head: how far from its left side, how far up, and how wide. */
+type Tuft = readonly [across: number, up: number, wide: number]
+/**
+ * A coat: its fur, the shade of that on ears and paws, the thin rim around it, and the lighter fur round a pup's eyes and
+ * nose, or those would be lost on a dark one. `ears` is how long a pup's ears are, and `top` the tufts on its head.
+ */
+type Coat = { fur: string; shade: string; rim: string; muzzle: string; ears: number; top: readonly Tuft[] }
+/**
+ * The coats there are, by the look of whoever wears it. The first is his own, from `dog.ts`, and the pup that has it is a
+ * small one of him. They are read again for every piece.
+ */
 export const COATS: [Coat, ...Coat[]] = [
-  { fur: CLAY, shade: HAND },
-  { fur: CLAY, shade: HAND },
-  { fur: CLAY, shade: HAND },
-  { fur: CLAY, shade: HAND },
-  { fur: CLAY, shade: HAND },
+  { ...DOG.coat, ears: 5, top: [[1.5, 1, 9], [3, 1.5, 2.5], [6.5, 1.5, 2.5]] },
+  { fur: '#efbd86', shade: '#d99a5b', rim: '#9a6233', muzzle: '#fae0bf', ears: 6.5, top: [[1.5, 1, 9]] },
+  { fur: '#a9724e', shade: '#80502f', rim: '#54331d', muzzle: '#d9ab85', ears: 5, top: [[1, 1, 2.5], [4.5, 1.5, 3], [8.5, 1, 2.5]] },
+  { fur: '#c3c8ce', shade: '#979fa9', rim: '#6a717a', muzzle: '#eef0f2', ears: 4, top: [[1.5, 1, 9], [5, 2.5, 2]] },
+  { fur: '#5d5856', shade: '#3d3937', rim: '#8b8480', muzzle: '#d8d0c8', ears: 5.5, top: [[1.5, 1, 9], [2.5, 1.5, 7]] },
 ]
 /** Whether it is the color of someone's fur. */
 export const isCoat = (color: string | undefined): boolean => COATS.some(({ fur }) => fur === color)
@@ -220,8 +230,11 @@ export const stamp = (x: number, y: number, rows: readonly string[], inks: Reado
     for (const run of row.matchAll(/([^.])\1*/g)) put(x + run.index / 2, y + j / 2, run[0].length / 2, 0.5, inks[run[1] ?? ''] ?? INK)
   })
 
-/** Where a helper's eyes are, from its own left edge. Drawn coarsely they are a little nearer to each other, or one would be on the very edge of its face. */
-export const miniEyes = (): readonly [number, number] => (paint.isCoarse ? [3, 9] : [4, 11])
+/**
+ * Where a helper's eyes are as it turns to whoever clicked it, from its own left edge: one further right than it has them
+ * while it faces us, which is how a pup is drawn. Drawn coarsely they are where they always are.
+ */
+export const miniEyes = (): readonly [number, number] => (paint.isCoarse ? [3, 9] : [5, 10])
 
 // ---- Fur ----
 
@@ -234,14 +247,106 @@ export const inCoat = (which: number, draw: () => void): void => {
   draw()
   paint.coat = before
 }
+/** What a piece of someone is laid in: fur, the shade of it, the rim around it, or the lighter fur round a pup's nose. */
+type Tone = 0 | 1 | 2 | 3
+const toneOf = (tone: Tone): string => {
+  const { fur: plain, shade, rim, muzzle } = coat()
+
+  return tone === 1 ? shade : tone === 2 ? rim : tone === 3 ? muzzle : plain
+}
 /** Lays one piece of anyone, on whole pixels, or on halves of them for someone drawn half as big: fur, or with a `tone` of 1 the shade of it. */
 export const fur = (x: number, y: number, w: number, h: number, tone: 0 | 1 = 0): void => {
-  const { fur: plain, shade } = coat()
-  paint.fur.push(...laid(() => r(x, y, w, h, tone === 1 ? shade : plain)))
+  paint.fur.push(...laid(() => r(x, y, w, h, toneOf(tone))))
 }
-/** The body of someone half his size, 12 across. */
-export const pupBody = (x: number, y: number, h: number): void => {
-  ;[paint.pup] = laid(() => fur(x, y, 12, h))
+/** The same for the finer pieces of anyone, which are on halves of a pixel. Drawn coarsely there are none, and they are on whole ones. */
+const soft = (x: number, y: number, w: number, h: number, tone: Tone = 0): void => {
+  paint.fur.push(...laid(() => (paint.isCoarse ? r(x, y, w, h, toneOf(tone)) : put(x, y, w, h, toneOf(tone)))))
+}
+/** A piece of someone: its left, its top, and how wide and high it is. */
+type Box = readonly [x: number, y: number, w: number, h: number]
+/** The thin rim under a piece, or it is lost on a background as light as it is. Drawn coarsely nothing is that thin. */
+const rim = ([x, y, w, h]: Box): void => {
+  if (!paint.isCoarse) soft(x - thin(), y - thin(), w + thin() * 2, h + thin() * 2, 2)
+}
+/** Something made of several pieces: one rim under all of them and then the pieces, so that there is no line inside it. */
+const shape = (pieces: readonly Box[], tone: Tone = 0): void => {
+  pieces.forEach(rim)
+  pieces.forEach(piece => soft(...piece, tone))
+}
+
+// ---- Front legs ----
+
+/** Where a front paw is: `down` on the ground, or lifted to a place, which is the top left of the paw itself. */
+export type Paw = 'down' | readonly [x: number, y: number]
+export type Paws = readonly [left: Paw, right: Paw]
+const ON_THE_GROUND: Paws = ['down', 'down']
+type Spot = readonly [x: number, y: number]
+/**
+ * How a front leg is built: how wide and high a piece of it is, how much of its end is paw, lengthways (`tip`) or across
+ * (`pad`), how far a raised one reaches out to the side before it goes up (`reach`), how long it is from there (`long`),
+ * and how wide a paw is on the ground with the line that sets it off (`foot`, `toe`, `shin`).
+ */
+type Leg = { wide: number; high: number; tip: number; pad: number; reach: number; long: number; foot: number; toe: number; shin: number }
+const HIS: Leg = { wide: 5.5, high: 4, tip: 2.5, pad: 2, reach: 8.5, long: 9, foot: 5.5, toe: 2, shin: 5 }
+const A_PUPS: Leg = { wide: 3, high: 2, tip: 1.5, pad: 1, reach: 4.5, long: 4.5, foot: 3, toe: 1, shin: 2.5 }
+/** How little a leg is raised before it leaves the ground at all. */
+const LEAST = 0.5
+/**
+ * The way of a leg that is raised by `up`, from the chest at `from`: out from where it stood to the side first, and from
+ * there up beside the head, where it swings in over the ear and out again.
+ */
+const raisedBy = (up: number, [x, y]: Spot, ground: number, isRight: boolean, { high, reach, long }: Leg): readonly Spot[] => {
+  const side = isRight ? 1 : -1
+  const stood = ground - high
+  if (up <= 3) return [[x, y], [x + (side * reach * up) / 3, stood + ((y - stood) * up) / 3]]
+  const far = long * Math.min(1, (up - 3) / 2)
+  const tilt = ((-35 + 45 * Math.max(0, Math.min(1, (up - 5) / 4))) * Math.PI) / 180
+
+  return [[x, y], [x + side * reach, y], [x + side * (reach + far * Math.sin(tilt)), y - far * Math.cos(tilt)]]
+}
+/** Where a leg goes that is not on the ground, if it isn't: from the chest to the place its paw is at, or raised by `up`. */
+const wayOf = (paw: Paw, up: number, chest: Spot, ground: number, isRight: boolean, leg: Leg): readonly Spot[] | undefined => {
+  if (paw === 'down') return up < LEAST ? undefined : raisedBy(up, chest, ground, isRight, leg)
+  const [x, y] = paw
+
+  // One that would be in the ground is on it.
+  return y - up > ground - leg.high ? undefined : [chest, [x, y - up]]
+}
+/**
+ * A leg that is off the ground, in front of all the rest: from the chest by way of each of these to the paw, which is the
+ * last. It has its own rim all round but at the shoulder, where it runs on into the chest. Answers where the paw is.
+ */
+const lifted = (way: readonly Spot[], { wide, high, tip, pad }: Leg): Spot => {
+  const [from = [0, 0]] = way
+  const pieces: Box[] = []
+  let [dx, dy, x, y] = [0, 1, ...from]
+  way.slice(1).forEach(([toX, toY], i) => {
+    const [fx, fy] = way[i] ?? from
+    if (toX === fx && toY === fy) return
+    ;[dx, dy, x, y] = [toX - fx, toY - fy, half(toX), half(toY)]
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx) / (wide - (wide > 4 ? 1.5 : 1)), Math.abs(dy) / (high - (high > 3 ? 1 : 0.5)))))
+    const at = (k: number): Spot => [half(fx + (dx * k) / steps), half(fy + (dy * k) / steps)]
+    const [nx, ny] = at(1)
+    // Straight along or straight up it is one piece.
+    if (dx === 0 || dy === 0) pieces.push([Math.min(nx, x), Math.min(ny, y), Math.abs(x - nx) + wide, Math.abs(y - ny) + high])
+    else times(steps, k => pieces.push([...at(k + 1), wide, high]))
+  })
+  pieces.forEach(rim)
+  soft(half(from[0]), half(from[1]), wide, high)
+  pieces.forEach(piece => soft(...piece))
+  // Its paw is the end of it, whichever way that points.
+  if (Math.abs(dx) > Math.abs(dy)) soft(dx > 0 ? x + wide - tip : x, y, tip, high, 1)
+  else soft(x, dy < 0 ? y : y + high - pad, wide, pad, 1)
+
+  return [x, y]
+}
+/** A paw on the ground, `up` off it as it takes a step: the paw itself, and a thin line up its inner side that sets the leg off. */
+const standing = (x: number, ground: number, isRight: boolean, up: number, { foot, toe, shin }: Leg, most = shin): void => {
+  const line = thin()
+  const long = Math.max(toe, Math.min(shin, most))
+  if (!paint.isCoarse) soft(isRight ? x - line : x + foot, ground - long, line, long, 2)
+  if (up > 0 && !paint.isCoarse) soft(x, ground - up, foot, line, 2)
+  soft(x, ground - toe - up, foot, toe, 1)
 }
 
 // ---- Ollie's own pieces ----
@@ -281,20 +386,74 @@ export type View = readonly [left: number, right: number, low: number, high?: nu
  * `isOnEars` is one that is where his headphones would go.
  */
 export type Worn = { x: number; y: number; draw: (x: number, y: number) => void; tall: number; over: (from: number, to: number) => number; isOnEars: boolean }
-export const body = (x: number, y: number, h = 16): void => {
+/** How far under the top of his head his collar ends, and his chest begins. */
+const NECK = 13
+/** How high he is at the least for his collar to show. */
+const COLLARED = 16
+/** How much of him shows under what he has on as he stands: his clothes are cut for a body that ends this far above the ground. */
+export const UNDER = 4
+/** How high all of him is as he stands, from the top of his head to the ground. */
+export const TALL = 20
+/**
+ * All of him but his face, in one go. `x` and `y` are the top left of his head and `h` is how high he is from there to
+ * the ground he stands on: his body goes all the way down to it at its full width. `paws` says where each front leg is,
+ * the left one first, and no pose can add a third. It lays his body, the legs that are down, his clothes and his ears,
+ * then runs `front`, which is whatever is in front of him but behind a lifted leg, his face and his keys for instance,
+ * and then each lifted leg from his chest to its paw, with its sleeve. A shrug, a raised arm and a wave lift a leg that
+ * is down, and take one that is up further up.
+ */
+export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND, front?: () => void): void => {
   const dip = Math.round(paint.dip)
-  ;[paint.torso] = laid(() => fur(x + paint.lean, y + dip, 24, h - dip))
-  paint.head = [Math.round(x + paint.lean), Math.round(y + dip)]
-  dressed.body?.(Math.round(x + paint.lean), Math.round(y + dip), Math.round(h - dip))
+  const [feet, left, top, ground] = [Math.round(x), Math.round(x + paint.lean), Math.round(y + dip), Math.round(y + h)]
+  const wide = 24 + paint.wider
+  const neck = Math.min(ground, top + NECK)
+  const { fluff, ear, collar, tag } = DOG
+  // His head, his chest under it where he leans off his feet, and the tufts on top of it.
+  const head: Box = left === feet ? [left, top, wide, ground - top] : [left, top, wide, neck - top]
+  const chest: Box[] = left === feet || ground <= neck ? [] : [[feet, neck, wide, ground - neck]]
+  const tufts = fluff.map(([q, up, w]): Box => [left + widened(q), top - up, widened(q + w) - widened(q), 2])
+  ;[head, ...chest, ...tufts].forEach(rim)
+  ;[paint.torso] = laid(() => soft(...head))
+  ;[...chest, ...tufts].forEach(piece => soft(...piece))
+  paint.head = [left, top]
+  // Lying down his chin is on it.
+  if (ground - top >= COLLARED) {
+    r(left, top + NECK - 2, wide, 2, collar)
+    const hangs = left + widened(11) + paint.turned
+    if (!paint.isCoarse && !isBack() && hangs >= left && hangs <= left + wide - 2) r(hangs, top + NECK - 1, 2, 2, tag)
+  }
+  const ups = [0, 1].map(i => paint.shrug + (paint.raised[i] ?? 0) + (i === 1 ? (clicked.wave ?? 0) : 0))
+  const shoulder = Math.min(neck, ground - HIS.high)
+  const ways = paws.map((paw, i) => wayOf(paw, ups[i] ?? 0, [feet + (i === 1 ? wide - HIS.wide : 0), shoulder], ground, i === 1, HIS))
+  if (ground - top > 6 && !paint.isCoarse) ways.forEach((way, i) => (way === undefined ? standing(feet + (i === 1 ? wide - HIS.foot : 0), ground, i === 1, 0, HIS, ground - neck) : undefined))
+  dressed.body?.(left, top, ground - top - (paint.wider > 0 ? 0 : UNDER))
+  // His ears hang over his cheeks.
+  ;[false, true].forEach(isRight => shape(ear.pieces.map(([e, down, w, v]): Box => [isRight ? left + wide + ear.out - e - w : left - ear.out + e, top + down, w, v]), 1))
+  front?.()
+  ways.forEach((way, i) => {
+    if (way === undefined) return
+    const [px, py] = lifted(way, HIS)
+    dressed.arm?.(Math.round(i === 1 ? px + HIS.wide - 5 : px), Math.round(py), i === 1)
+  })
 }
-export const stub = (x: number, y: number, isRight = false): void => {
-  const up = paint.shrug + paint.raised[isRight ? 1 : 0] + (isRight ? (clicked.wave ?? 0) : 0)
-  fur(x + paint.lean, y - up, 5, 4)
-  dressed.arm?.(Math.round(x + paint.lean), Math.round(y - up), isRight)
+/** His tail, which shows behind him while he lies down: over his back, by his right side and the top of it. */
+export const tail = (x: number, y: number): void => shape(DOG.tail.map(([back, up, w, h]): Box => [x - back, y - up, w, h]))
+/** The same as it lies round in front of him once he is curled up, by his right side and the ground. Its tip is the end of it. */
+export const tailRound = (x: number, ground: number): void => {
+  const [[back = 0, up = 0, , h = 0] = []] = DOG.curl
+  shape(DOG.curl.map(([from, high, w, tall]): Box => [x - from, ground - high, w, tall]))
+  soft(x - back, ground - up, 2.5, h, 1)
 }
-export const legs = (x: number, y: number): void => [2, 6, 16, 20].forEach(q => fur(x + q, y - 1, 2, 5))
-export const hand = (x: number, y: number): void => fur(x, y - paint.shrug, 4, 4, 1)
 export const keys = (x: number, y: number, n: number, gap: number): void => times(n, i => r(x + i * gap, y, gap > 3 ? 2 : 1, 1, GRAY))
+/** His nose, the line of his mouth and his tongue, between his eyes. Drawn coarsely it is only his nose, on whole dots, or it would be a smear. */
+export const snout = (left: number, y: number, gap: number, look: Look): void => {
+  const mid = Math.round(left + gap / 2) + 1
+  const piece = ([across, down, w, h]: readonly [number, number, number, number], color: string): void => r(mid + across, y + down, w, h, color)
+  if (paint.isCoarse) return r(Math.round((mid + DOG.nose[0]) / 2) * 2, Math.round(y) + DOG.nose[1], DOG.nose[2], DOG.nose[3], INK)
+  if ((look === 'open' || look === 'happy') && dressed.isCovered !== true) piece(DOG.tongueOut[look === 'happy' ? 'smiling' : 'resting'], DOG.tongue)
+  if (look !== 'shut') piece(DOG.mouth, INK)
+  piece(DOG.nose, INK)
+}
 /** How far each eye reaches from where it is counted from, to its left and its right. */
 const REACH = { open: [0, 2], shut: [1, 3], happy: [2, 4], peek: [1, 3], stir: [1, 3] } as const
 /** Where his eyes are, in as much of a view as he has. */
@@ -313,6 +472,7 @@ export const eyes = (ahead: number, high: number, look: Look, apart = 12): void 
   if (clicked.him?.(ahead, high, apart) === true) return
   // What is on his face stays where it is as he smiles or blinks.
   dressed.face?.(...inView(ahead, high, 'open', apart))
+  snout(...inView(ahead, high, 'open', apart), look)
   const [left, y, gap] = inView(ahead, high, look === 'open' && paint.isBlinking ? 'shut' : look, apart)
   ;[left, left + gap].forEach((x, i) => {
     if ((look === 'open' && !paint.isBlinking) || (look === 'peek' && i === 1)) return r(x, y, 2, 4, INK)
@@ -322,4 +482,102 @@ export const eyes = (ahead: number, high: number, look: Look, apart = 12): void 
     r(x, y, 2, 2, INK)
     r(x + 2, y + 2, 2, 2, INK)
   })
+}
+
+// ---- The pups ----
+
+/** How a pup's eyes are: `ex` and `ey` further along and down than straight ahead while they are open. */
+export type PupLook = 'open' | 'shut' | 'happy'
+/** Where a pup's eyes are, from its left side. */
+const PUP_EYES = [3, 8] as const
+/** The lighter fur round a pup's eyes and nose, its nose and its tongue, by its left side and the top of its head. */
+export const pupSnout = (x: number, top: number, hasTongue = true): void => {
+  if (paint.isCoarse) return
+  PUP_EYES.forEach(q => soft(x + q - 0.5, top + 1.5, 2, 3, 3))
+  soft(x + 4, top + 3, 4, 2.5, 3)
+  put(x + 5, top + 3.5, 2, 1, INK)
+  if (hasTongue) put(x + 5.5, top + 4.5, 1, 1, DOG.tongue)
+}
+/** All of a pup's face. Drawn coarsely it is two eyes, a little nearer to its left side, or one would be on the very edge of it. */
+export const pupFace = (x: number, top: number, how: PupLook = 'open', ex = 0, ey = 0): void => {
+  if (paint.isCoarse) return [2, 8].forEach(q => (how === 'shut' ? r(x + q, top + 3, 2, 1, INK) : r(x + q, top + 2, 1, 2, INK)))
+  pupSnout(x + ex, top, how !== 'shut')
+  PUP_EYES.forEach(q => {
+    const eye = x + q + ex
+    if (how === 'open') return put(eye, top + 2 + ey, 1, 2, INK)
+    if (how === 'shut') return put(eye - 0.5, top + 3, 2, 0.5, INK)
+    put(eye - 0.5, top + 2.5, 0.5, 1, INK)
+    put(eye, top + 2, 1, 0.5, INK)
+    put(eye + 1, top + 2.5, 0.5, 1, INK)
+  })
+}
+/**
+ * What there is to a pup besides its coat: the color of its `collar`, where its front `paws` are, how far each is `raised`
+ * as his are, which of them is up as it takes a `step` (1 the left, 2 the right), its `clothes`, which go on right over
+ * its body, the `sleeve` on a lifted leg, and what is in `front` of it but behind such a leg.
+ */
+export type Pup = { collar?: string | undefined; paws?: Paws; raised?: readonly [number, number]; step?: number; clothes?: (() => void) | undefined; sleeve?: ((x: number, y: number, isRight: boolean) => void) | undefined; front?: (() => void) | undefined }
+/**
+ * A pup, half his size and built like him, in the coat that is being laid: by its left side, the top of its head and the
+ * ground it stands on, down to which its body goes. Its ears, the tufts on its head and its two front legs are its own.
+ * Drawn coarsely it is its body and its ears, with a paw wherever one is lifted to.
+ */
+export const pup = (x: number, top: number, ground: number, { collar, paws = ON_THE_GROUND, raised = [0, 0], step = 0, clothes, sleeve, front }: Pup = {}): void => {
+  const { ears, top: tufts } = coat()
+  const all: Box = [x, top, 12, ground - top]
+  const leg = A_PUPS
+  const ways = paws.map((paw, i) => wayOf(paw, raised[i] ?? 0, [x + (i === 1 ? 12 - leg.wide : 0), Math.min(top + 7.5, ground - leg.high)], ground, i === 1, leg))
+  if (paint.isCoarse) {
+    ;[paint.pup] = laid(() => soft(...all))
+    ;[-2, 12].forEach(q => soft(x + q, top + 2, 2, 6, 1))
+    clothes?.()
+    front?.()
+    return ways.forEach(way => {
+      const [px, py] = way?.at(-1) ?? [0, ground]
+      if (way !== undefined) soft(px + 1, py, 2, 2, 1)
+    })
+  }
+  const hair = tufts.map(([q, up, w]): Box => [x + q, top - up, w, up + 0.5])
+  ;[all, ...hair].forEach(rim)
+  ;[paint.pup] = laid(() => soft(...all))
+  hair.forEach(piece => soft(...piece))
+  if (collar !== undefined && ground - top > 7.5) {
+    put(x, top + 6, 12, 1.5, collar)
+    put(x + 5.5, top + 7, 1, 1, DOG.tag)
+  }
+  if (ground - top > 4) ways.forEach((way, i) => (way === undefined ? standing(x + (i === 1 ? 12 - leg.foot : 0), ground, i === 1, step === i + 1 ? 1 : 0, leg) : undefined))
+  clothes?.()
+  ;[-1.5, 10.5].forEach(q => {
+    soft(x + q - 0.5, top + 0.5, 4, ears, 2)
+    soft(x + q, top, 3, ears + 1, 2)
+    soft(x + q, top + 0.5, 3, ears, 1)
+  })
+  front?.()
+  ways.forEach((way, i) => {
+    if (way === undefined) return
+    const [px, py] = lifted(way, leg)
+    sleeve?.(px + (i === 1 ? 0.5 : 1.5), py, i === 1)
+  })
+}
+/**
+ * One front leg of such a pup again, by itself, from its chest to where its paw is: for one who reaches out of a picture,
+ * past where the rest of him is cut off. It is the leg he has there, drawn where it shows.
+ */
+export const pupReach = (x: number, top: number, ground: number, paw: readonly [number, number], isRight = false): void => {
+  const leg = A_PUPS
+  const way = wayOf(paw, 0, [x + (isRight ? 12 - leg.wide : 0), Math.min(top + 7.5, ground - leg.high)], ground, isRight, leg)
+  if (way !== undefined) lifted(way, leg)
+}
+/**
+ * One a quarter of his size, who sits on a pup's laptop: its body with its ears and a collar, by its left side and the top
+ * of its head. Its two paws hang down in front, from `edge`, each as far as `feet` says, if they show.
+ */
+export const tinyPup = (x: number, top: number, collar: string, edge?: number, feet: readonly [number, number] = [1.5, 1.5]): void => {
+  if (edge !== undefined) return feet.forEach((long, i) => {
+    soft(x + 0.5 + i * 3, edge, 2, long + 0.5, 2)
+    soft(x + 1 + i * 3, edge, 1, long, 1)
+  })
+  shape([[x, top, 6, 5]])
+  ;[-0.5, 5].forEach(q => soft(x + q, top + 0.5, 1.5, 3, 1))
+  put(x + 1, top + 4, 4, 0.5, collar)
 }

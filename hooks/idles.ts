@@ -1,5 +1,5 @@
-import { BLUE, body, clicked, dressed, ease, edge, eyes, fur, GOLD, GRAY, GREEN, hand, INK, laid, legs, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times, within } from './pixels'
-import type { Look } from './pixels'
+import { BLUE, body, clicked, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, INK, laid, LINE, paint, PALE, PAPER, pick, put, r, RED, snout, tail, times, within } from './pixels'
+import type { Look, Paw, Paws } from './pixels'
 import type { Kind, Turn } from './repertoire'
 
 /**
@@ -28,52 +28,60 @@ type Pose = {
   /** Where he is looking, in pixels off straight ahead. */
   ex?: number
   ey?: number
-  /** How high each arm is raised. */
+  /** How high each front leg is raised. */
   left?: number
   right?: number
+  /** Where each front paw is, if it has hold of something, and what that is, in front of him. One that would be in the ground stands on it. */
+  holds?: Paws
+  front?: () => void
   /** How much he gives, or, below zero, stretches. */
   squash?: number
   /** How far his body leans off his feet, and how far all of him has moved. */
   lean?: number
   dx?: number
-  /** How far each foot is off the ground. */
-  feet?: readonly [number, number, number, number]
-  /** How far each foot has slid along from under him, and what he has on it. */
-  slid?: readonly [number, number, number, number]
+  /** How far each front paw is off the ground as he steps, the left one first. */
+  feet?: readonly [number, number]
+  /** How far each has slid along from under him, and what he has on it. */
+  slid?: readonly [number, number]
   shoe?: (x: number, up: number) => void
-  /** How flat on his face he lies, from 0 to 1, with his feet out behind him to the right. */
+  /** How flat on his face he lies, from 0 to 1: lower, and longer out behind him to the right. */
   flat?: number
   /** How far his mouth is open, and where the top of it is, if nothing is in its way there. */
   mouth?: readonly [size: number, y: number]
 }
-export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash = 0, lean = 0, dx = 0, feet = [0, 0, 0, 0], slid = [0, 0, 0, 0], shoe, flat = 0, mouth }: Pose = {}): void => {
-  const { into } = paint
-  const at = (dx + lean) * into
+/** How far up a paw is that only steps: the place it has then, by the left of it. */
+const stepping = (x: number, up: number): Paw => (up < 0.5 ? 'down' : [x, 44 - up])
+export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, holds = ['down', 'down'], front, squash = 0, lean = 0, dx = 0, feet = [0, 0], slid = [0, 0], shoe, flat = 0, mouth }: Pose = {}): void => {
+  const { into, raised, lean: leans } = paint
+  const x = 12 + dx * into
   const give = Math.round(squash * into)
-  ;([2, 6, 16, 20] as const).forEach((q, i) => {
-    const x = 12 + dx * into + q + Math.round((slid[i] ?? 0) * into)
-    const up = Math.round((feet[i] ?? 0) * into)
-    fur(x, 43, 2, 5 - up)
-    shoe?.(x, up)
-  })
   const lies = flat * into
   /** Somewhere on him as he stands, on its way to where it is as he lies there. */
   const to = (stands: number, down: number): number => stands + (down - stands) * lies
-  const top = Math.round(to(28 + give, 40))
-  if (lies > 0.5) [41, 45].forEach(y => fur(36 + at, y, (lies - 0.5) * 12, 2))
-  stub(8 + at, to(36 - left * into + give, 44))
-  // This one is under him then.
-  stub(to(35, 29) + at, to(36 - right * into + give, 44), true)
-  body(12 + at, top, Math.round(to(44, 48)) - top)
-  // It is under whatever is on his face.
-  if (mouth !== undefined && dressed.isCovered !== true) {
-    const [size, y] = mouth
-    r(24 - size / 2, dressed.mouth === undefined ? y : 28 + give + dressed.mouth - size, size, size, INK)
-  }
-  if (look !== 'none') eyes(16 + at + ex * into, top + 4 - Math.round(2 * lies) + ey * into, into < 0.5 ? 'open' : look, 14)
+  const top = Math.round(to(28 + give, 39))
+  // A paw that steps is lifted where it stood, unless it has hold of something.
+  const paws = ([0, 1] as const).map((i): Paw => {
+    const at = Math.round(x) + i * 18.5 + Math.round(slid[i] * into)
+    return holds[i] !== 'down' ? holds[i] : stepping(at, Math.round(feet[i] * into))
+  })
+  Object.assign(paint, { raised: [raised[0] + left * into, raised[1] + right * into], lean: leans + lean * into, wider: Math.round(8 * lies) })
+  if (lies > 0.5) tail(Math.round(x + lean * into) + 24 + paint.wider, top)
+  body(x, top, 48 - top, [paws[0] ?? 'down', paws[1] ?? 'down'], () => {
+    const at = x + lean * into
+    // It is under whatever is on his face.
+    if (mouth !== undefined && dressed.isCovered !== true) {
+      const [size, y] = mouth
+      r(at + 12 - size / 2, dressed.mouth === undefined ? y : 28 + give + dressed.mouth - size, size, size, INK)
+    }
+    if (look !== 'none') eyes(at + 4 + Math.round(paint.wider / 2) + ex * into, top + 4 + Math.round(lies) + ey * into, into < 0.5 ? 'open' : look, 14)
+    front?.()
+  })
+  Object.assign(paint, { raised, lean: leans, wider: 0 })
+  // His shoes are on his paws, wherever they are.
+  ;([0, 1] as const).forEach(i => shoe?.(Math.round(x) + i * 18.5 + Math.round(slid[i] * into), Math.round(feet[i] * into)))
 }
 /** The brown of what is wood, and of the middle of a flower. */
-const RUSSET = '#bf5f3e'
+const RUSSET = '#8a5a3c'
 /** Something he has with him, which goes down behind the message box as he puts it away, or off over the top. */
 const thing = (draw: () => void, away = 24): void => {
   const { drop } = paint
@@ -81,6 +89,8 @@ const thing = (draw: () => void, away = 24): void => {
   draw()
   paint.drop = drop
 }
+/** Where a paw is that has hold of it, which goes the same way. */
+export const holding = (x: number, y: number, away = 24): Paw => [x, y + away * (1 - paint.into)]
 export const mug = (x: number, y: number, t: number): void => {
   times(2, i => {
     const u = (t + i * 8) % 16
@@ -106,6 +116,8 @@ const note = (x: number, y: number, isWhole: boolean): void => {
 export const turnedFace = (x: number, left: number, y: number, gap: number): void => {
   const { turned } = paint
   within(x, 0, x + 24, 48, () => dressed.face?.(left + turned, y, gap))
+  // His nose goes round with them, and is gone past the side of his face.
+  within(x + 1, 0, x + 23, 48, () => snout(left + turned, y, gap, 'open'))
   const [from, to] = dressed.view ?? [0, 24]
   ;[left, left + gap].forEach(eye => {
     const at = eye + turned
@@ -123,16 +135,16 @@ export const turning = (slide: number, pose: Pose = {}): void => {
   turnedFace(12 + dx, 16 + dx, high, 14)
   paint.turned = 0
 }
-/** A step every other tenth of a second, for his feet as he walks. */
-const walking = (t: number, isWalking: boolean): readonly [number, number, number, number] => {
+/** A step every other tenth of a second, for his two front paws as he walks. */
+const walking = (t: number, isWalking: boolean): readonly [number, number] => {
   const up = (side: number): number => (isWalking && Math.floor(t / 2) % 2 === side ? 2 : 0)
 
-  return [up(0), up(1), up(0), up(1)]
+  return [up(0), up(1)]
 }
 
 // ---- The moonwalk ----
 
-/** When he has his shoes and his glove on and sets off, and when he is back. */
+/** When he has his shoes on and sets off, and when he is back. */
 const [SETS_OFF, IS_BACK] = [12, 85] as const
 /** How much of each crossing he glides. For the rest of it he spins round to face the other way. */
 const GLIDES = 0.78
@@ -186,9 +198,9 @@ const moonwalk = (t: number, free: number): void => {
   const by = steps % 1 < 0.5 ? 1 : -1
   const foot = (side: number): number => (isGliding ? faces * (side === slides ? by : -by) : 0)
   const onToe = (side: number): number => (isGliding && side !== slides ? 1 : 0)
-  // At the end he is up on all his toes, with his glove in the air.
+  // At the end he is up on his toes, with a paw in the air.
   const pose = during(t, IS_BACK, 110, 6)
-  const right = 9 * pose
+  const right = 8 * pose
   const squash = -2 * pose
   const lean = isGliding ? faces * during(p, 0, GLIDES, 0.12) : 0
   const it: Pose = {
@@ -199,18 +211,21 @@ const moonwalk = (t: number, free: number): void => {
     ex: isGliding ? 3 * faces : 0,
     ey: isIn(t, 3, 11) ? 3 : 0,
     look: pose > 0.35 ? 'happy' : 'open',
-    feet: pose > 0.6 ? [1, 1, 1, 1] : [onToe(0), onToe(1), onToe(0), onToe(1)],
-    slid: [foot(0), foot(1), foot(0), foot(1)],
+    feet: pose > 0.6 ? [1, 0] : [onToe(0), onToe(1)],
+    slid: [foot(0), foot(1)],
     shoe: (x, up) => {
       const high = Math.round(3 * has)
-      if (high === 0) return
+      // The one in the air at the end has none to show.
+      if (high === 0 || (pose > 0.2 && x > 24 + dx)) return
       const toe = faces > 0 ? x : x - 1
       // White socks, or nobody would look at his feet.
-      if (high === 3) r(x, 45 - up, 2, 1, PAPER)
+      if (high === 3) put(x, 45 - up, 5.5, 1, PAPER)
       // So shiny that they show on black as well.
-      r(x, 48 - Math.min(2, high) - up, 2, 2, GRAY)
-      r(toe, 47, 3, 1, INK)
-      if (high === 3) r(faces > 0 ? x + 2 : x - 1, 46, 1, 1, PALE)
+      put(x, 48 - Math.min(2, high) - up, 5.5, 2, GRAY)
+      put(toe, 47, 6.5, 1, INK)
+      if (high === 3) r(faces > 0 ? x + 5 : x - 1, 46, 1, 1, PALE)
+      // They catch the light as they go on, and once more at the end.
+      if (high === 3 && x < 24 + dx && paint.into === 1 && (isIn(t, 8, 11) || isIn(t, 92, 96))) twinkle(x + 1, 43, isIn(t, 9, 10) || isIn(t, 93, 95))
     },
   }
   // His hat drops onto his head, and is off over the top again at the end, unless he has something on there already. Called
@@ -229,20 +244,6 @@ const moonwalk = (t: number, free: number): void => {
   if (spin > 0) turning((spin < 0.5 ? spin * 48 : (spin - 1) * 48) * faces * paint.into, it)
   else him(it)
   if (!isBehind) wear()
-
-  // One glove only. It goes on from his fingertips.
-  const wide = Math.round(4 * has)
-  if (wide === 0) return
-  const { into } = paint
-  const x = 41 - wide + Math.round((dx + lean) * into)
-  const y = 36 - Math.round(right * into) + Math.round(squash * into)
-  edge(x, y - 1, wide, 5)
-  r(x, y - 1, wide, 5, PAPER)
-  if (wide < 4) return
-  const glint = Math.floor(t / 2)
-  r(x + pick([0, 2, 1, 3], glint), y + pick([0, 2, 3, 1], glint), 1, 1, BLUE)
-  r(x + pick([3, 1, 2, 0], glint), y + pick([2, 0, 1, 3], glint), 1, 1, GOLD)
-  if (into === 1 && (isIn(t, 8, 11) || isIn(t, 92, 96))) twinkle(x + 3, y - 3, isIn(t, 9, 10) || isIn(t, 93, 95))
 }
 
 // ---- The trip ----
@@ -291,8 +292,8 @@ const trip = (t: number, free: number): void => {
     squash: 4 * over - 2 * during(t, 49, 55, 2),
     left: 9 * over + flail,
     right: 9 * over - flail,
-    slid: [0, 0, 0, isStumbling ? -1 : 0],
-    feet: isStumbling ? [0, 0, 3 - (Math.floor(t) % 2) * 2, 3] : walking(t, isIn(t, tripsFrom(free), TRIPS) || isIn(t, 81, 106)),
+    // Both his paws are in the air as he goes, so there is none to step with.
+    feet: isStumbling ? [0, 0] : walking(t, isIn(t, tripsFrom(free), TRIPS) || isIn(t, 81, 106)),
     flat: flatAt(t),
   })
   // Dust flies up on either side of him.
@@ -313,7 +314,7 @@ export const IDLES: readonly Pastime[] = [
     lasts: 34,
     draw: t => {
       const open = during(t, 4, 26, 7)
-      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, left: 2 * open, right: 2 * open, mouth: [Math.round(open * paint.into * 5), 37 - open * 1.5] })
+      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, mouth: [Math.round(open * paint.into * 5), 37 - open * 1.5] })
     },
   },
   {
@@ -325,7 +326,7 @@ export const IDLES: readonly Pastime[] = [
       him({ look: up > 0.4 ? 'shut' : 'open', squash: -2.6 * up, left: 9 * up, right: 9 * up, lean: isIn(t, 13, 21) ? wave(t - 13, 8) : 0 })
     },
   },
-  { id: 'tap', name: 'Taps his foot', lasts: 40, still: 18, draw: t => him({ feet: [0, 0, 0, isIn(t, 4, 36) && Math.floor(t / 2) % 2 === 1 ? 2 : 0], ex: isIn(t, 12, 28) ? 2 : 0 }) },
+  { id: 'tap', name: 'Taps his foot', lasts: 40, still: 18, draw: t => him({ feet: [0, isIn(t, 4, 36) && Math.floor(t / 2) % 2 === 1 ? 2 : 0], ex: isIn(t, 12, 28) ? 2 : 0 }) },
   { id: 'sway', name: 'Sways', lasts: 48, still: 18, draw: t => him({ lean: 2 * wave(t, 24), look: isIn(t, 6, 42) ? 'shut' : 'open' }) },
   {
     id: 'hum',
@@ -348,13 +349,10 @@ export const IDLES: readonly Pastime[] = [
     draw: t => {
       const has = during(t, 0, 78, 5)
       const sip = during(t, 18, 34, 6) + during(t, 50, 64, 6)
-      him({ look: sip > 0.7 ? 'shut' : 'open', right: sip - has })
       const x = 38 - sip * 14
       const y = 48 - has * 13 - sip
-      thing(() => {
-        mug(x, y, t)
-        hand(x + 5, y + 1)
-      })
+      // The mug is in his right paw, which has it from below.
+      him({ look: sip > 0.7 ? 'shut' : 'open', holds: ['down', holding(x - 3.5, y + 2.5)], front: () => thing(() => mug(x, y, t)) })
     },
   },
   {
@@ -363,8 +361,7 @@ export const IDLES: readonly Pastime[] = [
     lasts: 100,
     draw: t => {
       const y = 49 - 9 * during(t, 0, 98, 6)
-      him({ ey: isIn(t, 2, 96) ? 1 : 0, ex: isIn(t, 2, 96) ? Math.round(wave(t, 26) * 2) : 0 })
-      thing(() => {
+      const book = (): void => thing(() => {
         r(15, y - 1, 18, 9, RED)
         r(16, y - 1, 7.6, 8, PAPER)
         r(25, y - 1, 8, 8, PAPER)
@@ -377,9 +374,9 @@ export const IDLES: readonly Pastime[] = [
           const u = ease(t, from, from + 7)
           if (u > 0 && u < 1) r(24 + Math.min(0, 8 - u * 16), y - 2, Math.abs(8 - u * 16), 9, PALE)
         })
-        hand(12, y + 2)
-        hand(32, y + 2)
       })
+      // A paw on either side of it.
+      him({ ey: isIn(t, 2, 96) ? 1 : 0, ex: isIn(t, 2, 96) ? Math.round(wave(t, 26) * 2) : 0, holds: [holding(12.5, y + 2), holding(30, y + 2)], front: book })
     },
   },
   {
@@ -409,18 +406,8 @@ export const IDLES: readonly Pastime[] = [
     name: 'Sits down for a bit',
     lasts: 96,
     draw: t => {
-      const down = Math.round(4 * during(t, 2, 92, 7) * paint.into)
-      if (down === 0) return him()
-      // His body comes down over his legs, and then his toes poke out.
-      legs(12, 44)
-      stub(8, 35 + down)
-      stub(35, 35 + down, true)
-      body(12, Math.min(31, 28 + down), down === 4 ? 17 : 16)
-      if (down === 4) {
-        fur(14, 46, 5, 2, 1)
-        fur(29, 46, 5, 2, 1)
-      }
-      eyes(16 + (isIn(t, 30, 50) ? -2 : isIn(t, 58, 74) ? 2 : 0) * paint.into, Math.min(35, 32 + down), 'open', 14)
+      // He comes down onto his haunches, and his paws stay where they are.
+      him({ squash: 4 * during(t, 2, 92, 7), ex: isIn(t, 30, 50) ? -2 : isIn(t, 58, 74) ? 2 : 0 })
     },
   },
   {
@@ -434,7 +421,7 @@ export const IDLES: readonly Pastime[] = [
       // Called away, he hurries back.
       const step = paint.into < 1 && dx !== 0 ? Math.floor(paint.into * 8) % 2 : isWalking ? Math.floor(t / 2) % 2 : -1
       const up = (side: number): number => (step === side ? 2 : 0)
-      him({ dx, ex: isIn(t, 1, 30) ? -3 : isIn(t, 46, 75) ? 3 : 0, feet: [up(0), up(1), up(0), up(1)] })
+      him({ dx, ex: isIn(t, 1, 30) ? -3 : isIn(t, 46, 75) ? 3 : 0, feet: [up(0), up(1)] })
     },
   },
   {
@@ -455,7 +442,8 @@ export const IDLES: readonly Pastime[] = [
     lasts: 56,
     draw: t => {
       const up = during(t, 3, 52, 6)
-      him({ feet: [3 * up, 3 * up, 0, 0], lean: 2 * up + during(t, 9, 46) * wave(t - 11, 11), left: 3 * up + up * wave(t, 11), right: 3 * up - up * wave(t, 11), ey: up > 0.5 ? 1 : 0 })
+      // On his right paw, the left one held out to the side.
+      him({ lean: 2 * up + during(t, 9, 46) * wave(t - 11, 11), left: 3 * up + up * wave(t, 11), ey: up > 0.5 ? 1 : 0 })
     },
   },
   {
@@ -468,7 +456,8 @@ export const IDLES: readonly Pastime[] = [
       const has = during(t, 0, 72, 4)
       const y = 45 - 13 * 4 * p * (1 - p) * has
       const isAt = isIn(t, 1, 71)
-      him({ ex: isAt ? 3 : 0, ey: isAt && y > 38 ? 2 : 0, right: (isIn(p, 0.3, 0.7) ? 1 : -2) * has })
+      // His right paw is over it, and comes down as it comes up.
+      him({ ex: isAt ? 3 : 0, ey: isAt && y > 38 ? 2 : 0, holds: ['down', holding(30.5 + 9 * has, 44 - has * (isIn(p, 0.3, 0.7) ? 11 : 8))] })
       // It pops up from behind the message box, rolls to him, and goes back the same way.
       thing(() => {
         const at = 3.5 * (1 - during(t, 0, 72, 2))
@@ -517,7 +506,7 @@ export const IDLES: readonly Pastime[] = [
       const has = hat?.isOnEars !== true
       // They come up behind him and go down there again, so they never just appear on his head.
       if (has && on < 1) headphones()
-      him({ look: isIn(t, 7, 77) ? 'shut' : 'open', squash: nod, feet: [0, 0, 0, nod > 0.7 ? 1 : 0] })
+      him({ look: isIn(t, 7, 77) ? 'shut' : 'open', squash: nod, feet: [0, nod > 0.7 ? 1 : 0] })
       if (!has || on < 1) return
       headphones()
       // They go under a hat.
@@ -563,7 +552,8 @@ export const IDLES: readonly Pastime[] = [
     id: 'scratch',
     name: 'Scratches his head',
     lasts: 36,
-    draw: t => him({ right: 9 * during(t, 2, 32) + (isIn(t, 7, 27) ? 1.5 * wave(t, 3) : 0), ex: isIn(t, 5, 28) ? 2 : 0, ey: isIn(t, 5, 28) ? -2 : 0 }),
+    // Behind his ear, as a dog does.
+    draw: t => him({ right: 6 * during(t, 2, 32) + (isIn(t, 7, 27) ? 1.5 * wave(t, 3) : 0), ex: isIn(t, 5, 28) ? 2 : 0, ey: isIn(t, 5, 28) ? -2 : 0 }),
   },
   {
     id: 'turn',
@@ -601,13 +591,13 @@ export const IDLES: readonly Pastime[] = [
       const sweep = isIn(t, 10, 70) ? wave(t, 10) * 3 : 0
       const y = 48 - 21 * has
       const isAt = isIn(t, 2, 76)
-      him({ ex: isAt ? 3 : 0, ey: isAt ? 2 : 0, right: has })
-      thing(() => {
+      const broom = (): void => thing(() => {
         ;[paint.tool] = laid(() => r(42 + sweep * 0.4, y, 1, 16, RUSSET))
         r(40 + sweep, y + 16, 6, 2, GRAY)
         r(39 + sweep, y + 18, 8, 3, GOLD)
-        hand(39 + sweep * 0.3, y + 8)
       })
+      // His right paw has it halfway up.
+      him({ ex: isAt ? 3 : 0, ey: isAt ? 2 : 0, holds: ['down', holding(38 + sweep * 0.3, y + 8)], front: broom })
       if (isIn(t, 10, 66) && paint.into > 0.5) times(3, i => r(50 + i * 3 + ((t + i * 5) % 10) * 0.6, 46 - ((t + i * 3) % 10) * 0.3, 1, 1, LINE))
     },
   },
@@ -620,7 +610,7 @@ export const IDLES: readonly Pastime[] = [
     still: 16,
     draw: t => {
       const cold = during(t, 3, 40, 5)
-      him({ lean: 1.5 * wave(t, 2.5) * cold, squash: 1.6 * cold, left: 3 * cold, right: 3 * cold, look: isIn(t, 6, 36) ? 'shut' : 'open' })
+      him({ lean: 1.5 * wave(t, 2.5) * cold, squash: 1.6 * cold, look: isIn(t, 6, 36) ? 'shut' : 'open' })
     },
   },
 ]

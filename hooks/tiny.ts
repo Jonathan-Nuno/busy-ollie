@@ -1,5 +1,5 @@
 import type { Cut } from '../types'
-import { fur, INK, onMini, put, times, within } from './pixels'
+import { INK, put, tinyPup, within } from './pixels'
 
 /**
  * The agents of an agent of his: a tiny Ollie each, a quarter of his size, who sits on the laptop of the mini it belongs to
@@ -21,7 +21,7 @@ export const TINY_HEIGHT = 9
 export const TINY_SHRUGS = 6
 export const TINY_HOPS = 7
 
-/** Draws one on its mini's laptop, from that mini's own left edge. Its little hat has the color of its bar. */
+/** Draws one on its pup's laptop, from that pup's own left edge. Its collar has the color of its bar. */
 export const tinyAt = ({ id, age, seat, drop = 0, leaving, cut, isBlinking }: Tiny, color: string): void => {
   if (seat === undefined || drop >= TINY_HEIGHT) return
   // Each keeps its own rhythm, and never quite that of its mini.
@@ -32,19 +32,12 @@ export const tinyAt = ({ id, age, seat, drop = 0, leaving, cut, isBlinking }: Ti
   const x = SEAT[seat] ?? SEAT[0]
   const top = EDGE - 5 - Math.round(hop * 2) / 2 + Math.round(drop * 2) / 2 + (isBusy && t % 31 < 22 && Math.floor(t / 2) % 2 === 1 ? 0.5 : 0)
   within(x - 1, 0, x + 7, EDGE, () => {
-    put(x + 2, top - 2, 2, 1, color)
-    put(x + 1, top - 1, 4, 1, color)
-    onMini(x, top, () => {
-      fur(0, 0, 12, 10)
-      const arm = isCut ? 2 : 5
-      // Only half a pixel of each shows, or two next to each other would hold hands.
-      fur(-1, arm, 1, 2)
-      fur(12, arm, 1, 2)
-    })
+    tinyPup(x, top, color)
     ;[1, 4].forEach(q => (isBlinking === true || !isBusy ? put(x + q - 0.5, top + 2, 1.5, 0.5, INK) : put(x + q, top + 1.5, 1, 1.5, INK)))
   })
-  // Its feet are in front of the laptop, one a little further up than the other as they swing.
-  if (drop > 0) return
+  // Its paws are in front of the laptop, one a little further down than the other as they swing. One whose work came to
+  // nothing has them up behind it.
+  if (drop > 0 || isCut) return
   const swings = isBusy ? Math.floor(t / 9) % 3 : 0
-  onMini(x, Math.min(top + 5, EDGE), () => times(2, i => fur(2 + i * 6, 0, 2, swings === i + 1 ? 2 : 3)))
+  tinyPup(x, top, color, Math.min(top + 5, EDGE), [swings === 1 ? 1 : 1.5, swings === 2 ? 1 : 1.5])
 }

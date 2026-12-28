@@ -1,7 +1,7 @@
-import { ownHat } from './minis'
+import { DOG } from './dog'
 import type { Worn } from './minis'
-import { ACCENT, ease, edge, fur, GRAY, hand, HEIGHT, HELPER_WIDTH, inCoat, INK, INSET, LEFT, LINE, paint, PALE, PAPER, pupBody, put, r, times, WIDTH, within } from './pixels'
-import type { Look } from './pixels'
+import { ACCENT, ease, edge, GRAY, HEIGHT, HELPER_WIDTH, inCoat, INSET, LEFT, LINE, paint, PALE, PAPER, pup, pupFace, pupReach, put, r, times, WIDTH, within } from './pixels'
+import type { Look, Paw } from './pixels'
 import type { Kind, Turn } from './repertoire'
 
 /**
@@ -114,14 +114,9 @@ export const hisFace = (x: number, y: number, { t }: Reading, frame: string): vo
     r(x, y, 14, 11, WALL)
     // He comes in from his own side.
     const slide = Math.round(12 * (1 - ease(t, 0.5, 2.5)))
-    if (paint.isCoarse) {
-      r(x, y, 14, 11, frame)
-      inCoat(0, () => fur(x + 1 + slide, y + 3, 12 - slide, 8))
-      return [3, 9].forEach(q => r(x + q + slide, y + 7, 2, 2, frame))
-    }
-    inCoat(0, () => fur(x + 2 + slide, y + 4, 10, 7))
-    r(x + 4 + slide, y + 6, 1, 2, INK)
-    r(x + 9 + slide, y + 6, 1, 2, INK)
+    if (paint.isCoarse) r(x, y, 14, 11, frame)
+    // As small as the pup that sees him, with his own ears and collar.
+    inCoat(0, () => pup(x + 1 + slide, y + 3, y + 11, { collar: DOG.collar, front: () => pupFace(x + 1 + slide, y + 3) }))
   })
 }
 
@@ -211,15 +206,18 @@ export type Place = {
 /** On the big keyboard he may be standing on the right-hand key, nearer to the glass. */
 const placeAt = (place: Place, isRight: boolean): Place => (isRight ? { ...place, middle: place.middle + 8, side: [37, place.side[1]] } : place)
 
-/** How he sits while it plays, what is on the glass, what is in front of it all, and how much of a thought there is over his head. */
-export type Staged = { thought?: { t: number; size: number }; ex: number; ey: number; isAside: boolean; look?: Look | undefined; lift: number; low: readonly [number, number]; screen?: () => void; front?: () => void }
+/**
+ * How he sits while it plays, what is on the glass, what is in front of it all, and how much of a thought there is over his
+ * head. `low` is how far below the keys each paw has gone, and `held` where one is that has a letter in it, by its top left.
+ */
+export type Staged = { thought?: { t: number; size: number }; ex: number; ey: number; isAside: boolean; look?: Look | undefined; lift: number; low: readonly [number, number]; held?: readonly [Spot | undefined, Spot | undefined]; screen?: () => void; front?: () => void }
 const OUT_OF_SIGHT = HEIGHT
 
 // ---- A letter ----
 
 const REAL: Inks = { '#': PAPER, '-': LINE, l: ACCENT }
 /** The same, as a picture behind the glass. */
-const SEEN: Inks = { '#': '#a3b8ad', '-': '#5d766a', l: '#bf5f3e' }
+const SEEN: Inks = { '#': '#a3b8ad', '-': '#5d766a', l: '#3f7fae' }
 /** Nearer and nearer: the first are only ever behind the glass, and the last is as big as his own. */
 const LETTERS = [
   ['#########', '#-#####-#', '##-lll-##', '###lll###', '#########', '---------'],
@@ -258,44 +256,45 @@ const page = (x: number, y: number, wide: number, high: number): void => {
 
 // ---- The other Ollie, on the screen ----
 
-/** Two thirds of him, and he stays that small: how wide and high his body is, and how high with his legs. */
-const SMALL = { wide: 16, body: 11, high: 14 } as const
-type Other = { x: number; down?: number; ex?: number; ey?: number; look?: Look; step?: number; wave?: number; busy?: number }
+/** Half of him, as a pup is, and he stays that small: how wide and how high he is. */
+const SMALL = { wide: 12, high: 11 } as const
+type Other = { x: number; down?: number; ex?: number; ey?: number; look?: Look; step?: number; wave?: number; busy?: number; holds?: Paw }
 /**
  * A little way off, and standing on the bottom of the screen: `x` from its left, `down` still below its edge, `step`
- * which feet are up, `wave` how high his right stub is, and `busy` how many stubs are holding something.
+ * which paw is up, `wave` how high his right leg is, `busy` how many paws have something that is in front of him, and
+ * `holds` where his left one is with what it has.
  */
-const other = ([gx, gy, , gh]: Glass, { x, down = 0, ex = 0, ey = 0, look = 'open', step = -1, wave = 0, busy = 0 }: Other): void => {
+const other = ([gx, gy, , gh]: Glass, { x, down = 0, ex = 0, ey = 0, look = 'open', step = -1, wave = 0, busy = 0, holds = 'down' }: Other): void => {
   const left = Math.round(gx + x)
-  const top = Math.round(gy + gh - SMALL.high + down)
-  ;[1, 4, 10, 13].forEach((q, i) => fur(left + q, top + SMALL.body, 2, 3 - (step === i % 2 ? 1 : 0)))
-  if (busy < 1) fur(left - 3, top + 5, 3, 3)
-  if (busy < 2) fur(left + SMALL.wide, top + 5 - wave, 3, 3)
-  fur(left, top, SMALL.wide, SMALL.body)
-  ;[3, 12].forEach(q => {
-    const at = left + q + ex
-    if (look === 'open') return r(at, top + 3 + ey, 1, 3, INK)
-    if (look === 'shut') return r(at - 1, top + 4, 3, 1, INK)
-    r(at - 1, top + 4, 1, 1, INK)
-    r(at, top + 3, 1, 1, INK)
-    r(at + 1, top + 4, 1, 1, INK)
-  })
+  const ground = Math.round(gy + gh + down)
+  const top = ground - SMALL.high
+  // What he reads he has in both paws, in front of him.
+  const page: Paw = [left + 0.5, ground - 5]
+  inCoat(0, () =>
+    pup(left, top, ground, {
+      collar: DOG.collar,
+      paws: busy >= 2 ? [page, [left + 8.5, ground - 5]] : [holds, 'down'],
+      raised: [0, wave * 1.6],
+      step: step + 1,
+      front: () => pupFace(left, top, look === 'happy' || look === 'shut' ? look : 'open', Math.round(ex), Math.round(ey) / 2),
+    }))
 }
 const stepping = (u: number, ...walks: Spot[]): number => (walks.some(([from, to]) => isIn(u, from, to)) ? Math.floor(u / 1.2) % 2 : -1)
-/** What he reads, small, under his eyes and between his stubs. `open` is how far he has unfolded it, from 0 to 1. */
+/** What he reads, small, under his eyes and between his paws. `open` is how far he has unfolded it, from 0 to 1. */
 const reads = ([gx, gy, , gh]: Glass, x: number, down: number, open: number): void => {
-  const top = gy + gh - 7 + down
-  const left = Math.round(gx + x) + 3
+  const top = gy + gh - 6 + down
+  const left = Math.round(gx + x) + 1
   const fold = Math.round(top + NOTE.length * (1 - open))
   within(gx, 0, WIDTH, fold, () => picture(left, top, LETTERS[0], SEEN))
   within(gx, fold, WIDTH, HEIGHT, () => picture(left, top, NOTE, SEEN))
-  ;[1, 13].forEach(q => fur(gx + x + q, top + 1, 2, 2, 1))
 }
 /** Where he stands: back in the middle, or over to the right, out of the way. */
 const middleOf = ([, , w]: Glass): number => Math.round((w - SMALL.wide) / 2) + 1
-const asideOf = ([, , w]: Glass): number => w - SMALL.wide - 5
-/** Where the middle of a letter is that he holds at his left stub. */
-const heldBy = ([gx, gy, , gh]: Glass, x: number, down: number): Spot => [gx + x - 4, gy + gh - 7 + down]
+const asideOf = ([, , w]: Glass): number => w - SMALL.wide - 6
+/** Where the middle of a letter is that he holds at his left paw. */
+const heldBy = ([gx, gy, , gh]: Glass, x: number, down: number): Spot => [gx + x - 4, gy + gh - 6 + down]
+/** Where that paw is with it: on the near end of it. */
+const pawAt = ([hx, hy]: Spot): Paw => [hx + 3, hy - 0.5]
 
 // ---- Reading it ----
 
@@ -431,9 +430,11 @@ const pushesIn = ({ u, g, read, away }: Moment, { glass, side, hands }: Place): 
     ...watching(u, 5, g),
     thought: thoughtOf(read, g, away),
     low: [0, lowOf(letsGo(right, away))],
+    held: [undefined, holds(letsGo(right, away), true)],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
-      other(glass, { x, down, ...(u < TAKEN ? { ex: -1, look: isIn(u, 2.6, 5.6) ? 'happy' : 'open', busy: u > PUSHED + 2 ? 1 : 0 } : studying(read, g)) })
+      const taking = ease(u, PUSHED + 0.5, PUSHED + 3)
+      other(glass, { x, down, ...(u < TAKEN ? { ex: -1, look: isIn(u, 2.6, 5.6) ? 'happy' : 'open', ...(taking > 0 && { holds: pawAt(heldBy(glass, x, down)) }) } : studying(read, g)) })
       if (u >= TAKEN) reads(glass, x, down, ease(u, TAKEN, SENT))
     },
     front: () => {
@@ -446,16 +447,13 @@ const pushesIn = ({ u, g, read, away }: Moment, { glass, side, hands }: Place): 
         const takes = ease(u, PUSHED + 0.5, PUSHED + 3)
         const brings = ease(u, PUSHED + 3, TAKEN)
         const [hx, hy] = heldBy(glass, x, down)
-        if (u < TAKEN) behind(glass, () => letterAt(mix(mix(gx + 5, hx, takes), gx + x + 7.5, brings), mix(cy, hy, takes) + 3 * brings + 30 * leaves, 0.75 * (1 - takes), glass))
+        if (u < TAKEN) behind(glass, () => letterAt(mix(mix(gx + 5, hx, takes), gx + x + 5.5, brings), mix(cy, hy, takes) + 3 * brings + 30 * leaves, 0.75 * (1 - takes), glass))
       }
-      holds(letsGo(right, away))
     },
   }
 }
-/** Draws a hand that is off the keys. */
-const holds = (one: Hand): void => {
-  if (typeof one !== 'number') hand(one[0], one[1])
-}
+/** Where a paw is that is off the keys with something. One that has it by its left end is wider than the hand this was made for. */
+const holds = (one: Hand, isAtLeft = false): Spot | undefined => (typeof one === 'number' ? undefined : [one[0] - (isAtLeft ? 1.5 : 0), one[1]])
 /** His own letter out of its envelope, at his side or in his lap, and away behind the message box once it is read. */
 const tucked = (g: number): number => (HEIGHT + 4) * ease(g, TUCKS, TUCKED)
 /** His hands come back up without it. */
@@ -488,12 +486,13 @@ const comesThrough = ({ u, read, g, away }: Moment, { glass, side, hands }: Plac
     lift: 0,
     thought: thoughtOf(read, g, away),
     low: [0, lowOf(letsGo(right, away))],
+    held: [undefined, holds(letsGo(right, away), true)],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
       other(glass, {
         x,
         down,
-        ...(u < GOT ? { ex: -1, look: isIn(u, 8.8, 10.8) ? 'happy' : 'open', step: stepping(u, [10.6, 11.8], [13.5, 16.5], [POPS + 0.5, POPS + 3]) } : g === 0 ? waiting(read) : says(g)),
+        ...(u < GOT ? { ex: -1, look: isIn(u, 8.8, 10.8) ? 'happy' : 'open', step: stepping(u, [10.6, 11.8], [13.5, 16.5], [POPS + 0.5, POPS + 3]), ...(u < POPS && { holds: pawAt([hx - tries * 0.5 - 7 * push, mix(hy, cy, ease(u, 10.8, 12)) + 24 * leaves]) }) } : g === 0 ? waiting(read) : says(g)),
       })
     },
     front: () => {
@@ -505,14 +504,12 @@ const comesThrough = ({ u, read, g, away }: Moment, { glass, side, hands }: Plac
         const from = cx - (near < 0.2 ? 4.5 : near < 0.5 ? 5.5 : 6.5)
         bulge(glass, cy, Math.max(tries * 0.7, push > 0 ? gx - from + 2 : 0) * slackens)
         within(gx - 40, gy, gx + gw, gy + gh, () => letterAt(cx + (push > 0 ? 24 * leaves : 0), mid + 24 * leaves, near, [gx - 40, gy, gw + 40, gh]))
-        behind(glass, () => fur(cx + 3 * near + 3, mid + 24 * leaves, 3, 2, 1))
       } else {
         bulge(glass, cy, wobble(u - POPS) * 1.5 * slackens)
         const open = ease(u, POPS + 2, POPS + 4)
         if (open === 0) letter(at, y + drops)
         else if (g < TUCKED) page(at, y - 3 * open + drops, 15, 9 + 6 * open)
       }
-      holds(letsGo(right, away))
     },
   }
 }
@@ -521,12 +518,12 @@ const comesThrough = ({ u, read, g, away }: Moment, { glass, side, hands }: Plac
 
 /** Where he holds a letter in front of himself to read it, under his eyes. */
 const lapOf = ({ middle, eyes: high }: Place): Spot => [middle - 8, high + 5]
-/** The other one's stub, past the frame, on the corner of what he holds. Only that comes out of the screen. */
-const reach = ([gx, , gw]: Glass, x: number, at: number, y: number): void =>
-  within(-LEFT, 0, gx + gw, HEIGHT, () => {
-    fur(at, y, Math.max(0, gx + x - at), 3)
-    fur(at, y, 3, 3, 1)
-  })
+/**
+ * The other one's left leg, past the frame, its paw on the corner of what he holds. Only that comes out of the screen: it
+ * is the leg he has in there, drawn again where the glass would cut it off.
+ */
+const reach = ([gx, gy, gw, gh]: Glass, x: number, at: number, y: number, down = 0): void =>
+  within(-LEFT, 0, gx + gw, HEIGHT, () => inCoat(0, () => pupReach(Math.round(gx + x), Math.round(gy + gh + down) - SMALL.high, Math.round(gy + gh + down), [at, y])))
 /** Where he stands to reach out: right up to the frame, or as near as the letter lets him. */
 const frontOf = ({ glass, pass }: Place): number => Math.max(2, pass[0] + 17 - glass[0])
 /** In from the right, on foot, with what he holds out of sight at first as well, and out again the same way, until he is out of sight. */
@@ -549,34 +546,33 @@ const isTaken = ({ u, read, g, away }: Moment, place: Place): Staged => {
   const left = u < 3.4 ? fetches : towards(hands[0], [at - 2, y + 3], 1 - ease(u, PUSHED, PUSHED + 2.5))
   const right = u < 3.4 ? fetches : towards(hands[1], [Math.min(at, lx + 2) + 13, y + 3], 1 - ease(u, 6, 8.4))
 
+  // Where the other one's paw is, on its way out to it and back in with it.
+  const [hx, hy] = heldBy(glass, x, 0)
+  const back = ease(u, PUSHED, PUSHED + 3)
+  const brings = ease(u, PUSHED + 3, TAKEN)
+  const cx = mix(mix(pass[0] + 7.5, hx, Math.max(back, leaves)), gx + x + 5.5, brings)
+  const out: Spot | undefined = isIn(u, 7.4, PUSHED) ? [mix(gx + x - 3, pass[0] + 13, ease(u, 7.4, 9) * (1 - leaves)), stub] : isIn(u, PUSHED, TAKEN) && isReaching ? [Math.min(cx + mix(5.5, 2.5, back), gx + x - 3), mix(stub, gy + gh - 7, back)] : undefined
+
   return {
     ...watching(u, 5.4, g),
     ey: isIn(u, 3.6, 5.4) ? 1 : 0,
     thought: thoughtOf(read, g, away),
     low: [lowOf(letsGo(left, away)), lowOf(letsGo(right, away))],
+    held: [holds(letsGo(left, away), true), holds(letsGo(right, away))],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
       other(glass, {
         x,
         down: -hops(g),
-        ...(u < TAKEN ? { ex: away === 0 ? -1 : 0, look: isIn(u, 3.4, 5.6) ? 'happy' : 'open', busy: isReaching || u > PUSHED + 2 ? 1 : 0 } : studying(read, g)),
+        ...(u < TAKEN ? { ex: away === 0 ? -1 : 0, look: isIn(u, 3.4, 5.6) ? 'happy' : 'open', ...(out ? { holds: out } : u > PUSHED + 2 && { holds: pawAt([cx, hy + 3 * brings]) }) } : studying(read, g)),
         step: away > 0 ? Math.floor(away * 6) % 2 : g > 0 ? stepping(g, [GOES, GONE]) : stepping(u, [0, 3.2], [5.6, 8], [PUSHED + 0.5, PUSHED + 4]),
       })
       if (u >= TAKEN) reads(glass, x, -hops(g), ease(u, TAKEN, SENT))
     },
     front: () => {
       if (isIn(u, 3.4, PUSHED)) letter(at, y + drops)
-      if (isIn(u, 7.4, PUSHED)) reach(glass, x, mix(gx + x - 3, pass[0] + 13, ease(u, 7.4, 9) * (1 - leaves)), stub)
-      if (isIn(u, PUSHED, TAKEN)) {
-        const back = ease(u, PUSHED, PUSHED + 3)
-        const [hx, hy] = heldBy(glass, x, 0)
-        const brings = ease(u, PUSHED + 3, TAKEN)
-        const cx = mix(mix(pass[0] + 7.5, hx, Math.max(back, leaves)), gx + x + 7.5, brings)
-        letterAt(cx, mix(pass[1] + 4.5, hy, back) + 3 * brings, 1 - Math.max(back, leaves), glass)
-        if (isReaching) reach(glass, x, Math.min(cx + mix(5.5, 2.5, back), gx + x - 3), mix(stub, gy + gh - 9, back))
-      }
-      holds(letsGo(left, away))
-      holds(letsGo(right, away))
+      if (isIn(u, PUSHED, TAKEN)) letterAt(cx, mix(pass[1] + 4.5, hy, back) + 3 * brings, 1 - Math.max(back, leaves), glass)
+      if (out !== undefined) reach(glass, x, ...out)
     },
   }
 }
@@ -602,6 +598,12 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
   // From him to what is in his lap, along that, and up to him again.
   const starts = ease(u, POPS + 0.5, POPS + 1.5) * (1 - up) * (1 - ease(g, 0, 1))
 
+  // Where the other one's paw is with it, and on its way out with it and back.
+  const [hx, hy] = heldBy(glass, x, 0)
+  const cx = mix(hx, pass[0] + 7.5, out * (1 - leaves))
+  const back = Math.max(ease(u, POPS, POPS + 2), leaves)
+  const far: Spot | undefined = !isReaching ? undefined : u < POPS ? [Math.min(gx + x - 3, cx + mix(3.5, 5.5, out)), mix(gy + gh - 7, stub, out)] : [mix(pass[0] + 13, gx + x - 3, back), mix(stub, gy + gh - 7, back)]
+
   return {
     ex: mix((ease(u, 8, 9) + ease(u, 11.2, 12)) * (1 - ease(g, GOES, GONE)), along - 2, starts),
     ey: line * starts,
@@ -610,30 +612,21 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
     lift: 0,
     thought: thoughtOf(read, g, away),
     low: [lowOf(letsGo(left, away)), lowOf(letsGo(right, away))],
+    held: [holds(letsGo(left, away), true), holds(letsGo(right, away))],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
       other(glass, {
         x,
         down: -hops(g),
-        ...(u < GOT ? { ex: away > 0 ? 0 : -1, look: isIn(u, 8.8, 11) ? 'happy' : 'open', busy: isReaching ? 1 : 0, step: stepping(u, [5.4, 8.6], [11, 13.6], [POPS + 1.5, POPS + 4]) } : g === 0 ? waiting(read) : { ...says(g), step: stepping(g, [GOES, GONE]) }),
+        ...(u < GOT ? { ex: away > 0 ? 0 : -1, look: isIn(u, 8.8, 11) ? 'happy' : 'open', ...(far ? { holds: far } : u < POPS && { holds: pawAt([cx, hy]) }), step: stepping(u, [5.4, 8.6], [11, 13.6], [POPS + 1.5, POPS + 4]) } : g === 0 ? waiting(read) : { ...says(g), step: stepping(g, [GOES, GONE]) }),
         ...(away > 0 && { step: Math.floor(away * 6) % 2 }),
       })
     },
     front: () => {
-      const [hx, hy] = heldBy(glass, x, 0)
-      if (u < POPS) {
-        const cx = mix(hx, pass[0] + 7.5, out * (1 - leaves))
-        letterAt(cx, mix(hy, pass[1] + 4.5, out), out * (1 - leaves), glass)
-        if (isReaching) reach(glass, x, Math.min(gx + x - 3, cx + mix(3.5, 5.5, out)), mix(gy + gh - 9, stub, out))
-        else behind(glass, () => fur(cx + 3, hy, 3, 2, 1))
-      } else {
-        const back = Math.max(ease(u, POPS, POPS + 2), leaves)
-        if (isReaching) reach(glass, x, mix(pass[0] + 13, gx + x - 3, back), mix(stub, gy + gh - 9, back))
-        if (open === 0) letter(at, y + drops)
-        else if (g < TUCKED) page(at, y + drops, wide, 9 + 2 * open)
-      }
-      holds(letsGo(left, away))
-      holds(letsGo(right, away))
+      if (u < POPS) letterAt(cx, mix(hy, pass[1] + 4.5, out), out * (1 - leaves), glass)
+      else if (open === 0) letter(at, y + drops)
+      else if (g < TUCKED) page(at, y + drops, wide, 9 + 2 * open)
+      if (far !== undefined) reach(glass, x, ...far)
     },
   }
 }
@@ -643,15 +636,16 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
 /** What someone is told by on a screen: the color of its bar, its coat, and what it has on. */
 export type Known = { color: string; coat: number; worn: Worn | undefined }
 /** Someone's picture on a screen. */
-const portrait = (x: number, floor: number, { color, coat, worn }: Known, isShut: boolean): void => {
-  inCoat(coat, () => {
-    pupBody(x - 6, floor - 8, 8)
-    if (worn === undefined) ownHat(x - 6, floor - 8, color)
-    worn?.body(x - 6, floor - 8, floor)
-    worn?.face(x - 4, floor - 6)
-  })
-  ;[x - 4, x + 3].forEach(q => r(q, floor - (isShut ? 5 : 6), 1, isShut ? 1 : 2, INK))
-}
+const portrait = (x: number, floor: number, { color, coat, worn }: Known, isShut: boolean): void =>
+  inCoat(coat, () =>
+    pup(x - 6, floor - 8, floor, {
+      collar: color,
+      clothes: worn && (() => worn.body(x - 6, floor - 8, floor)),
+      front: () => {
+        worn?.face(x - 4, floor - 6)
+        pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open')
+      },
+    }))
 /** The helper is on, or the one before still on its way out, and what he types to it fills a bubble that then goes off to the left. */
 const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }: Place, known: (id: number) => Known): Staged => {
   const { leaves } = goesAway(away)

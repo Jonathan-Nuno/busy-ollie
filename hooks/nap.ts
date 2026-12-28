@@ -1,12 +1,12 @@
 import { isIn } from './idles'
-import { dressed, ease, eyes, fur, GRAY, hand, HEIGHT, INK, laid, paint, PALE, PAPER, put, r, stub, times, WIDTH, within } from './pixels'
-import type { Look } from './pixels'
+import { body, dressed, ease, eyes, GRAY, HEIGHT, INK, paint, PALE, PAPER, put, r, tail, tailRound, times, WIDTH, within } from './pixels'
+import type { Look, Paws } from './pixels'
 import { clock, QUIET } from './spent'
 import type { Clock, Moment } from './spent'
 
 /**
  * Out of usage he falls asleep on his keyboard, and his face holds a key down. Without a computer he falls asleep on the
- * message box in the same way. His body stays the same box all along: only his eyes, his arms and his legs move in it.
+ * message box in the same way, and after a long quiet while he curls up where he stood.
  */
 
 const mix = (from: number, to: number, p: number): number => from + (to - from) * p
@@ -144,11 +144,12 @@ const stillDown = ({ rung = 0, leaving = 0 }: Moment): number => (1 - ease(rung,
 
 type Box = readonly [x: number, y: number, w: number, h: number]
 /**
- * Where he falls asleep: his body as he sits or stands there, `up`, and as he lies, `down`, which is always the same box; how
+ * Where he falls asleep: his head as he sits or stands there, `up`, and as he lies, `down`, which is always the same box; how
  * far his left eye is from its left side at first, and how far apart they are; the top of what he lies on; how far his eyes
- * slip over toward the keys, and how much his top leaves bare on the other side. `behind` draws his arms, legs and hands that
- * his body and the keys go over, and `over` what goes over them. A `lid` hides whatever of him is below its top, and `perch`
- * is where his arm lies once that is in front, for whatever stands on it.
+ * slip over toward the keys. `ground` is what he stands on there, down to which his body goes, and `paws` where his two
+ * front paws are as he goes down, the left one first. They lie over what is in front of him, the keys for instance, but for
+ * as long as he is no further down than `under`. A `lid` hides whatever of him is below its top, and `perch` is where his
+ * leg lies once that is in front, for whatever stands on it.
  */
 export type Bed = {
   up: Box
@@ -160,32 +161,19 @@ export type Bed = {
   /** How far something falls that drops off his face. */
   floor?: number
   side?: number
-  lean?: number
   lid?: number
   perch?: number
-  behind: (p: number, box: Box) => void
-  over?: (p: number, box: Box) => void
+  ground: number
+  paws: (p: number, box: Box) => Paws
+  under?: number
 }
-/** How far through his fall his arms come to lie over what is in front of him. */
+/** How far through his fall his legs come to lie over what is in front of him. */
 const FLOPS = 0.7
-/** His arms slip down beside him, each from one height to another. */
-const leftArm = (p: number, [x]: Box, up: number, down: number): void => stub(x - at(4, 5, p), at(up, down, Math.max(0, p)))
-const rightArm = (p: number, [x, , w]: Box, up: number, down: number): void => stub(x + w - at(1, 0, p), at(up, down, Math.max(0, p)), true)
-/**
- * The right one flops out over the keys with its hand, which was `far` from him and `high`. It reaches further than an arm is
- * long, so there are two of it, one just past the other. Drawn coarsely its hand would be lost in front of the screen.
- */
-const reaches = (p: number, [x, , w]: Box, up: number, down: number, far: number, high: number): void => {
-  const y = at(up, down, p)
-  stub(x + w - 1, y, true)
-  if (Math.round(2 * p) > 0) stub(x + w - 1 + Math.round(2 * p), y, true)
-  if (p < FLOPS) hand(x + w + at(far, 5, p), at(high, down, p))
-  else if (!paint.isCoarse) fur(x + w + at(far, 5, p), y, 4, 3, 1)
-}
-/** His legs fold up under him as he comes down to what he stands on. */
-const legsTo = ([x, y, , h]: Box, ground: number): void => {
-  const long = ground - y - h + 1
-  if (long > 1) [2, 6, 16, 20].forEach(q => fur(x + q, y + h - 1, 2, long))
+/** Both paws slip out from under him to either side as he comes down, and lie there on what he stands on. */
+const sprawls = (ground: number) => (p: number, [x, , w]: Box): Paws => {
+  const out = 5 * Math.max(0, Math.min(1, p))
+
+  return out < 0.5 ? ['down', 'down'] : [[x - out, ground - 4], [x + w - 5.5 + out, ground - 4]]
 }
 export const ON_LAPTOP: Bed = {
   up: [12, 27, 24, 17],
@@ -195,12 +183,9 @@ export const ON_LAPTOP: Bed = {
   clock: -12,
   floor: 48,
   side: 3,
-  lean: 2,
-  behind: (p, box) => {
-    legsTo(box, 48)
-    leftArm(p, box, 35, 41)
-    reaches(p, box, 35, 38, 3, 35)
-  },
+  ground: 48,
+  // The right one flops out over the keys.
+  paws: (p, [x, , w]) => ['down', [mix(37.5, x + w + 1.5, Math.max(0, p)), mix(38, 39, Math.max(0, p))]],
 }
 /** He hops between two keys on this one, and lies the other way round if he is on the right one. */
 export const onGiant = (isRight: boolean): Bed => ({
@@ -209,11 +194,8 @@ export const onGiant = (isRight: boolean): Bed => ({
   face: [7, 12],
   line: 40,
   clock: 58,
-  behind: (p, box) => {
-    legsTo(box, 40)
-    leftArm(p, box, 28, 36)
-    rightArm(p, box, 28, 36)
-  },
+  ground: 40,
+  paws: sprawls(40),
 })
 export const ON_BIG: Bed = {
   up: [12, 23, 24, 20],
@@ -222,19 +204,13 @@ export const ON_BIG: Bed = {
   line: 42,
   clock: 58,
   perch: 40,
-  behind: (p, box) => {
-    if (p >= FLOPS) return
-    leftArm(p, box, 32, 39)
-    rightArm(p, box, 32, 39)
-  },
-  over: (p, [x, , w]) => {
-    if (p < FLOPS) return [x - 4, x + w].forEach(q => hand(q, at(36, 39, p)))
-    // Both lie on the keys in front of him, and each is longer than an arm out to the side.
-    const y = paint.isCoarse ? 38 : 40
-    within(0, 0, 60, y + 3, () => [0, 2].forEach(q => {
-      stub(x - 5 + q, y)
-      stub(x + w - 2 + q, y, true)
-    }))
+  ground: 48,
+  // Both are on the keys in front of him, and slip out to either side of his head.
+  paws: (p, [x, , w]) => {
+    const out = 5 * Math.max(0, Math.min(1, (p - FLOPS / 2) / (FLOPS / 2)))
+    const y = at(38, 40, Math.max(0, p))
+
+    return [[x + 1 - out, y], [x + w - 6.5 + out, y]]
   },
 }
 export const ON_SMALL: Bed = {
@@ -245,13 +221,8 @@ export const ON_SMALL: Bed = {
   clock: 58,
   floor: 48,
   side: 3,
-  lean: 2,
-  behind: (p, box) => {
-    // Drawn coarsely there are too many colors down there already.
-    if (!paint.isCoarse) [2, 17].forEach(q => fur(box[0] + q - 4 * Math.max(0, p), 46, 5, 2, 1))
-    leftArm(p, box, 36, 44)
-    reaches(p, box, 36, 41, 2, 37)
-  },
+  ground: 48,
+  paws: (p, [x, , w]) => ['down', [mix(35.5, x + w + 1, Math.max(0, p)), mix(40, 41.5, Math.max(0, p))]],
 }
 /** Here the lid is between him and us, so he hangs over it. */
 const LID = 32
@@ -263,20 +234,15 @@ export const OVER_LID: Bed = {
   clock: 54,
   floor: LID,
   lid: LID,
-  behind: p => {
-    // His hands go down behind the lid.
-    const gone = 6 * Math.max(0, Math.min(1, (p - 0.25) / (FLOPS - 0.25)))
-    hand(2 + gone, 41)
-    hand(38 - gone, 41)
-  },
-  over: (p, [x, , w]) => {
-    if (p < FLOPS) return
+  ground: 48,
+  // His paws go down behind the lid, and then hang over it in front.
+  paws: (p, [x, , w]) => {
+    if (p < FLOPS) return [[0.5, 41 + 14 * Math.max(0, p / FLOPS)], [38, 41 + 14 * Math.max(0, p / FLOPS)]]
     const long = Math.round(6 * Math.min(1, p))
-    ;[x + 1, x + w - 6].forEach((q, i) => {
-      fur(q, LID, 5, long)
-      within(q, LID, q + 5, LID + long, () => dressed.hang?.(q, LID, i === 1))
-    })
+
+    return [[x + 1, LID + long - 4], [x + w - 6.5, LID + long - 4]]
   },
+  under: FLOPS,
 }
 /** The message box, for when he had no computer. */
 const BOX: Bed = {
@@ -285,24 +251,18 @@ const BOX: Bed = {
   face: [4, 14],
   line: 48,
   clock: 58,
-  behind: (p, box) => {
-    legsTo(box, 48)
-    leftArm(p, box, 36, 44)
-    rightArm(p, box, 36, 44)
-  },
+  ground: 48,
+  paws: sprawls(48),
 }
 
-/** His body, `lean` of it bare at the top left, with all he wears. It is as wide as he is by now, and his clothes go along. */
-const lying = ([x, y, w, h]: Box, lean: number): void => {
+/**
+ * All of him as he lies there, by his head, down to the `ground`: as wide as he is by now, and his clothes go along. His tail
+ * shows behind him once he `isDown`.
+ */
+const lying = ([x, y, w]: Box, ground: number, isDown: boolean, paws?: Paws, front?: () => void): void => {
   paint.wider = w - 24
-  if (lean > 0) {
-    fur(x + lean, y, w - lean, 2)
-    fur(x + lean / 2, y + 2, w - lean / 2, 3)
-  }
-  const down = lean > 0 ? 5 : 0
-  ;[paint.torso] = laid(() => fur(x, y + down, w, h - down))
-  paint.head = [x, y]
-  dressed.body?.(x, y, h)
+  if (isDown) tail(x + w, y)
+  body(x, y, ground - y, paws, front)
 }
 /** The key his face was on, which sticks to his cheek until it drops off. Below the top of the keys it is out of sight. */
 const stuckKey = (x: number, y: number, rung: number, floor: number): void => {
@@ -316,10 +276,10 @@ const stuckKey = (x: number, y: number, rung: number, floor: number): void => {
 /** What is behind him: a screen from `edge` on, for instance, and in front of him, such as the keys. */
 type Around = { behind: () => void; front: () => void; edge: number }
 /**
- * Him asleep there, or on his way down or up again. Nothing of him but his eyes, his arms and his legs moves in that box. What
- * he wears goes behind the screen, if it reaches that far, and never over it.
+ * Him asleep there, or on his way down or up again. What he wears goes behind the screen, if it reaches that far, and never
+ * over it.
  */
-const sleeps = ({ up, down, face: [across, gap], line, floor = line, side = 0, lean = 0, lid, perch, behind, over }: Bed, around: Around, moment: Moment, hasKey: boolean): void => {
+const sleeps = ({ up, down, face: [across, gap], line, floor = line, side = 0, lid, perch, ground, paws, under = 0 }: Bed, around: Around, moment: Moment, hasKey: boolean): void => {
   const { t, rung, leaving = 0 } = moment
   const isWaking = rung !== undefined
   const p = downAt(t) * stillDown(moment)
@@ -327,27 +287,60 @@ const sleeps = ({ up, down, face: [across, gap], line, floor = line, side = 0, l
   const q = Math.max(0, downAt(t - 0.7) * stillDown({ ...moment, rung: Math.max(0, (rung ?? 0) - 0.7) }))
   const breath = t > LIES && !isWaking && leaving === 0 ? Math.round((1 - Math.cos(((t - LIES) / BREATH) * Math.PI * 2)) / 2) : 0
   const [x, y, w, h] = [0, 1, 2, 3].map(i => at(up[i] ?? 0, down[i] ?? 0, p)) as unknown as Box
-  const him = (from: number, to: number): void => within(from, -HEIGHT, to, lid ?? HEIGHT, () => lying([x, y - breath, w, h + breath], p > FLOPS ? lean : 0))
+  const box: Box = [x, y - breath, w, h + breath]
+  const { window } = paint
+  const him = (from: number, to: number, legs?: Paws, front?: () => void): void =>
+    within(from, -HEIGHT, to, lid ?? HEIGHT, () =>
+      lying(box, ground, p > FLOPS, legs, () => {
+        // Nothing in front of him is cut off where he is, nor his legs.
+        paint.window = window
+        front?.()
+      }))
   him(Math.max(x + w, around.edge), 2 * WIDTH)
   around.behind()
-  behind(p, [x, y, w, h])
   paint.lid = p >= FLOPS ? (perch ?? lid) : lid
-  him(-WIDTH, around.edge)
-  delete paint.lid
-  paint.head = [x, y]
   // Awake again he looks at what he wrote, and blinks at it.
   const isAwake = (rung ?? 0) >= IS_UP - 2
   const look: Look = leaving > 0.6 ? 'open' : isAwake ? (isIn(rung ?? 0, LOOKS + 5, LOOKS + 7) ? 'shut' : 'open') : isShutAt(t) ? 'shut' : 'open'
-  // They come to lie right over the keys, unless there is something on his face that has to fit in between. Drawn coarsely
-  // they stay out of the characters that the keys are in, which have two colors already.
-  const rests = Math.max(down[1] + 1, line - Math.max(5, dressed.beard ?? 0))
+  // They come to lie right over the keys, unless there is something on his face that has to fit in between, and his nose
+  // stays clear of his collar. Drawn coarsely they stay out of the characters that the keys are in, which have two colors already.
+  const rests = Math.min(ground - down[1] >= 16 ? down[1] + 7 : HEIGHT, Math.max(down[1] + 1, line - Math.max(5, dressed.beard ?? 0)))
   const [from, to] = [up[1] + 4, hasKey && paint.isCoarse ? Math.min(35, rests) : rests]
   const eye = x + Math.floor((w - 24) / 2) + at(across, gap === 12 ? 7 : across + 1, q) + Math.round((paint.isCoarse ? Math.min(1, side) : side) * q) + (hasKey && isIn(rung ?? 0, LOOKS, LOOKED) ? 2 : 0)
-  eyes(eye, at(from, to, q), look, gap)
-  if (hasKey && isWaking && leaving === 0) stuckKey(eye + gap - 3, at(from, to, q) + 5, rung, floor)
+  const isUnder = p < under
+  const face = (): void => {
+    paint.head = [x, y]
+    eyes(eye, at(from, to, q), look, gap)
+    if (hasKey && isWaking && leaving === 0) stuckKey(eye + gap - 3, at(from, to, q) + 5, rung, floor)
+    if (!isUnder) around.front()
+  }
+  him(-WIDTH, around.edge, paws(p, [x, y, w, h]), face)
+  delete paint.lid
   paint.wider = 0
-  around.front()
-  over?.(p, [x, y, w, h])
+  if (isUnder) around.front()
+}
+
+/** How far down he is once he lies curled up, and how much wider. */
+const CURLED = { down: 6, wider: 6 } as const
+/**
+ * Asleep where he stood, after a long quiet while: curled up, lower and wider, his tail round in front of him. `down` is how
+ * far he has got with it, from 0 to 1, and he is up again the same way. Answers where the top of his head is, and how much
+ * further to the left.
+ */
+export const curled = (t: number, down: number, isWoken: boolean): readonly [top: number, left: number] => {
+  const p = ease(down, 0, 1)
+  const breath = t % 30 < 15 ? 0 : 1
+  const wider = at(0, CURLED.wider, p)
+  const [x, y] = [12 - Math.round(wider / 2), at(28, 28 + CURLED.down, p) + breath]
+  paint.wider = wider
+  if (p > 0.5) tail(x + 24 + wider, y)
+  body(x, y, 48 - y, undefined, () => {
+    eyes(x + 4 + Math.round(wider / 2), y + 4 + at(0, 2, p), isWoken ? 'open' : 'shut', 14)
+    if (p >= 1) tailRound(x + 24 + wider, 48)
+  })
+  paint.wider = 0
+
+  return [y, x]
 }
 
 /** A computer without him: what is behind him, with whatever is on its screen, and the keys or the lid that he sits at, or sleeps on. */
