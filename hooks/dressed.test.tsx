@@ -127,7 +127,7 @@ const isDot = (part: Part): boolean => part[4] === PALE && part[2] === part[3] &
 const isEye = (part: Part): boolean => part[4] === INK && (part[2] === 2 || part[2] === 4) && part[3] <= 4 && !isSnout(part)
 const isSnout = (part: Part): boolean => part[4] === INK && [DOG.nose, DOG.mouth].some(([, , w, h]) => part[2] === w && part[3] === h)
 const isTongue = (part: Part): boolean => part[4] === DOG.tongue && part[2] <= 4 && part[3] <= 4
-const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 8 && part[3] <= 6)
+const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 6 && part[3] <= 6)
 /** The pieces of his sleeves, which go with his arms. */
 const sleevesIn = (parts: readonly Part[]): Part[] =>
   parts.flatMap((paw, i) => {
