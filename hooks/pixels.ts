@@ -472,7 +472,7 @@ export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND,
   ;[paint.torso] = laid(() => soft(...head))
   ;[...chest, ...tufts].forEach(piece => soft(...piece))
   paint.head = [left, top]
-  // Lying down his chin is on it. As he lands he is as low for a moment, and then it goes up with his chest.
+  // Lying down his chin is on it. As he lands he is as low for a moment, and then all that is round his neck goes up by that much.
   const low = paint.isCoarse || paint.wider > 0 ? 0 : Math.max(0, COLLARED - (ground - top))
   const band = ground - top + low >= COLLARED && low <= MOST_SQUASHED ? collarAt(top - low) : undefined
   if (band !== undefined) {
@@ -486,7 +486,7 @@ export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND,
   // His collar shows over his clothes, and his paws under them. Drawn coarsely there is no room for both, and they go over it.
   const hem = ground - top - (paint.wider > 0 ? 0 : UNDER)
   dressed.body?.(left, top, hem, band === undefined ? CHIN : band - top + (paint.isCoarse ? 0 : 2))
-  if (band !== undefined) dressed.tied?.(left, top, hem)
+  if (band !== undefined) dressed.tied?.(left, top - low, hem + low)
   if (ground - top > 6 && !paint.isCoarse) ways.forEach((way, i) => (way === undefined ? standing(feet + (i === 1 ? wide - HIS.foot : 0), ground, i === 1, 0, HIS, ground - neck, dressed.shoe) : undefined))
   // His ears hang over his cheeks and over his clothes, but a hat goes over them.
   const lobe = paint.isCoarse ? (band ?? ground) - top : HEIGHT

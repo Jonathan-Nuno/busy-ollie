@@ -201,11 +201,18 @@ test('he arrives as well when nothing can be kept', async ($, on) => {
   await ui.unmount()
 })
 
-test('as he drops in with clothes on he has his collar over them, however low he lands', () => {
-  const which = ARRIVALS.findIndex(({ name }) => name === 'Drops in')
-  const LANDS = 9
-  for (let t = LANDS; t < (ARRIVALS[which]?.lasts ?? 0); t++) {
-    const parts = frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit: { clothes: 'raincoat' }, arriving: { which, t } })
-    expect([t, parts.filter(([, , w, , color]) => w === 24 && color === DOG.collar).length]).toEqual([t, 1])
+test('his collar shows over his clothes as he lands, and never from under a scarf or a bandana', () => {
+  const at = (which: number, t: number, outfit: Look) => frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit, arriving: { which, t } })
+  /** Whether any of his collar can be seen, by what was drawn last at each half pixel of it. */
+  const shows = (parts: readonly Part[]): boolean =>
+    parts.some(([left, top, w, h, color], n) => {
+      if (color !== DOG.collar || w !== 24) return false
+      for (let y = top + 0.25; y < top + h; y += 0.5) for (let x = left + 0.25; x < left + w; x += 0.5) if (!parts.slice(n + 1).some(([l, u, wide, high]) => l <= x && x < l + wide && u <= y && y < u + high)) return true
+      return false
+    })
+  for (const [which, { name, lasts }] of ARRIVALS.entries()) {
+    const times = Array.from({ length: lasts }, (_, t) => t)
+    if (name === 'Drops in') expect([name, times.filter(t => t >= 9 && !shows(at(which, t, { clothes: 'raincoat' })))]).toEqual([name, []])
+    for (const accessory of ['scarf', 'bandana']) expect([name, accessory, times.filter(t => shows(at(which, t, { accessory })))]).toEqual([name, accessory, []])
   }
 })
