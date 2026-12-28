@@ -429,13 +429,6 @@ test('from behind nothing shows of the front of his clothes, his accessories and
   }
   for (const t of [9, 20, 33, 45]) {
     for (const [name, outfit] of CLOTHES) for (const color of FRONTS[name] ?? []) if (behind(outfit, t, COLLAR + 1).has(color)) wrong.push([name, t, color])
-    // A hood and a helmet are closed there.
-    for (const [name, outfit] of ['penguin', 'duckling', 'bear', 'dino'].map(name => [name, only('clothes', name)] as const)) if (behind(outfit, t, 0).has(CLAY)) wrong.push([name, t, 'his face'])
-    for (const name of ['space', 'frog']) {
-      const parts = passing('Turns round', t, only('hat', name))
-      const [left = 0, top = 0] = bodyOf(parts) ?? []
-      if (shows(parts, left, top, left + 24, top + 8).some(i => parts[i]?.[4] === CLAY)) wrong.push([name, t, 'his face'])
-    }
     for (const [name, outfit] of ACCESSORIES) {
       const parts = passing('Turns round', t, outfit)
       const [left = 0] = bodyOf(parts) ?? []

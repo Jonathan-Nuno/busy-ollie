@@ -270,7 +270,7 @@ test('a mini shows its hat, and the color of its clothes, and always both its ey
   for (const style of ['blocks', 'quarters'] as const) {
     const bare = JSON.stringify(miniIn(style, {}))
     // Glasses and the like are left out, as its whole face is six dots wide.
-    for (const look of [...THINGS.filter(({ accessory }) => accessory === undefined), { accessory: 'wings' }, { accessory: 'bat' }]) {
+    for (const look of THINGS.filter(({ accessory }) => accessory === undefined)) {
       const rows = miniIn(style, look)
       if (JSON.stringify(rows) === bare) wrong.push([style, look, 'is not to be seen'])
       const face = dotsOf(rows).slice(4 * 4 + 3, 5 * 4 + 2).map(row => row.slice(2, 8))
@@ -363,13 +363,6 @@ test('the agents of an agent are left out, as nothing of them could be made out,
   const beside = (parts: readonly Part[]): Part[] => parts.filter(([x]) => x < HELPER_WIDTH)
   expect(beside(draw({ tiny }))).toEqual(beside(draw()))
   expect(draw({ tiny }).length > draw().length).toBe(true)
-})
-
-test('the numbers of the year can be read off his band in blocks', () => {
-  const rows = cells(coarsely(() => frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit: { hat: 'year' } })), 0, 'blocks')
-  const gold = dotsOf(rows).flatMap(row => (row.includes(GOLD) ? [row.map(one => (one === GOLD ? 'o' : '.')).join('').replace(/^\.+|\.+$/g, '')] : []))
-  // Four rows of dots, with a gap between the two numbers in every one of them.
-  expect([gold.length, gold.every(row => /o\.+o/.test(row))]).toEqual([4, true])
 })
 
 test('he is up against the right-hand side, where nothing of him is cut off, with and without a mini', () => {

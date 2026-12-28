@@ -286,7 +286,7 @@ export const dateAt = (now: number, zone: Zone = HERE): readonly [number, number
 
 // ---- The season ----
 
-/** From the first of December until New Year's Eve, which has a look of its own, he has a hat for the season if nobody ever picked anything. */
+/** From the first of December until the day before New Year's Eve he has a hat for the season if nobody ever picked anything. */
 const SEASON = [[12, 1], [12, 31]] as const
 export const isInSeason = (now: number, zone: Zone = HERE): boolean => {
   const [month, date] = dateAt(now, zone)
