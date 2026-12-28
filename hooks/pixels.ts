@@ -333,7 +333,12 @@ const lifted = (way: readonly Spot[], { wide, high, tip, pad }: Leg): Spot => {
     else times(steps, k => pieces.push([...at(k + 1), wide, high]))
   })
   pieces.forEach(rim)
-  soft(half(from[0]), half(from[1]), wide, high)
+  const [first] = pieces
+  // Without a rim there is nothing between his shoulder and a leg that goes straight along from it: the two are one piece.
+  if (paint.isCoarse && first !== undefined && first[1] === half(from[1]) && first[3] === high) {
+    const ends = [[half(from[0]), wide], [first[0], first[2]]].flatMap(([at = 0, w = 0]) => [Math.round(at), Math.round(at) + Math.round(w)])
+    pieces[0] = [Math.min(...ends), first[1], Math.max(...ends) - Math.min(...ends), high]
+  } else soft(half(from[0]), half(from[1]), wide, high)
   pieces.forEach(piece => soft(...piece))
   // Its paw is the end of it, whichever way that points. Drawn coarsely it is all one color, or it would not fit a character.
   if (paint.isCoarse) return [x, y]

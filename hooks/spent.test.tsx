@@ -4,11 +4,12 @@ import type { Doing, Everyone, Look as Outfit, Spent } from '../types'
 import { STILL_BAR } from './bar'
 import { cells } from './cells'
 import { greet, press, step } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, FRAMES_PER_TICK, hear, idleOf, isMoving, move, stillOf, stillTimeOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { STILL_PAGE, zeds } from './nap'
 import { test } from './patient'
-import { CLAY, drawnBy, GOLD, GRAY, HAND, HEIGHT, INK, LEFT, paint, PALE, PAPER, WIDTH } from './pixels'
+import { drawnBy, GOLD, GRAY, HEIGHT, INK, LEFT, paint, PALE, PAPER, WIDTH } from './pixels'
 import { deliver } from './post'
 import { COMPUTERS, frame, HELPER_WIDTH, PER_COLUMN, PER_ROW } from './scenes'
 import type { Part, Scene } from './scenes'
@@ -61,6 +62,7 @@ const film = (from: Doing, { room = 0, isStill = false, wears = NOBODY }: { room
     },
   }
 }
+const COAT: readonly (string | undefined)[] = Object.values(DOG.coat)
 /** What there is to see of a drawing, a color for each half of his pixels. */
 const dotsOf = (parts: readonly Part[], width = WIDTH): (string | undefined)[] => {
   const dots: (string | undefined)[] = Array.from({ length: width * 2 * HEIGHT * 2 })
@@ -70,15 +72,24 @@ const dotsOf = (parts: readonly Part[], width = WIDTH): (string | undefined)[] =
 /** The color there at some place in his own space. */
 const at = (dots: readonly (string | undefined)[], x: number, y: number): string | undefined => dots[Math.round(y * 2) * WIDTH * 2 + Math.round((x + LEFT) * 2)]
 const isInside = (parts: readonly Part[], width = WIDTH): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= HEIGHT)
+/** He counts as one shape, whatever he is made of: a line of his that goes along with him is not a part of the picture that changes. */
 const differ = (a: readonly Part[], b: readonly Part[]): number => {
-  const [one, other] = [dotsOf(a), dotsOf(b)]
+  const inOne = (parts: readonly Part[]): Part[] => parts.map(([x, y, w, h, color]) => [x, y, w, h, COAT.includes(color) ? DOG.coat.fur : color])
+  const [one, other] = [dotsOf(inOne(a)), dotsOf(inOne(b))]
   return one.reduce((sum, dot, i) => sum + (dot === other[i] ? 0 : 0.25), 0)
 }
+/** His body as he sits or lies, with his head on it: the box he is, but for his ears, his legs and his tufts. */
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w >= 24 && color === DOG.coat.fur)
 /** His own space from here to there, and how much of it is him. */
 const himIn = (dots: readonly (string | undefined)[], from: readonly [number, number], to: readonly [number, number]): number => {
   let many = 0
-  for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) if ([CLAY, HAND].includes(at(dots, x, y) ?? '')) many += 1
+  for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) if (COAT.includes(at(dots, x, y))) many += 1
   return many
+}
+/** Whether there is nothing at all somewhere from here to there. */
+const hasGap = (dots: readonly (string | undefined)[], from: readonly [number, number], to: readonly [number, number]): boolean => {
+  for (let y = from[1]; y < to[1]; y++) for (let x = from[0]; x < to[0]; x++) if (at(dots, x, y) === undefined) return true
+  return false
 }
 /** A page on its way up, with a bit of the desk between it and the next, and the most that changes then from one picture to the next. */
 const isTurning = (parts: readonly Part[]): boolean => parts.some(([, , w, h, color]) => w >= 32 && w <= 36 && h <= 2 && color === PALE)
@@ -91,24 +102,37 @@ const openEyes = (parts: readonly Part[]): number => parts.filter(([, , w, h, co
 
 // ---- Asleep ----
 
-/** Where he lies at each computer, and on the message box: the box he is, as the owner chose it. */
-const LIES: readonly (readonly [x: number, y: number, w: number, h: number])[] = [[17, 30, 27, 14], [5, 26, 27, 14], [14, 28, 28, 14], [17, 33, 27, 14], [11, 21, 27, 14]]
-/** The keys, or the lid, in front of him there: from where to where, and how far his arms may reach over it. */
-const KEYS: readonly (readonly [x: number, y: number, x2: number, y2: number, over: number])[] = [[40, 41, 84, 48, 0], [2, 40, 41, 48, 0], [4, 42, 44, 48, 1], [34, 44, 50, 48, 0], [6, 32, 38, 46, 6]]
+/** Where he lies at each computer: the top of the box he is and how wide that is, as the owner chose it. From there he goes down to what he lies on. */
+const LIES: readonly (readonly [x: number, y: number, w: number])[] = [[17, 30, 27], [5, 26, 27], [14, 28, 28], [17, 33, 27], [11, 21, 27]]
+/** The keys, or the lid, in front of him there: from where to where. */
+const KEYS: readonly (readonly [x: number, y: number, x2: number, y2: number])[] = [[40, 41, 84, 48], [2, 40, 41, 48], [4, 42, 44, 48], [34, 44, 50, 48], [6, 32, 38, 46]]
+/** How high a front leg is that lies along something. His body, his head and his ears are all higher. */
+const A_LEG = 4
+/** The pieces of his fur that are to be seen from here to there. */
+const furIn = (parts: readonly Part[], from: readonly [number, number], to: readonly [number, number]): Part[] => {
+  const seen = new Set<Part>()
+  for (let y = from[1]; y < to[1]; y++) for (let x = from[0] + LEFT; x < to[0] + LEFT; x++) {
+    const top = parts.findLast(([left, high, w, h]) => x >= left && x < left + w && y >= high && y < high + h)
+    if (top !== undefined && COAT.includes(top[4])) seen.add(top)
+  }
+  return [...seen]
+}
 
 test('asleep he is the same box at each computer, and what he lies on is never behind him', () => {
   for (const computer of ALL) {
     const { play, live } = film(out({}, { computer }))
-    const [x = 0, y = 0, w = 0, h = 0] = LIES[computer] ?? []
-    const [left = 0, top = 0, right = 0, low = 0, over = 0] = KEYS[computer] ?? []
+    const [x = 0, y = 0, w = 0] = LIES[computer] ?? []
+    const [left = 0, top = 0, right = 0, low = 0] = KEYS[computer] ?? []
     const breaths = new Set<number>()
     play(300, parts => {
       const dots = dotsOf(parts)
-      // His sides, from under where his top gives way to above his arms.
-      const middle = y + 6
-      expect([computer, at(dots, x, middle), at(dots, x + w - 1, middle), at(dots, x - 1, middle) === CLAY, at(dots, x + w, middle) === CLAY]).toEqual([computer, CLAY, CLAY, false, false])
-      breaths.add([1, 0].find(up => at(dots, x + w - 2, y - up) === CLAY) ?? -1)
-      expect([computer, himIn(dots, [left, top + over], [right, low]), himIn(dots, [x, y + h], [left, low])]).toEqual([computer, computer === 4 ? 13 : 0, computer === 0 ? 32 : computer === 3 ? 7 : 0])
+      const body = bodyOf(parts)
+      expect([computer, body?.[0], body?.[2]]).toEqual([computer, LEFT + x, w])
+      breaths.add(y - (body?.[1] ?? 0))
+      // Only his front legs lie on it.
+      expect([computer, furIn(parts, [left, top], [right, low]).filter(([, , , h, color]) => h > A_LEG && color !== DOG.coat.rim)]).toEqual([computer, []])
+      // Beside the keys he goes all the way down, with no gap under him.
+      expect([computer, hasGap(dots, [x, top], [left, low])]).toEqual([computer, false])
       expect([shutEyes(parts), openEyes(parts)]).toEqual([2, 0])
     })
     expect([computer, [...breaths].sort(), live.scene, live.computer]).toEqual([computer, [0, 1], 'nap', computer])
@@ -116,17 +140,28 @@ test('asleep he is the same box at each computer, and what he lies on is never b
 })
 
 test('on the giant keyboard he lies the other way round if it was the right key he stood on', () => {
-  const lies = (beat: number): (string | undefined)[] => dotsOf(frame('nap', 62, 1, undefined, undefined, 0, undefined, false, { beat }))
+  const lies = (beat: number): Part[] => frame('nap', 62, 1, undefined, undefined, 0, undefined, false, { beat })
+  /** From where to where he reaches, his two front legs and all, just over the keys. */
+  const reach = (parts: readonly Part[]): readonly [number, number] => {
+    const his = Array.from({ length: 2 * (WIDTH - LEFT) }, (_, i) => i / 2 - LEFT / 2).filter(x => [DOG.coat.fur, DOG.coat.shade].some(color => color === at(dotsOf(parts), x, 38)))
+    return [Math.min(...his), Math.max(...his) + 0.5]
+  }
   const [left, right] = [lies(0), lies(8)]
+  const [KEYS_FROM, KEYS_TO] = [2, 41]
   // As far over the one end of it as over the other.
-  expect([at(left, 0, 38), at(left, -1, 38), at(left, 37, 38), at(right, 42, 38), at(right, 43, 38), at(right, 5, 38)]).toEqual([CLAY, undefined, undefined, CLAY, undefined, undefined])
-  expect([himIn(left, [2, 40], [41, 48]), himIn(right, [2, 40], [41, 48]), at(right, 11, 30), at(right, 37, 30)]).toEqual([0, 0, CLAY, CLAY])
+  const [[from], [, to]] = [reach(left), reach(right)]
+  expect([KEYS_FROM - from, to - KEYS_TO, reach(left)[1] < KEYS_TO, reach(right)[0] > KEYS_FROM]).toEqual([2, 2, true, true])
+  for (const parts of [left, right]) expect(furIn(parts, [2, 41], [41, 48])).toEqual([])
+  expect([bodyOf(left)?.slice(0, 3), bodyOf(right)?.slice(0, 3)]).toEqual([[LEFT + 5, 26, 27], [LEFT + 11, 26, 27]])
 })
 
 test('on the message box he is the same, lower and wider than he stands, with no computer', () => {
   const { play, live } = film(out({ isAtDesk: false }))
-  const dots = dotsOf(play(1))
-  expect([live.scene, at(dots, 11, 40), at(dots, 37, 40), at(dots, 10, 40), at(dots, 38, 40), at(dots, 24, 33), himIn(dots, [-12, 44], [84, 48]) > 27 * 4 + 30]).toEqual(['flop', CLAY, CLAY, undefined, undefined, undefined, true])
+  const parts = play(1)
+  const dots = dotsOf(parts)
+  // The same box, down to the ground, with a front leg out to either side of it.
+  expect([live.scene, bodyOf(parts)]).toEqual(['flop', [LEFT + 11, 34, 27, 14, DOG.coat.fur]])
+  expect([hasGap(dots, [11, 44], [38, 48]), himIn(dots, [7, 44], [11, 48]) > 0, himIn(dots, [38, 44], [42, 48]) > 0]).toEqual([false, true, true])
   expect(play(1).some(([, , , , color]) => color === PAPER)).toBe(false)
 })
 
@@ -145,8 +180,7 @@ test('he nods, jerks awake, breathes in, drops and settles, with his eyes behind
         expect([computer, live.since, jump, jump <= most, isInside(parts), dropOf(live)]).toEqual([computer, live.since, jump, true, true, 0])
         before = parts
         if (live.scene !== 'nap' && live.scene !== 'flop') return
-        const dots = dotsOf(parts)
-        tops.push(Array.from({ length: HEIGHT }, (_, y) => y).find(y => at(dots, 28, y) === CLAY) ?? 0)
+        tops.push(bodyOf(parts)?.[1] ?? 0)
         eyes.push(shutEyes(parts))
       })
       const top = tops[0] ?? 0
@@ -343,7 +377,7 @@ test('in a terminal they read in both styles: a page, a clock without digits, an
         // There is a difference to be seen between a page with something on it and one without, and with a clock and without one.
         if (scene === 'nap') expect(text(picture(60, 1)) === text(picture(-1, 1))).toBe(false)
         expect(text(picture(60, 1)) === text(picture(60, 0))).toBe(false)
-        expect([style, scene, computer, cells(parts, 0, style).flat().some(({ color, backgroundColor }) => color === CLAY || backgroundColor === CLAY)]).toEqual([style, scene, computer, true])
+        expect([style, scene, computer, cells(parts, 0, style).flat().some(({ color, backgroundColor }) => color === DOG.coat.fur || backgroundColor === DOG.coat.fur)]).toEqual([style, scene, computer, true])
       }
     } finally {
       Object.assign(paint, { isCoarse: false, isCoarsest: false })

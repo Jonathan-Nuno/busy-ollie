@@ -258,9 +258,9 @@ const [TRIPS, LANDS, GETS_UP, GOES_HOME] = [23, 32, 43, 80] as const
 const tripsFrom = (free: number): number => (free > 0 ? 2 : 15)
 const tripAt = (t: number, free: number): number => {
   const from = tripsFrom(free)
-  const far = free > 0 ? Math.min(70, 1 + free) : 4
+  const far = free > 0 ? Math.min(70, free) : 4
   // Further than he meant to.
-  const lurch = (free > 0 ? 8 : 5) * (1 - (1 - Math.max(0, Math.min(1, (t - TRIPS) / 7))) ** 2)
+  const lurch = (free > 0 ? 8 : 4) * (1 - (1 - Math.max(0, Math.min(1, (t - TRIPS) / 7))) ** 2)
   const walked = 1 - (1 - Math.min(1, Math.max(0, t - from) / (TRIPS - from))) ** 1.2
 
   return -(far * walked + lurch) * (1 - ease(t, GOES_HOME, 107))

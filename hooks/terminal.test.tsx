@@ -5,8 +5,9 @@ import type { Engine } from 'claude-code/testing'
 import type { Doing } from '../types'
 import { BLOCKS, columnsFor, NIGHT, ROWS } from './cells'
 import { CREWS } from './crews'
+import { DOG } from './dog'
 import { paced, test } from './patient'
-import { CLAY } from './pixels'
+import { COATS } from './pixels'
 import { sillyFor } from './thoughts'
 
 // The whole of him in a terminal: where he stands, what he is made of, what he hears, and his wardrobe.
@@ -70,7 +71,7 @@ test('in a terminal he is nothing but characters, as wide and as high as he says
   const line = await lineOf(ui)
   expect([...line].length).toBe(ROWS * columnsFor(1))
   expect([...line].every(one => BLOCKS.includes(one))).toBe(true)
-  expect((await textsOf(ui)).some(({ props }) => props.color === CLAY || props.backgroundColor === CLAY)).toBe(true)
+  expect((await textsOf(ui)).some(({ props }) => props.color === DOG.coat.fur || props.backgroundColor === DOG.coat.fur)).toBe(true)
   // Whatever he doesn't cover shows what is behind it.
   expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => 'backgroundColor' in props)).toBe(false)
   expect((await ui.find({ type: 'Client' }))?.props).toMatchObject({ width: columnsFor(1), height: HIGH })
@@ -199,7 +200,7 @@ test('the app draws him as it always has, whatever he is made of in a terminal',
   const ui = await $.ui.mount({ ...beside({ floatColumns: 150, floatRows: 14 }), surface: 'desktop' })
   await wait(ui, 2)
   expect(await ui.findAll({ type: 'Text', in: 'ollie-0' })).toHaveLength(0)
-  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => props.backgroundColor === CLAY)).toBe(true)
+  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => props.backgroundColor === DOG.coat.fur)).toBe(true)
   await ui.unmount()
 })
 
@@ -402,7 +403,7 @@ test('in his wardrobe everything is a button, and what is picked is on him at on
     const picture = async (): Promise<string> => JSON.stringify((await ui.findAll({ type: 'Text' })).filter(({ props }) => props.color !== undefined || props.backgroundColor !== undefined).map(({ text, props }) => [text, props]))
     const before = await picture()
     // Beside the chat it stands in front of him, so there is a picture of him in it.
-    expect([placement, before.includes(CLAY)]).toEqual([placement, placement === 'dock'])
+    expect([placement, before.includes(DOG.coat.fur)]).toEqual([placement, placement === 'dock'])
     await ui.press({ key: 'tab-crews' })
     const buttons = async (): Promise<unknown[]> => (await ui.findAll({ type: 'Button' })).map(({ key }) => key)
     const keys = await buttons()
@@ -416,7 +417,8 @@ test('in his wardrobe everything is a button, and what is picked is on him at on
     expect((await buttons()).slice(0, keys.length)).toEqual(keys)
     await ui.press({ key: 'who-2' })
     expect((await ui.find({ key: 'who-2' }))?.props.label).toBe('Pup 2 (on)')
-    if (placement === 'dock') expect((await picture()).includes(CLAY)).toBe(true)
+    // Each pup has a coat of its own.
+    if (placement === 'dock') expect((await picture()).includes(COATS[1]?.fur ?? 'a coat')).toBe(true)
     await ui.press({ key: 'undress-all' })
     expect(await buttons()).toEqual(keys)
     await ui.press({ key: 'who-0' })

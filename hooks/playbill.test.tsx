@@ -3,6 +3,7 @@ import { expect, mock } from 'claude-code/testing'
 import type { Engine, FoundElement, Mounted } from 'claude-code/testing'
 
 import { choose } from './choices'
+import { DOG } from './dog'
 import { him, IDLE } from './idles'
 import type { Pastime } from './idles'
 import { begin, betweenOf, dropOf, idleOf, move, tick, timeOf } from './motion'
@@ -10,7 +11,7 @@ import { test } from './patient'
 import { SHELVES } from './playbill'
 import { chosenFrom, tick as flip, tickedOf, tickOnly } from './repertoire'
 import type { Kind, Turn } from './repertoire'
-import { CLAY, r } from './pixels'
+import { r } from './pixels'
 import { frame } from './scenes'
 import { hangWardrobe } from './window'
 
@@ -182,7 +183,7 @@ test('each has a picture of its own, in which he is to be seen', async ($, on) =
   engine(on, 'desktop')
   for (const columns of [20, 39, 67, 90]) {
     const ui = await open($, 'desktop', columns)
-    const seen = async (): Promise<string[]> => (await ui.findAll({ type: 'Svg' })).map(({ props }) => `${String(props.width)} ${String(props.source)}`).filter(one => one.includes(`fill="${CLAY}" d="M`))
+    const seen = async (): Promise<string[]> => (await ui.findAll({ type: 'Svg' })).map(({ props }) => `${String(props.width)} ${String(props.source)}`).filter(one => one.includes(`fill="${DOG.coat.fur}" d="M`))
     // One for each kind as well, but for a narrow window.
     const small = await seen()
     expect([columns, small.length]).toEqual([columns, columns < 65 ? 0 : kinds.length])

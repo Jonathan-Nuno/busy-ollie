@@ -1,6 +1,6 @@
 import { isIn } from './idles'
-import { body, clicked, dressed, ease, eyes, GRAY, HEIGHT, INK, paint, PALE, PAPER, put, r, tail, times, WIDTH, within } from './pixels'
-import type { Look, Paws } from './pixels'
+import { body, clicked, dressed, ease, eyes, GRAY, HEIGHT, INK, laid, paint, PALE, PAPER, put, r, tail, times, WIDTH, within } from './pixels'
+import type { Look, Part, Paws } from './pixels'
 import { clock, QUIET } from './spent'
 import type { Clock, Moment } from './spent'
 
@@ -296,8 +296,14 @@ const sleeps = ({ up, down, face: [across, gap], line, floor = line, side = 0, l
         paint.window = window
         front?.()
       }))
+  const known = paint.fur.length
   him(Math.max(x + w, around.edge), 2 * WIDTH)
-  around.behind()
+  const beyond = paint.fur.slice(known)
+  const screen = laid(around.behind)
+  // Whatever of his fur is altogether behind it is left out.
+  const isOut = (part: Part): boolean => beyond.includes(part) && screen.some(([left, top, wide, high]) => left <= part[0] && top <= part[1] && left + wide >= part[0] + part[2] && top + high >= part[1] + part[3])
+  paint.parts = paint.parts.filter(part => !isOut(part))
+  paint.fur = paint.fur.filter(part => !isOut(part))
   paint.lid = p >= FLOPS ? (perch ?? lid) : lid
   // Awake again he looks at what he wrote, and blinks at it.
   const isAwake = (rung ?? 0) >= IS_UP - 2

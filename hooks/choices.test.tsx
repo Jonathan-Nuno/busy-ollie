@@ -4,12 +4,13 @@ import { expect } from 'claude-code/testing'
 import type { Act, Doing, Mail } from '../types'
 import { ARRIVE, ARRIVALS, nextArrival } from './arrivals'
 import { choose, chosenHere } from './choices'
+import { DOG } from './dog'
 import { IDLE } from './idles'
 import { LETTER, MESSAGE } from './mail'
 import { begin, betweenOf, dropOf, hear, idleOf, isMoving, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { CLAY } from './pixels'
+import { INK } from './pixels'
 import { deliver } from './post'
 import { register } from './register'
 import { isTicked, tick as flip, tickedOf, tickNone, tickOnly } from './repertoire'
@@ -162,26 +163,28 @@ test('he turns up as is ticked, or is simply there', () => {
 })
 
 test('without his small celebration he only smiles, and gets on with things no later', () => {
-  const how = (chosen: Chosen, isStill = false): { highest: number; colors: number; smiles: boolean; frames: number } => {
+  // All he is drawn in himself. The sparks of a hop are none of his own.
+  const his: readonly string[] = [...Object.values(DOG.coat), DOG.collar, DOG.tag, DOG.tongue, INK]
+  const how = (chosen: Chosen, isStill = false): { highest: number; others: number; smiles: boolean; frames: number } => {
     const { live, tell, play } = film({ act: 'reply' }, chosen, 0, isStill)
     play(60)
     tell({ act: 'done' })
     let [highest, smiles, frames] = [0, false, 0]
-    const colors = new Set<string>()
+    const others = new Set<string>()
     for (let i = 0; i < 400 && live.scene !== 'idle'; i++) {
       const parts = play(1)
       if (live.scene !== 'done' || live.swap !== undefined) continue
       frames += 1
-      const body = parts.find(([, , w, , color]) => w === 24 && color === CLAY)
+      const body = parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur)
       highest = Math.max(highest, 28 - (body?.[1] ?? 28))
-      parts.forEach(([, , , , color]) => colors.add(color))
-      smiles ||= parts.some(([, , w, h, color]) => color === '#1f1e1d' && w === 2 && h === 2)
+      parts.forEach(([, , , , color]) => his.includes(color) || others.add(color))
+      smiles ||= parts.some(([, , w, h, color]) => color === INK && w === 2 && h === 2)
     }
-    return { highest, colors: colors.size, smiles, frames }
+    return { highest, others: others.size, smiles, frames }
   }
   const [hops, smiles] = [how({}), how(tickNone(CHEER, {}))]
-  expect([hops.highest >= 6, hops.colors > 3, hops.smiles]).toEqual([true, true, true])
-  expect([smiles.highest, smiles.colors, smiles.smiles, smiles.frames]).toEqual([0, 2, true, hops.frames])
+  expect([hops.highest >= 6, hops.others > 1, hops.smiles]).toEqual([true, true, true])
+  expect([smiles.highest, smiles.others, smiles.smiles, smiles.frames]).toEqual([0, 0, true, hops.frames])
   // With motion turned down it is the same picture either way.
   expect(how(tickNone(CHEER, {}), true)).toEqual(how({}, true))
   // Called away he goes at once: there is nothing to land from.

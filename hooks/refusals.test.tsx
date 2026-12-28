@@ -4,10 +4,11 @@ import { expect, mock } from 'claude-code/testing'
 import type { Act, Doing } from '../types'
 import { shakeAt, SHAKES, STOPS_SHAKING } from './cases'
 import { press } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, hear, isMoving, isShaking, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { CLAY, INK, LEFT } from './pixels'
+import { INK, LEFT } from './pixels'
 import { deliver } from './post'
 import { COMPUTERS, frame, HEIGHT, WIDTH } from './scenes'
 import type { Part } from './scenes'
@@ -27,7 +28,7 @@ const play = (live: Live, frames: number, see: (parts: Part[], i: number) => voi
 }
 /** His left eye and his left side. Behind a laptop there is less of him. */
 const faceOf = (parts: readonly Part[]): { eye: number; side: number } => {
-  const side = parts.find(([, , w, h, color]) => w === 24 && h > 8 && color === CLAY)?.[0] ?? NaN
+  const side = parts.find(([, , w, h, color]) => w === 24 && h > 8 && color === DOG.coat.fur)?.[0] ?? NaN
   return { eye: parts.find(([x, , w, h, color]) => w === 2 && h === 4 && color === INK && x > side)?.[0] ?? NaN, side }
 }
 /** Where he is when it is over, at his desk and on his feet. */

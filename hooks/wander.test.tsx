@@ -3,22 +3,23 @@ import { expect } from 'claude-code/testing'
 
 import type { Doing } from '../types'
 import { isGreeting, press, step } from './clicks'
+import { DOG } from './dog'
 import { IDLES, OWN } from './idles'
 import { begin, betweenOf, dropOf, hear, idleOf, isAway, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { put } from './pixels'
+import { INK, put } from './pixels'
 import { frame, HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
 import { everyoneFrom, WARDROBE } from './wardrobe'
 
 // Two of his idles take him out of his own place, to where the minis would be.
 
-const CLAY = '#fdf8ea'
 const ROOM = 5
 const WANDERS = IDLES.flatMap(({ name, at }, which) => (at === undefined ? [] : [{ name, at, which }]))
 const doing = (what: Partial<Doing> = {}): Doing => ({ act: 'idle', task: null, computer: 0, helpers: [], born: 9, ...what })
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
+/** His body, with his head on it. Lying down he is wider than he stands. */
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w >= 24 && color === DOG.coat.fur)
 const draw = (live: Live, room = ROOM): Part[] =>
   frame(live.scene, timeOf(live), live.computer, live.shown, { helpers: live.helpers, room }, dropOf(live), idleOf(live), false, betweenOf(live))
 const isInside = (parts: readonly Part[], room: number): boolean =>
@@ -168,8 +169,9 @@ test('when he trips he ends up flat on the floor, lies there, and gets up again'
   const which = IDLES.findIndex(({ name }) => name === 'Trips over nothing')
   for (const room of [0, ROOM]) {
     const tops = Array.from({ length: 111 }, (_, t) => bodyOf(frame('idle', 0, 0, undefined, { helpers: [], room }, 0, { which, t, free: room * HELPER_WIDTH }))?.[1])
-    // Half as high as he stands, for the best part of a second.
-    expect([room, Math.max(...tops.map(top => top ?? 0)), tops.filter(top => top === 40).length >= 8, tops.at(-1)]).toEqual([room, 40, true, 28])
+    // No more than half as high as he stands, for the best part of a second.
+    const standing = HEIGHT - 28
+    expect([room, tops.filter(top => top !== undefined && HEIGHT - top <= standing / 2).length >= 8, tops.at(-1)]).toEqual([room, true, 28])
   }
 })
 
@@ -177,9 +179,9 @@ test('whatever he passes the time with, his eyes and his smile stay on his face'
   IDLES.forEach(({ name, lasts }, which) => {
     for (let t = 0; t < lasts; t += 1 / 3) {
       const parts = frame('idle', 100, 0, undefined, { helpers: [], room: 0 }, 0, { which, t, free: 0 })
-      const [side = 0, top = 0] = bodyOf(parts) ?? []
-      const eyes = parts.filter(([x, y, w, h, color]) => color === '#1f1e1d' && w <= 4 && h <= 4 && x + w > side && x < side + 24 && y > top && y < top + 12)
-      expect([name, t, eyes.filter(([x, , w]) => x < side || x + w > side + 24)]).toEqual([name, t, []])
+      const [side = 0, top = 0, wide = 0] = bodyOf(parts) ?? []
+      const eyes = parts.filter(([x, y, w, h, color]) => color === INK && w <= 4 && h <= 4 && x + w > side && x < side + wide && y > top && y < top + 12)
+      expect([name, t, eyes.filter(([x, , w]) => x < side || x + w > side + wide)]).toEqual([name, t, []])
     }
   })
 })

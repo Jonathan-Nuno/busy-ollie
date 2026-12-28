@@ -4,8 +4,8 @@ import type { Engine } from 'claude-code/testing'
 
 import { columnsFor, ROWS } from './cells'
 import { classicFrom } from './classic'
+import { DOG } from './dog'
 import { paced, test } from './patient'
-import { CLAY } from './pixels'
 import { roomInClassic } from './terminal'
 
 // A terminal's classic layout: he only comes there if that was picked, only while Claude works, and leaves nothing behind.
@@ -97,7 +97,7 @@ test('picked, he is there while Claude works and at no other time, at the right 
   expect((await ui.find({ type: 'Client' }))?.props).toMatchObject({ width: columnsFor(5), height: ROWS })
   // Within what is his, so that he is clear of what Claude Code draws at the end.
   expect((await ui.findAll({ type: 'Box' })).some(({ props }) => props.width === 95 && props.justifyContent === 'flex-end')).toBe(true)
-  expect((await picture(ui)).includes(CLAY)).toBe(true)
+  expect((await picture(ui)).includes(DOG.coat.fur)).toBe(true)
   await over($)
   await pass(ui, clock, 600)
   expect([await isThere(ui), await ui.keepsBeneath()]).toEqual([false, true])
@@ -145,7 +145,7 @@ test('when less motion is asked for he is simply there, and simply gone', async 
   await begin($)
   await ui.advance(1)
   const first = await picture(ui)
-  expect(first.includes(CLAY)).toBe(true)
+  expect(first.includes(DOG.coat.fur)).toBe(true)
   await pass(ui, clock, 1000)
   expect(await picture(ui)).toBe(first)
   await ui.unmount()

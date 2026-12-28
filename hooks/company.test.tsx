@@ -6,7 +6,7 @@ import { companyFrom, companyNow, keepCompany, lookAtCompany } from './company'
 import { begin, betweenOf, DUCK, dropOf, hear, isMoving, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { paced, test } from './patient'
-import { CLAY, INK, INSET, LEFT } from './pixels'
+import { INK, INSET, isCoat, LEFT } from './pixels'
 import { deliver } from './post'
 import { register } from './register'
 import { frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './scenes'
@@ -31,8 +31,8 @@ const play = (live: Live, frames: number, see: (parts: Part[]) => void = () => u
 }
 /** The minis that are to be seen, by their numbers, and how far down behind the message box each of them is. */
 const seen = (live: Live): number[] => live.helpers.filter(({ isHidden }) => isHidden !== true).map(({ id }) => id)
-/** Where a mini's body is drawn. */
-const bodies = (parts: readonly Part[]): number[] => parts.filter(([, , w, , color]) => w === 12 && color === CLAY).map(([x]) => x)
+/** Where a mini's body is drawn, whichever coat it has. */
+const bodies = (parts: readonly Part[]): number[] => parts.filter(([, , w, , color]) => w === 12 && isCoat(color)).map(([x]) => x)
 /** The ends of the bars on his screen: a piece of the color of each hat, at the left. */
 const barsOf = (parts: readonly Part[]): number => {
   const left = MOST_HELPERS * HELPER_WIDTH + WIDTH - 36
@@ -225,7 +225,7 @@ for (const surface of ['desktop', 'vscode'] as const) {
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     await $.turn.start({ text: 'hi', turnId: 't1' })
     const him = paced(await $.ui.mount(beside))
-    const minis = async (): Promise<number> => (await him.findAll({ type: 'Box', in: 'ollie-0' })).filter(({ props }) => props.backgroundColor === CLAY && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01).length
+    const minis = async (): Promise<number> => (await him.findAll({ type: 'Box', in: 'ollie-0' })).filter(({ props }) => isCoat(String(props.backgroundColor)) && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01).length
     for (const id of ['a', 'b', 'c']) await $.turn.start({ text: '', turnId: id, agentId: id })
     await him.advance(3000)
     expect(await minis()).toBe(3)
@@ -365,7 +365,7 @@ test('with five minis he is drawn whatever they all wear, however much there is 
   for (const id of ['a', 'b', 'c', 'd', 'e']) await $.turn.start({ text: '', turnId: id, agentId: id })
   await him.advance(4000)
   const boxes = await him.findAll({ type: 'Box', in: 'ollie-0' })
-  expect(boxes.filter(({ props }) => props.backgroundColor === CLAY && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01)).toHaveLength(5)
+  expect(boxes.filter(({ props }) => isCoat(String(props.backgroundColor)) && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01)).toHaveLength(5)
   expect(boxes.length > 500).toBe(true)
   await him.unmount()
 })

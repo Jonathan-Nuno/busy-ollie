@@ -4,11 +4,12 @@ import type { Engine } from 'claude-code/testing'
 
 import type { Doing } from '../types'
 import { ARRIVALS } from './arrivals'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, goOnMoving, idleOf, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { keepMovement, movementFrom, movementNow } from './movement'
 import { paced, test } from './patient'
-import { CLAY, INK } from './pixels'
+import { INK } from './pixels'
 import { register } from './register'
 import { frame } from './scenes'
 
@@ -57,7 +58,7 @@ type Mounted = { advance: (ms: number) => Promise<unknown>; findAll: (query: { t
 /** All that is drawn of him. */
 const look = async (ui: Mounted): Promise<string> => JSON.stringify([...(await ui.findAll({ type: 'Box', in: 'ollie-0' })), ...(await ui.findAll({ type: 'Text', in: 'ollie-0' }))].map(({ text, props }) => [text, props]))
 /** The same without his eyes, which he may well be blinking with just then. */
-const stance = (picture: string): string => (JSON.parse(picture) as [string, Record<string, unknown>][]).filter(([, { color, backgroundColor }]) => (color ?? backgroundColor) === CLAY && backgroundColor !== INK).map(one => JSON.stringify(one)).join()
+const stance = (picture: string): string => (JSON.parse(picture) as [string, Record<string, unknown>][]).filter(([, { color, backgroundColor }]) => (color ?? backgroundColor) === DOG.coat.fur && backgroundColor !== INK).map(one => JSON.stringify(one)).join()
 /** Every picture of him in so many frames. */
 const film = async (ui: Mounted, frames: number): Promise<string[]> => {
   const seen: string[] = []
@@ -260,7 +261,8 @@ const bodyAt = (live: Live, i: number, isStill: boolean): readonly [number, numb
   if (i % 3 === 0) tick(live, !isStill)
   move(live, 0, isStill)
   const parts = frame(live.scene, isStill ? 18 : timeOf(live), live.computer, live.shown, { helpers: [], room: 0 }, dropOf(live), isStill ? undefined : idleOf(live), false, isStill ? stillOf(live) : betweenOf(live))
-  const [x = 0, y = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === CLAY) ?? []
+  // The first there is of his body has his head on it, also as he leans off his feet.
+  const [x = 0, y = 0] = parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur) ?? []
 
   return [x, y]
 }

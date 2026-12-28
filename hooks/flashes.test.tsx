@@ -3,14 +3,15 @@ import { expect, mock } from 'claude-code/testing'
 
 import type { Doing, Mail } from '../types'
 import { greet, step, typing } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
+import { GOLD, INK, isCoat, PAPER } from './pixels'
 import { deliver } from './post'
-import { frame, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
+import { frame, HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
 
-const [CLAY, PAPER, INK, GOLD] = ['#fdf8ea', '#f4f1ea', '#1f1e1d', '#f2bd4b'] as const
 const HOPPER = 1
 
 // Small jumps and flashes there once were, a frame or two long: each stays gone.
@@ -50,8 +51,10 @@ const film = (start: Partial<Doing>, turn = 0, room = 0): Film => {
 }
 const letter = (way: Mail['way'], id = 9): { mail: Mail[] } => ({ mail: [{ id, way }] })
 const to = (...ids: number[]): { mail: Mail[] } => ({ mail: ids.map((one, i) => ({ id: 9 + i, way: 'out', to: one })) })
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
-const minisOf = (parts: readonly Part[]): Part[] => parts.filter(([, , w, , color]) => w === 12 && color === CLAY)
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur)
+/** The bodies of the minis themselves, whichever coat each has, and not the pictures of them on a screen: one on a little laptop is too low for a whole one, and never on the ground. */
+const minisOf = (parts: readonly Part[], room: number): Part[] =>
+  parts.filter(([x, y, w, h, color]) => x < room * HELPER_WIDTH && w === 12 && isCoat(color) && (h > 8 || y + h === HEIGHT))
 
 test('on the big keyboard he stays put while a letter is there, and starts hopping from that key', () => {
   const wrong: unknown[] = []
@@ -87,9 +90,9 @@ test('an agent there was no room for pops up from behind the message box, also a
     play(30)
     // The first is done, so the third may come up.
     tell({ helpers: [1, 2, 3] })
-    let count = minisOf(play(0)).length
+    let count = minisOf(play(0), 2).length
     play(120, parts => {
-      const minis = minisOf(parts)
+      const minis = minisOf(parts, 2)
       // It stands at 37 or 38. On its way up it is seen lower first.
       if (minis.length > count && Math.max(...minis.map(([, y]) => y)) < 40) wrong.push([name, 'there at once', minis.map(([x, y]) => [x, y])])
       count = minis.length
@@ -113,7 +116,7 @@ test('a paper plane lands before there is a page', () => {
 })
 
 test('when he calls one agent after another, the next face only comes up once the last has gone', () => {
-  const hats = ['#f2bd4b', '#2f8560', '#6aabf1']
+  const collars = ['#f2bd4b', '#2f8560', '#6aabf1']
   const wrong: unknown[] = []
   const { live, tell, play } = film({ helpers: [0, 1, 2] }, 1, 3)
   play(45)
@@ -121,8 +124,8 @@ test('when he calls one agent after another, the next face only comes up once th
   const seen: number[] = []
   play(200, parts => {
     if (live.show?.way !== 'call') return
-    // Whose hat is on his screen.
-    const who = hats.findIndex(hat => parts.some(([x, , w, h, color]) => x > 3 * HELPER_WIDTH + 54 && w === 8 && h === 2 && color === hat))
+    // Whose collar is on his screen, right across the face there.
+    const who = collars.findIndex(collar => parts.some(([x, , w, , color]) => x > 3 * HELPER_WIDTH + 54 && w === 12 && color === collar))
     if (who >= 0 && who !== seen.at(-1)) seen.push(who)
   })
   if (JSON.stringify(seen) !== '[0,1,2]') wrong.push(seen)
@@ -183,7 +186,7 @@ test('a mini that is done takes its hop from the ground, also when a message com
     tell({ helpers: [] })
     let was: { top: number; reads: boolean } | undefined
     play(120, parts => {
-      const [mini] = minisOf(parts)
+      const [mini] = minisOf(parts, 1)
       const now = mini && { top: mini[1], reads: live.helpers[0]?.reads !== undefined }
       // The message is read, and there it goes on.
       if (was?.reads === true && now?.reads === false && Math.abs(now.top - was.top) > 2) wrong.push([after, was.top, now.top])
@@ -198,7 +201,7 @@ test('a new mini is never drawn standing there before it has come up', () => {
   hear(live, { act: 'team', task: 'code', computer: 2, helpers: [0, 1], born: 2 })
   // Drawn between two ticks, as after a resize.
   const parts = frame(live.scene, timeOf(live), live.computer, live.shown, { helpers: live.helpers, room: 3 })
-  expect(minisOf(parts).length).toBe(0)
+  expect(minisOf(parts, 3).length).toBe(0)
 })
 
 test('an agent that finished while there was no room for it does not shoot up only to duck', () => {

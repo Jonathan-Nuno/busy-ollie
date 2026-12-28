@@ -4,10 +4,10 @@ import { expect, mock } from 'claude-code/testing'
 import type { Act, Doing, Everyone, Look } from '../types'
 import { ARRIVALS, nextArrival } from './arrivals'
 import { press } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, FRAMES_PER_TICK, hear, idleOf, isMoving, move, putsOffArriving, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { CLAY } from './pixels'
 import { frame, HEIGHT, WIDTH } from './scenes'
 import type { Part } from './scenes'
 import { CREWS } from './crews'
@@ -16,7 +16,9 @@ import { THERE_IS } from './wardrobe'
 const doing = (act: Act): Doing => ({ act, task: null, computer: 0, helpers: [], born: 0 })
 const alone = (him: Look): Everyone => ({ him, minis: [{}, {}, {}, {}, {}] })
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w === 24 && color === CLAY)
+/** The highest piece of his body there is: while he is put together there are several. */
+const bodyOf = (parts: readonly Part[]): Part | undefined =>
+  parts.filter(([, , w, , color]) => w === 24 && color === DOG.coat.fur).reduce<Part | undefined>((top, part) => (top === undefined || part[1] < top[1] ? part : top), undefined)
 const draw = (live: Live, isStill = false): Part[] =>
   frame(live.scene, isStill ? 18 : timeOf(live), live.computer, live.shown, { helpers: [], room: 0 }, dropOf(live), isStill ? undefined : idleOf(live), false, isStill ? stillOf(live) : betweenOf(live))
 /** Plays one from the start, as the app does, and gives every picture of it. */

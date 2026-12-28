@@ -6,6 +6,7 @@ import { greet, isGreeting, press, step, typing } from './clicks'
 import { begin, betweenOf, dropOf, DUCK, FRAMES_PER_TICK, hear, idleOf, isMoving, LOOKS, move, nextLook, stillOf, tick, timeOf } from './motion'
 import type { Live, Mini } from './motion'
 import { test } from './patient'
+import { COATS, INK, isCoat } from './pixels'
 import { deliver } from './post'
 import { register } from './register'
 import { frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
@@ -14,7 +15,6 @@ import { NOBODY } from './wardrobe'
 
 // The five looks his helpers go by: who gets which, and how a helper puts on something else.
 
-const CLAY = '#fdf8ea'
 const HAT: Look = { hat: 'santa' }
 const SHIRT: Look = { clothes: 'football' }
 const SHADES: Look = { accessory: 'shades' }
@@ -457,11 +457,11 @@ test('clicked as it changes, or changing as it waves, a mini is never left with 
       const its = at(parts, 1)
       isDown ||= its.length === 0
       // Its smile is on its face: never without it.
-      const body = its.find(([, , w, , color]) => w === 12 && color === CLAY)
-      const dots = its.filter(([, , w, h, color]) => w === 1 && h === 1 && color === '#1f1e1d')
+      const body = its.find(([, , w, , color]) => w === 12 && isCoat(color))
+      const dots = its.filter(([, , w, h, color]) => w === 1 && h === 1 && color === INK)
       expect([wait, body !== undefined || dots.length === 0]).toEqual([wait, true])
       // The other one is not touched by any of it.
-      const [left] = at(parts, 0).filter(([, , w, , color]) => w === 12 && color === CLAY)
+      const [left] = at(parts, 0).filter(([, , w, , color]) => w === 12 && isCoat(color))
       expect([wait, left !== undefined]).toEqual([wait, true])
     })
     expect([wait, isDown, isGreeting(one.live), one.mini(1).wears]).toEqual([wait, true, false, ALL])
@@ -489,6 +489,13 @@ test('with motion turned down they simply have it on, also when it is turned dow
   }
 })
 
+/** Everything that is not a mini's fur, and where the body of each is: which coat it has goes by its look, whatever anybody wears. */
+const butCoats = (parts: readonly Part[]): unknown[] => {
+  const furs = COATS.flatMap(({ fur, shade, rim, muzzle }) => [fur, shade, rim, muzzle])
+  const isBody = ([, , w, , color]: Part): boolean => w === 12 && isCoat(color)
+
+  return parts.filter(part => isBody(part) || !furs.includes(part[4])).map(part => (isBody(part) ? part.slice(0, 4) : part))
+}
 test('nobody changing, and nothing on, every mini moves and looks as it always did', () => {
   // The same agents come, go, fail and are written to, once with word of looks nobody has anything on for, and once without.
   const looks = Array.from({ length: 12 }, (_, id) => ({ id, look: (id * 3) % 5 }))
@@ -501,7 +508,12 @@ test('nobody changing, and nothing on, every mini moves and looks as it always d
     for (const { live } of [plain, told]) for (const { lids } of live.helpers) Object.assign(lids, { shut: 0, next: 1e9 })
     for (let i = 0; i < frames; i++) {
       const [a, b] = [plain.next(), told.next()]
-      expect([helpers, i, same(a, b), isInside(a, WIDTH + MOST_HELPERS * HELPER_WIDTH)]).toEqual([helpers, i, true, true])
+      expect([helpers, i, same(butCoats(a), butCoats(b)), isInside(a, WIDTH + MOST_HELPERS * HELPER_WIDTH), isInside(b, WIDTH + MOST_HELPERS * HELPER_WIDTH)]).toEqual([helpers, i, true, true, true])
+      // Each is in the coat of the look it goes by.
+      for (const { place, look, isHidden } of told.live.helpers) {
+        const body = at(b, place).find(([, , w, , color]) => w === 12 && isCoat(color))
+        if (isHidden !== true && body !== undefined) expect([i, place, look, body[4]]).toEqual([i, place, look, COATS[look]?.fur])
+      }
     }
   }
 })
