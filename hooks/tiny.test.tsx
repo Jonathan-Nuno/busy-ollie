@@ -429,7 +429,7 @@ test('with motion turned down one that is done just goes, and doesn’t hop', as
   await ui.advance(2000)
   /** How far up its body is, if it is there. */
   const top = async (): Promise<number | undefined> => {
-    const one = (await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => props.backgroundColor === '#d97757' && Math.abs(Number(props.width) - 6 / PER_COLUMN) < 0.02 && Math.abs(Number(props.height) - 5 / PER_ROW) < 0.01)
+    const one = (await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => props.backgroundColor === '#fdf8ea' && Math.abs(Number(props.width) - 6 / PER_COLUMN) < 0.02 && Math.abs(Number(props.height) - 5 / PER_ROW) < 0.01)
     return one && Math.round(Number(one.props.top) * PER_ROW * 2) / 2
   }
   const sits = await top()

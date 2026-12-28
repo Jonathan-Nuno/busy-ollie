@@ -19,7 +19,11 @@ export type Worn = {
   body: (x: number, top: number, hem: number) => void
   /** What is on its face, by the left one of its eyes, just before they go over it. */
   face: (eye: number, y: number) => void
+  /** Whether it has clothes on, which are over its collar. */
+  isClothed: boolean
 }
+/** The color of the collar that shows on someone in that: none under clothes. */
+export const collarWith = (on: Worn | undefined, color: string): string | undefined => (on?.isClothed === true ? undefined : color)
 
 // ---- Its own pictures ----
 
@@ -105,6 +109,7 @@ export const worn = (look: Look = {}): Worn | undefined => {
   const line = lineAround(look.accessory, look.clothes, look.hat)
 
   return {
+    isClothed: clothesOf !== undefined || smallClothes !== undefined,
     arm: (x, y, isRight) => onMini(isRight ? x - 0.5 : x - 1, y, () => arm?.(0, 0, isRight)),
     side: (x, from, shoulder, isRight) => {
       if (arm === undefined || from >= shoulder) return

@@ -12,8 +12,8 @@ import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_
 import type { Part, Scene } from './scenes'
 
 const BLUE = '#6aabf1'
-const CLAY = '#d97757'
-const HAND = '#bf5f3e'
+const CLAY = '#fdf8ea'
+const HAND = '#f0e2c4'
 const INK = '#1f1e1d'
 const LINE = '#9aa8a0'
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team'] as const

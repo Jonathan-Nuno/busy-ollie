@@ -14,7 +14,7 @@ import { NOBODY } from './wardrobe'
 
 // The five looks his helpers go by: who gets which, and how a helper puts on something else.
 
-const CLAY = '#d97757'
+const CLAY = '#fdf8ea'
 const HAT: Look = { hat: 'santa' }
 const SHIRT: Look = { clothes: 'football' }
 const SHADES: Look = { accessory: 'shades' }

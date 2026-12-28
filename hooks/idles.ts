@@ -46,8 +46,8 @@ type Pose = {
   shoe?: (x: number, up: number) => void
   /** How flat on his face he lies, from 0 to 1: lower, and longer out behind him to the right. */
   flat?: number
-  /** How far his mouth is open, and where the top of it is, if nothing is in its way there. */
-  mouth?: readonly [size: number, y: number]
+  /** How far his mouth is open. It is under his nose, and stays clear of his collar. */
+  mouth?: number
 }
 /** How far up a paw is that only steps: the place it has then, by the left of it. */
 const stepping = (x: number, up: number): Paw => (up < 0.5 ? 'down' : [x, 44 - up])
@@ -70,8 +70,8 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, holds 
     const at = x + lean * into
     // It is under whatever is on his face.
     if (mouth !== undefined && dressed.isCovered !== true) {
-      const [size, y] = mouth
-      r(at + 12 - size / 2, dressed.mouth === undefined ? y : 28 + give + dressed.mouth - size, size, size, INK)
+      const high = Math.min(mouth, 3)
+      r(at + 12 - mouth / 2, top + Math.min(11, dressed.mouth ?? 11) - high, mouth, high, INK)
     }
     if (look !== 'none') eyes(at + 4 + Math.round(paint.wider / 2) + ex * into, top + 4 + Math.round(lies) + ey * into, into < 0.5 ? 'open' : look, 14)
     front?.()
@@ -115,9 +115,9 @@ const note = (x: number, y: number, isWhole: boolean): void => {
 /** What shows of his face once it has gone `paint.turned` pixels round to one side. His own left side is at `x`, and his left eye would be at `left`. */
 export const turnedFace = (x: number, left: number, y: number, gap: number): void => {
   const { turned } = paint
-  within(x, 0, x + 24, 48, () => dressed.face?.(left + turned, y, gap))
   // His nose goes round with them, and is gone past the side of his face.
   within(x + 1, 0, x + 23, 48, () => snout(left + turned, y, gap, 'open'))
+  within(x, 0, x + 24, 48, () => dressed.face?.(left + turned, y, gap))
   const [from, to] = dressed.view ?? [0, 24]
   ;[left, left + gap].forEach(eye => {
     const at = eye + turned
@@ -314,7 +314,7 @@ export const IDLES: readonly Pastime[] = [
     lasts: 34,
     draw: t => {
       const open = during(t, 4, 26, 7)
-      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, mouth: [Math.round(open * paint.into * 5), 37 - open * 1.5] })
+      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, mouth: Math.round(open * paint.into * 5) })
     },
   },
   {
@@ -573,7 +573,7 @@ export const IDLES: readonly Pastime[] = [
     draw: t => {
       const size = Math.round((1 + 8 * ease(t, 8, 40)) * paint.into)
       const isPopped = t >= 42
-      const mouth = dressed.mouth === undefined ? 40 : 26 + dressed.mouth
+      const mouth = dressed.mouth === undefined ? 38 : 26 + dressed.mouth
       him({ ey: isIn(t, 14, 42) ? 1 : 0, look: isIn(t, 42, 46) || isIn(t, 50, 52) ? 'shut' : 'open' })
       if (dressed.isSealed === true) return
       if (isIn(t, 7, 42)) {

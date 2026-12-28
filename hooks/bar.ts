@@ -1,7 +1,7 @@
 import type { Look } from '../types'
 import { during, him, isIn } from './idles'
-import { worn } from './minis'
-import { BLUE, ease, edge, GOLD, GREEN, inCoat, LINE, MINT, paint, PALE, PAPER, pup, pupFace, put, r, times } from './pixels'
+import { collarWith, worn } from './minis'
+import { BLUE, ease, edge, GOLD, GREEN, inCoat, INK, LINE, MINT, paint, PALE, PAPER, pup, pupFace, put, r, times } from './pixels'
 import type { Paw } from './pixels'
 import { DIM, TIME_WIDE, timeAt } from './spent'
 import type { Clock, Moment } from './spent'
@@ -63,16 +63,16 @@ const guest = ({ x, look, hat, ex, isShut, isHappy, paw }: Guest): void => {
   const on = worn(look)
   const top = GUEST_TOP
   pup(x + 1, top, CRATE, {
-    collar: hat,
+    collar: collarWith(on, hat),
     paws: ['down', paw],
+    looks: ex,
     clothes: on && (() => on.body(x + 1, top, CRATE - 2)),
     sleeve: on && ((px, py, isRight) => {
       on.arm(px, py, isRight)
       on.side(px, py + 2, top + 5, isRight)
     }),
     front: () => {
-      on?.face(x + 3 + ex, top + 2)
-      pupFace(x + 1, top, isHappy ? 'happy' : isShut ? 'shut' : 'open', ex)
+      pupFace(x + 1, top, isHappy ? 'happy' : isShut ? 'shut' : 'open', ex, 0, () => on?.face(x + 3 + ex, top + 2))
     },
   })
 }

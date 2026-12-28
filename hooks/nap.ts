@@ -1,5 +1,5 @@
 import { isIn } from './idles'
-import { body, dressed, ease, eyes, GRAY, HEIGHT, INK, paint, PALE, PAPER, put, r, tail, tailRound, times, WIDTH, within } from './pixels'
+import { body, clicked, dressed, ease, eyes, GRAY, HEIGHT, INK, paint, PALE, PAPER, put, r, tail, times, WIDTH, within } from './pixels'
 import type { Look, Paws } from './pixels'
 import { clock, QUIET } from './spent'
 import type { Clock, Moment } from './spent'
@@ -320,24 +320,25 @@ const sleeps = ({ up, down, face: [across, gap], line, floor = line, side = 0, l
   if (isUnder) around.front()
 }
 
-/** How far down he is once he lies curled up, and how much wider. */
-const CURLED = { down: 6, wider: 6 } as const
+/** How far down he is once he lies curled up, how much wider, and how far in under his chin each front paw is. */
+const CURLED = { down: 6, wider: 6, under: 4 } as const
 /**
- * Asleep where he stood, after a long quiet while: curled up, lower and wider, his tail round in front of him. `down` is how
- * far he has got with it, from 0 to 1, and he is up again the same way. Answers where the top of his head is, and how much
- * further to the left.
+ * Asleep where he stood, after a long quiet while: curled up, lower and wider, his front legs flat on the ground under his
+ * chin and his tail over his back. `down` is how far he has got with it, from 0 to 1, and he is up again the same way.
+ * Answers where the top of his head is, and his left side.
  */
 export const curled = (t: number, down: number, isWoken: boolean): readonly [top: number, left: number] => {
   const p = ease(down, 0, 1)
   const breath = t % 30 < 15 ? 0 : 1
   const wider = at(0, CURLED.wider, p)
   const [x, y] = [12 - Math.round(wider / 2), at(28, 28 + CURLED.down, p) + breath]
+  const wide = 24 + wider
+  const tucked = CURLED.under * p
+  // The one that waves at a click comes out from under there first.
+  const isWaving = (clicked.wave ?? 0) > 0
   paint.wider = wider
-  if (p > 0.5) tail(x + 24 + wider, y)
-  body(x, y, 48 - y, undefined, () => {
-    eyes(x + 4 + Math.round(wider / 2), y + 4 + at(0, 2, p), isWoken ? 'open' : 'shut', 14)
-    if (p >= 1) tailRound(x + 24 + wider, 48)
-  })
+  if (p > 0.5) tail(x + wide, y)
+  body(x, y, 48 - y, tucked < 0.5 ? undefined : [[x + tucked, 44], isWaving ? 'down' : [x + wide - 5.5 - tucked, 44]], () => eyes(x + 4 + Math.round(wider / 2), y + 4 + at(0, 2, p), isWoken ? 'open' : 'shut', 14))
   paint.wider = 0
 
   return [y, x]

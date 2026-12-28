@@ -14,7 +14,7 @@ import { everyoneFrom, WARDROBE } from './wardrobe'
 
 // Two of his idles take him out of his own place, to where the minis would be.
 
-const CLAY = '#d97757'
+const CLAY = '#fdf8ea'
 const ROOM = 5
 const WANDERS = IDLES.flatMap(({ name, at }, which) => (at === undefined ? [] : [{ name, at, which }]))
 const doing = (what: Partial<Doing> = {}): Doing => ({ act: 'idle', task: null, computer: 0, helpers: [], born: 9, ...what })

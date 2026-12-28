@@ -10,7 +10,7 @@ import { deliver } from './post'
 import { frame, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
 
-const [CLAY, PAPER, INK, GOLD] = ['#d97757', '#f4f1ea', '#1f1e1d', '#f2bd4b'] as const
+const [CLAY, PAPER, INK, GOLD] = ['#fdf8ea', '#f4f1ea', '#1f1e1d', '#f2bd4b'] as const
 const HOPPER = 1
 
 // Small jumps and flashes there once were, a frame or two long: each stays gone.

@@ -15,7 +15,7 @@ import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, HOPPER, JUMP, MOST_HELPERS, PER
 import type { Part, Scene } from './scenes'
 import { dress, everyoneFrom, favouritesFrom, isSameEveryone, isSameLook, NOBODY, WARDROBE } from './wardrobe'
 
-const [CLAY, GOLD, INK] = ['#d97757', '#f2bd4b', '#1f1e1d'] as const
+const [CLAY, GOLD, INK] = ['#fdf8ea', '#f2bd4b', '#1f1e1d'] as const
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team', 'stuck'] as const
 const HAT: Outfit = { hat: 'santa' }
 const ALL: Outfit = { hat: 'santa', clothes: 'football', accessory: 'shades' }

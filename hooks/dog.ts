@@ -30,15 +30,15 @@ export const DOG = {
 
   /**
    * One ear, as it hangs down over his cheek. `out` is how far it reaches past the side of his head. Each piece of it is:
-   * how far in from the ear's outer edge, how far down from the top of his head, how wide and how high. The other ear is
-   * the same, the other way round.
+   * how far in from the ear's outer edge, how far down from the top of his head, how wide and how high. The first is all
+   * of its length, and the second, which is wider, lies over the middle of that and rounds it. The other ear is the same,
+   * the other way round.
    */
   ear: {
     out: 3,
     pieces: [
-      [1, 0, 3, 1],
+      [1, 0, 3, 10.5],
       [0, 1, 5, 8],
-      [1, 9, 3, 1.5],
     ],
   },
 
@@ -57,14 +57,5 @@ export const DOG = {
   tail: [
     [8, 3.5, 3, 4],
     [10, 4.5, 3.5, 2.5],
-  ],
-
-  /**
-   * And as it lies round in front of him once he is curled up asleep, from its tip on. Each piece is: how far left of his
-   * right side, how far up from the ground, how wide and how high.
-   */
-  curl: [
-    [17, 3, 15, 3],
-    [4, 5, 4.5, 5],
   ],
 } as const

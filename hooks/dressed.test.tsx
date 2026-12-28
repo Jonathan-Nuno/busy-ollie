@@ -13,7 +13,7 @@ import type { Part, Scene } from './scenes'
 import { SILLIES } from './thoughts'
 import { everyoneFrom, THERE_IS, WARDROBE } from './wardrobe'
 
-const [CLAY, INK, PALE, PAPER, LINE] = ['#d97757', '#1f1e1d', '#c9d6ce', '#f4f1ea', '#9aa8a0'] as const
+const [CLAY, INK, PALE, PAPER, LINE] = ['#fdf8ea', '#1f1e1d', '#c9d6ce', '#f4f1ea', '#9aa8a0'] as const
 const COLLAR = 10
 
 // Whatever there is to wear is right on him wherever he is, and whatever he is doing. Each of these runs over all of it.

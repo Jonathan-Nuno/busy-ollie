@@ -68,7 +68,7 @@ test('there are six, each a few calm seconds long, that start from his plain tho
     let most = 0
     let busiest = 0
     const isOff = (parts: readonly Part[]): boolean => {
-      const [side = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#d97757') ?? []
+      const [side = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
       return parts.some(([x, , w, h, color]) => color === '#1f1e1d' && w === 2 && h === 4 && x < side + 40 && (x < side + 1 || x + w > side + 23))
     }
     play(live, lasts * 3 + 3, parts => {
@@ -122,7 +122,7 @@ test('the rain cloud is gray all over, also its two small ones beside a wide hat
     for (let computer = 0; computer < COMPUTERS; computer++) {
       const parts = frame('think', 99, computer, undefined, { helpers: [], room: 0 }, 0, undefined, false, { silly: { which: rains, t: 40, into: 1 }, outfit: { ...(hat !== undefined && { hat }) } })
       const grid = gridOf(parts)
-      const [side = 0, top = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#d97757') ?? []
+      const [side = 0, top = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
       const ink = inks.get(PALE)
       // Beside his head and over it, where nothing else is that color.
       const pale = Array.from({ length: top * 30 }, (_, i) => grid[Math.floor(i / 30) * WIDTH + side - 18 + (i % 30)]).filter(one => one === ink)
@@ -171,7 +171,7 @@ test('clicked in the middle of it, he puts it away and smiles, and nothing comes
     live.silly = { which: now.silly, t: 20 }
     let parts = step(live)
     // Somewhere on him, wherever that is now.
-    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#d97757') ?? []
+    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
     press(live, 0, { type: 'down', button: 'left', x: 0, y: 0, fine: { x: (x + 1) / PER_COLUMN, y: (y + h - 1) / PER_ROW } } as never, () => parts)
     live.untilSilly = Math.max(live.untilSilly, 0)
     let smiled = 0

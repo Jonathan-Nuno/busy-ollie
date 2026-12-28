@@ -1,6 +1,7 @@
 import { DOG } from './dog'
+import { collarWith } from './minis'
 import type { Worn } from './minis'
-import { ACCENT, ease, edge, GRAY, HEIGHT, HELPER_WIDTH, inCoat, INSET, LEFT, LINE, paint, PALE, PAPER, pup, pupFace, pupReach, put, r, times, WIDTH, within } from './pixels'
+import { ACCENT, ease, edge, GRAY, HEIGHT, HELPER_WIDTH, inCoat, INK, INSET, LEFT, LINE, paint, PALE, PAPER, pup, pupFace, pupReach, put, r, times, WIDTH, within } from './pixels'
 import type { Look, Paw } from './pixels'
 import type { Kind, Turn } from './repertoire'
 
@@ -541,10 +542,11 @@ const isTaken = ({ u, read, g, away }: Moment, place: Place): Staged => {
   const at = mix(lx, pass[0], offer)
   const y = mix(ly, pass[1], offer) + (HEIGHT - ly) * (1 - ease(u, 3.4, 5.4))
   const stub = Math.min(gy + gh - 6, pass[1] + 1)
-  // Both hands go down for it; then one offers it, and the other is back on the keys.
+  // Both paws go down for it; then the right one, which is nearer, offers it, and the left one is back on the keys. No leg
+  // of his goes across him.
   const fetches = OUT_OF_SIGHT * ease(u, 1.6, 3.4)
-  const left = u < 3.4 ? fetches : towards(hands[0], [at - 2, y + 3], 1 - ease(u, PUSHED, PUSHED + 2.5))
-  const right = u < 3.4 ? fetches : towards(hands[1], [Math.min(at, lx + 2) + 13, y + 3], 1 - ease(u, 6, 8.4))
+  const left = u < 3.4 ? fetches : towards(hands[0], [at - 3.5, y + 3], 1 - ease(u, 5.5, 7))
+  const right = u < 3.4 ? fetches : towards(hands[1], [Math.max(lx + 13, at - 3.5), y + 3], 1 - ease(u, PUSHED, PUSHED + 2.5))
 
   // Where the other one's paw is, on its way out to it and back in with it.
   const [hx, hy] = heldBy(glass, x, 0)
@@ -558,7 +560,7 @@ const isTaken = ({ u, read, g, away }: Moment, place: Place): Staged => {
     ey: isIn(u, 3.6, 5.4) ? 1 : 0,
     thought: thoughtOf(read, g, away),
     low: [lowOf(letsGo(left, away)), lowOf(letsGo(right, away))],
-    held: [holds(letsGo(left, away), true), holds(letsGo(right, away))],
+    held: [holds(letsGo(left, away)), holds(letsGo(right, away))],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
       other(glass, {
@@ -592,8 +594,9 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
   // Down first and then across, clear of his eyes.
   const y = mix(pass[1], ly, ease(u, POPS, POPS + 1)) + up + tucked(g)
   const wide = 15 + 2 * open
+  // His right paw, which is nearer, takes it, and the left one only has it too once it is in front of him.
   const takes = ease(u, POPS - 2.5, POPS)
-  const [left, right] = g >= TUCKED ? [comesUp(g), comesUp(g)] : [towards(hands[0], [at - 2, y + 2], takes), towards(hands[1], [at + wide - 2, y + 2], takes)]
+  const [left, right] = g >= TUCKED ? [comesUp(g), comesUp(g)] : [towards(hands[0], [at - 3.5, y + 2], ease(u, POPS + 0.8, POPS + 2)), towards(hands[1], [Math.max(lx + wide - 2, at - 3.5), y + 2], takes)]
   const stub = Math.min(gy + gh - 6, pass[1] + 1)
   // From him to what is in his lap, along that, and up to him again.
   const starts = ease(u, POPS + 0.5, POPS + 1.5) * (1 - up) * (1 - ease(g, 0, 1))
@@ -612,7 +615,7 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
     lift: 0,
     thought: thoughtOf(read, g, away),
     low: [lowOf(letsGo(left, away)), lowOf(letsGo(right, away))],
-    held: [holds(letsGo(left, away), true), holds(letsGo(right, away))],
+    held: [holds(letsGo(left, away)), holds(letsGo(right, away))],
     screen: () => {
       r(gx, gy, gw, gh, WALL)
       other(glass, {
@@ -639,12 +642,9 @@ export type Known = { color: string; coat: number; worn: Worn | undefined }
 const portrait = (x: number, floor: number, { color, coat, worn }: Known, isShut: boolean): void =>
   inCoat(coat, () =>
     pup(x - 6, floor - 8, floor, {
-      collar: color,
+      collar: collarWith(worn, color),
       clothes: worn && (() => worn.body(x - 6, floor - 8, floor)),
-      front: () => {
-        worn?.face(x - 4, floor - 6)
-        pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open')
-      },
+      front: () => pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open', 0, 0, () => worn?.face(x - 4, floor - 6)),
     }))
 /** The helper is on, or the one before still on its way out, and what he types to it fills a bubble that then goes off to the left. */
 const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }: Place, known: (id: number) => Known): Staged => {

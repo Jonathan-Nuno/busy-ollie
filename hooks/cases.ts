@@ -1,6 +1,7 @@
 import type { Shell } from '../types'
 import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
+import { collarWith } from './minis'
 import type { Worn } from './minis'
 import { ACCENT, BLUE, body, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, INK, LINE, paint, PALE, PAPER, pick, pup, pupFace, put, r, RED, snout, TALL, times } from './pixels'
 import type { Look, Paw } from './pixels'
@@ -146,8 +147,8 @@ export const goodnight = (t: number, comes: number, cocoa: number, leaving: numb
     front: () => {
       // Heavy eyes: only the lower half of them.
       if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) {
-        dressed.face?.(16, y + 4, 14)
         snout(16, y + 4, 14, 'shut')
+        dressed.face?.(16, y + 4, 14)
         ;[16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
       }
       if (has > 0) mug(a, b, t)
@@ -199,17 +200,17 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
   pup(1 + nudge, top, 48, {
-    collar: hat,
+    collar: collarWith(worn, hat),
     paws: ['down', paw],
     raised: [4 * shrug, u < 11 ? 0 : 4 * shrug],
+    looks: ex,
     clothes: worn && (() => worn.body(1 + nudge, top, 46)),
     sleeve: worn && ((x, y, isRight) => {
       worn.arm(x, y, isRight)
       worn.side(x, y + 2, top + 5, isRight)
     }),
     front: () => {
-      worn?.face(3 + ex + nudge, top + 2)
-      pupFace(1 + nudge, top, shrug > 0.5 || isBlinking ? 'shut' : 'open', ex)
+      pupFace(1 + nudge, top, shrug > 0.5 || isBlinking ? 'shut' : 'open', ex, 0, () => worn?.face(3 + ex + nudge, top + 2))
     },
   })
 }

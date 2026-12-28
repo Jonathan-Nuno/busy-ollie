@@ -151,8 +151,8 @@ test('no screen ever jumps: each one goes on for good without starting over', ()
 })
 
 test('his hands and his hopping never jump, at any computer', () => {
-  const CLAY = '#d97757'
-  const HAND = '#bf5f3e'
+  const CLAY = '#fdf8ea'
+  const HAND = '#f0e2c4'
   for (let computer = 0; computer < COMPUTERS; computer++) {
     for (const act of ['command', 'read'] as const) {
       const seen = new Set<string>()
@@ -468,7 +468,7 @@ test('he finishes what he is at before he moves on, soon enough, and nothing is 
 test('the hopper lands before he stops to think, and hops on from the same key', () => {
   const LANDED = 36
   const body = (parts: readonly Part[]): [number, number] => {
-    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#d97757') ?? []
+    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
     return [x - MOST_HELPERS * HELPER_WIDTH, y + h]
   }
   const keys = new Set<number>()

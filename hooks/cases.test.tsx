@@ -11,7 +11,7 @@ import { register } from './register'
 import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './scenes'
 import type { Helper, Part, Scene } from './scenes'
 
-const [CLAY, RED, BLUE, GRAY, GREEN, GOLD, LINE, DARK] = ['#d97757', '#c8323c', '#6aabf1', '#7f958a', '#5fd38a', '#f2bd4b', '#9aa8a0', '#1f1e1d'] as const
+const [CLAY, RED, BLUE, GRAY, GREEN, GOLD, LINE, DARK] = ['#fdf8ea', '#c8323c', '#6aabf1', '#7f958a', '#5fd38a', '#f2bd4b', '#9aa8a0', '#1f1e1d'] as const
 
 // ---- What he looks like ----
 

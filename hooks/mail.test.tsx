@@ -12,7 +12,7 @@ import { INSET } from './pixels'
 import { COMPUTER, COMPUTERS, frame, HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part, Scene } from './scenes'
 
-const [CLAY, HAND, PAPER, WALL, INK] = ['#d97757', '#bf5f3e', '#f4f1ea', '#33443c', '#1f1e1d'] as const
+const [CLAY, HAND, PAPER, WALL, INK] = ['#fdf8ea', '#f0e2c4', '#f4f1ea', '#33443c', '#1f1e1d'] as const
 
 // ---- What it looks like ----
 
