@@ -353,12 +353,15 @@ const lifted = (way: readonly Spot[], { wide, high, tip, pad }: Leg, cloth?: (x:
     const sheet = drawnBy(() => cloth(x, y))
     // Drawn coarsely everything is on whole pixels, and so is where its sleeve ends.
     const whole = (n: number): number => (paint.isCoarse ? Math.round(n) : n)
-    // All of the leg up to where its paw begins.
-    const [left, top, right, bottom] = isAlong ? (dx > 0 ? [-FAR, -FAR, whole(paw[0]), FAR] : [whole(paw[0] + tip), -FAR, FAR, FAR]) : dy < 0 ? [-FAR, whole(paw[1] + pad), FAR, FAR] : [-FAR, -FAR, FAR, whole(paw[1])]
+    // All of the leg but its paw: up to where that begins, and where the leg bends just before it, what there is beside it too.
+    const [left, top, right, bottom] = [whole(paw[0]), whole(paw[1]), whole(paw[0] + paw[2]), whole(paw[1] + paw[3])]
+    const around: readonly (readonly [number, number, number, number])[] = isAlong
+      ? [dx > 0 ? [-FAR, -FAR, left, FAR] : [right, -FAR, FAR, FAR], [left, -FAR, right, top], [left, bottom, right, FAR]]
+      : [dy < 0 ? [-FAR, bottom, FAR, FAR] : [-FAR, -FAR, FAR, top], [-FAR, top, left, bottom], [right, top, FAR, bottom]]
     const all: readonly Box[] = pieces[0] === first ? [[half(from[0]), half(from[1]), wide, high], ...pieces] : pieces
     // What is left of a piece inside a window, by the left, top, right and bottom of that.
     const cut = ([px, py, w, h]: Box, [x1, y1, x2, y2]: readonly [number, number, number, number]): Box => [Math.max(px, x1), Math.max(py, y1), Math.min(px + w, x2) - Math.max(px, x1), Math.min(py + h, y2) - Math.max(py, y1)]
-    const legs = all.map(([px, py, w, h]) => cut([whole(px), whole(py), whole(w), whole(h)], [left, top, right, bottom]))
+    const legs = around.flatMap(beside => all.map(([px, py, w, h]) => cut([whole(px), whole(py), whole(w), whole(h)], beside))).filter(([, , w, h]) => w > 0 && h > 0)
     // Each bit of the cloth goes on every piece of the leg it lies on. Those overlap where it bends, and there it is laid once.
     sheet.forEach(([sx, sy, sw, sh, color]) => {
       const laid: Box[] = []
@@ -426,6 +429,8 @@ export type Worn = { x: number; y: number; draw: (x: number, y: number) => void;
 const NECK = 13
 /** How high he is at the least for his collar to show. */
 const COLLARED = 16
+/** How much lower than that he still has it on his feet: any lower and it would be over his nose. */
+const MOST_SQUASHED = 3
 /** How high a character is in a terminal, in his pixels, when he is drawn coarsely. */
 const COARSE_ROW = 8
 /**
@@ -467,8 +472,9 @@ export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND,
   ;[paint.torso] = laid(() => soft(...head))
   ;[...chest, ...tufts].forEach(piece => soft(...piece))
   paint.head = [left, top]
-  // Lying down his chin is on it.
-  const band = ground - top >= COLLARED ? collarAt(top) : undefined
+  // Lying down his chin is on it. As he lands he is as low for a moment, and then it goes up with his chest.
+  const low = paint.isCoarse || paint.wider > 0 ? 0 : Math.max(0, COLLARED - (ground - top))
+  const band = ground - top + low >= COLLARED && low <= MOST_SQUASHED ? collarAt(top - low) : undefined
   if (band !== undefined) {
     r(left, band, wide, 2, collar)
     const hangs = left + widened(11) + paint.turned

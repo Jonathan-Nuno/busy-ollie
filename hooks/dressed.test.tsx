@@ -562,12 +562,12 @@ test('a sleeve goes up with his leg, also when he waves at a click', () => {
   const sleeved = CLOTHES.filter(([, outfit]) => sleevesIn(passing('Waves', 16, outfit)).length > 0)
   // All he has to put on has them.
   expect(sleeved.map(([name]) => name).sort()).toEqual(CLOTHES.map(([name]) => name).sort())
-  const stories: [string, Story][] = [['a click', { click: 3, frames: 60 }], ...PASTIMES.filter(([name]) => ['Waves', 'Stretches', 'Scratches his head'].includes(name))]
+  const stories: [string, Story][] = [['a click', { click: 3, frames: 60 }], ...PASTIMES.filter(([name]) => ['Waves', 'Stretches', 'Scratches his head', 'Balances on one side'].includes(name))]
   for (const [index, [name, story]] of stories.entries()) {
     play(story, (moment, _, i) => {
       for (const [what, outfit] of shared(sleeved, index + i, 3)) {
         const parts = moment(outfit)
-        // Each leg that is up has its own, all along it from his shoulder: its fur shows nowhere but at the end where its paw is.
+        // Each leg that is up has its own, all along it from his shoulder: its fur shows nowhere but at the tip of its paw.
         parts.forEach((paw, n) => {
           const tip = parts[n + 1]
           if (tip === undefined || !isPaw(paw, tip)) return
@@ -576,10 +576,8 @@ test('a sleeve goes up with his leg, also when he waves at a click', () => {
           if (sleeve.length === 0) return void wrong.push([what, name, i, 'no sleeve'])
           // The tip of its paw is bare, or all of it is in a boot.
           if (sleeve.some(piece => overlaps(piece, tip) && !isSame([...piece.slice(0, 4), tip[4]] as unknown as Part, tip))) wrong.push([what, name, i, 'over its paw'])
-          // The end of it is as far along it as the tip of its paw is long, or as far up it as that is high.
-          const isAtTheEnd = (x: number, y: number): boolean => (tip[2] === paw[2] ? y >= tip[1] && y < tip[1] + tip[3] : x >= tip[0] && x < tip[0] + tip[2])
           const isBare = legAt(parts, n).some(([left, top, w, h]) => {
-            for (let y = top + 0.25; y < top + h; y += 0.5) for (let x = left + 0.25; x < left + w; x += 0.5) if (!isAtTheEnd(x, y) && !sleeve.some(piece => overlaps(piece, [x, y, 0, 0, '']))) return true
+            for (let y = top + 0.25; y < top + h; y += 0.5) for (let x = left + 0.25; x < left + w; x += 0.5) if (![tip, ...sleeve].some(piece => overlaps(piece, [x, y, 0, 0, '']))) return true
             return false
           })
           if (isBare) wrong.push([what, name, i, 'left behind'])

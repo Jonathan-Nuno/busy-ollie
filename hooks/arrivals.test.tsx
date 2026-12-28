@@ -200,3 +200,12 @@ test('he arrives as well when nothing can be kept', async ($, on) => {
   expect(typeof (client?.props.props as { arrives?: number }).arrives).toBe('number')
   await ui.unmount()
 })
+
+test('as he drops in with clothes on he has his collar over them, however low he lands', () => {
+  const which = ARRIVALS.findIndex(({ name }) => name === 'Drops in')
+  const LANDS = 9
+  for (let t = LANDS; t < (ARRIVALS[which]?.lasts ?? 0); t++) {
+    const parts = frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit: { clothes: 'raincoat' }, arriving: { which, t } })
+    expect([t, parts.filter(([, , w, , color]) => w === 24 && color === DOG.collar).length]).toEqual([t, 1])
+  }
+})
