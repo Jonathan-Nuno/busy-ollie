@@ -50,7 +50,7 @@ test('every one is short, stays inside his space whatever he has on, and ends wi
 
 test('none of him is there to begin with, and he never leaps from one frame to the next', () => {
   for (const { name, which, lasts } of each) {
-    for (const look of [{}, { hat: 'top', clothes: 'suit' }, { hat: 'wizard', accessory: 'wings' }]) {
+    for (const look of [{}, { hat: 'straw', clothes: 'football' }, { hat: 'umbrella', accessory: 'scarf' }]) {
       const pictures = play(begin(doing('idle'), alone(look), which), lasts + 6)
       // A frame in, there may be a sliver of him.
       expect([name, (bodyOf(pictures[0] ?? [])?.[3] ?? 0) <= 4]).toEqual([name, true])
@@ -99,9 +99,9 @@ test('once he has arrived he gets on with what there is to do, and nothing befor
     const live = begin(doing('ponder'), alone({}), which)
     play(live, 8)
     hear(live, doing('code'))
-    live.wants = alone({ hat: 'top' })
+    live.wants = alone({ hat: 'straw' })
     play(live, lasts + 60)
-    expect([name, live.scene, live.outfit]).toEqual([name, 'code', { hat: 'top' }])
+    expect([name, live.scene, live.outfit]).toEqual([name, 'code', { hat: 'straw' }])
   }
 })
 

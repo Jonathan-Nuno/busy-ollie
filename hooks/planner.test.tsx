@@ -64,51 +64,53 @@ const entriesIn = (store: Map<string, unknown>) => timetableFrom(store.get('sche
 const SURFACES = ['desktop', 'terminal', 'vscode'] as const
 /** On a Sunday, at three in the afternoon. */
 const SUNDAY = at(2026, 12, 27, 15)
+/** On the one before that, with Christmas in the same week. */
+const ADVENT = at(2026, 12, 20, 15)
 
 for (const surface of SURFACES) {
   test(`${surface}: with nothing scheduled it says what it is for, and the pyjamas and New Year are one press each`, async ($, on) => {
-    const { store } = engine(on, SUNDAY)
+    const { store } = engine(on, ADVENT)
     const ui: Ui = await $.ui.mount(pane(surface))
     await go(ui, 'tab-schedule')
     expect(await read(ui)).toContain('Dress them by the clock or the calendar. When the time is over they change back.')
-    expect(await keysOf(ui)).toEqual(['plan-offer-sleepover', 'plan-offer-newYear', 'plan-add'])
-    expect((await ui.findAll({ type: 'Button' })).filter(({ key }) => key?.startsWith('plan-offer') === true).map(labelOf)).toEqual(['Sleepover, Every day, 20:00 to 06:00', 'New Year, 31 December to 1 January'])
+    expect(await keysOf(ui)).toEqual(['plan-offer-bedtime', 'plan-offer-christmas', 'plan-add'])
+    expect((await ui.findAll({ type: 'Button' })).filter(({ key }) => key?.startsWith('plan-offer') === true).map(labelOf)).toEqual(['Bedtime, Every day, 20:00 to 06:00', 'Christmas, 24 December to 26 December'])
     expect(store.has('schedule')).toBe(false)
-    await go(ui, 'plan-offer-sleepover')
-    expect(entriesIn(store)).toMatchObject([{ isOn: true, crew: 'sleepover', everyone: crew('sleepover'), from: 40, to: 12, days: [0, 1, 2, 3, 4, 5, 6] }])
+    await go(ui, 'plan-offer-bedtime')
+    expect(entriesIn(store)).toMatchObject([{ isOn: true, crew: 'bedtime', everyone: crew('bedtime'), from: 40, to: 12, days: [0, 1, 2, 3, 4, 5, 6] }])
     const says = await read(ui)
-    for (const words of ['Sleepover', 'Every day, 20:00 to 06:00', 'Next: Sleepover at 20:00']) expect(says).toContain(words)
+    for (const words of ['Bedtime', 'Every day, 20:00 to 06:00', 'Next: Bedtime at 20:00']) expect(says).toContain(words)
     expect(await keysOf(ui, 'plan-offer')).toEqual([])
     // Taken out again, both are there again.
-    await go(ui, await the(ui, 'plan-remove'), 'plan-offer-newYear')
-    expect(entriesIn(store)).toMatchObject([{ crew: 'newYear', from: 0, to: 48, dates: [[12, 31], [1, 1]] }])
-    expect(await read(ui)).toContain('Next: New Year on Thursday')
+    await go(ui, await the(ui, 'plan-remove'), 'plan-offer-christmas')
+    expect(entriesIn(store)).toMatchObject([{ crew: 'christmas', from: 0, to: 48, dates: [[12, 24], [12, 26]] }])
+    expect(await read(ui)).toContain('Next: Christmas on Thursday')
     await ui.unmount()
   })
 
   test(`${surface}: a look and then a time is all it takes`, async ($, on) => {
-    const { store } = engine(on, SUNDAY, { outfit: crew('bees'), favourites: [{ him: { hat: 'santa' }, minis: [] }] })
+    const { store } = engine(on, SUNDAY, { outfit: crew('snow'), favourites: [{ him: { hat: 'santa' }, minis: [] }] })
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     const ui: Ui = await $.ui.mount(pane(surface))
     await go(ui, 'tab-schedule', 'plan-add')
     // What they wear now, the favourites and every team, each once.
     const looks = await keysOf(ui, 'look-')
     expect(looks).toEqual(['look-now', 'look-saved-0', ...Object.keys(CREWS).map(id => `look-${id}`)])
-    await go(ui, 'look-pirates')
+    await go(ui, 'look-rainy')
     expect(await read(ui)).toContain('Every day, 18:00 to 22:00')
     await go(ui, 'plan-hours-12-24', 'plan-save')
-    expect(entriesIn(store)).toMatchObject([{ crew: 'pirates', everyone: crew('pirates'), from: 12, to: 24 }])
+    expect(entriesIn(store)).toMatchObject([{ crew: 'rainy', everyone: crew('rainy'), from: 12, to: 24 }])
     // One that has a time of its own comes with it.
-    await go(ui, 'plan-add', 'look-newYear')
-    expect(await read(ui)).toContain('31 December to 1 January')
+    await go(ui, 'plan-add', 'look-christmas')
+    expect(await read(ui)).toContain('24 December to 26 December')
     await go(ui, 'plan-save', 'plan-add', 'look-saved-0', 'plan-which-week', 'plan-save', 'plan-add', 'look-now', 'plan-hours-0-48', 'plan-which-weekend', 'plan-save')
     expect(entriesIn(store).map(({ crew: team, everyone, from, to, days, dates }) => [team ?? everyone.him.hat, from, to, days.length, dates])).toEqual([
-      ['crown', 0, 48, 2, undefined],
+      ['beanie', 0, 48, 2, undefined],
       ['santa', 36, 44, 5, undefined],
-      ['newYear', 0, 48, 7, [[12, 31], [1, 1]]],
-      ['pirates', 12, 24, 7, undefined],
+      ['christmas', 0, 48, 7, [[12, 24], [12, 26]]],
+      ['rainy', 12, 24, 7, undefined],
     ])
-    expect(entriesIn(store)[0]?.everyone).toEqual(crew('bees'))
+    expect(entriesIn(store)[0]?.everyone).toEqual(crew('snow'))
     expect(new Set(entriesIn(store).map(({ id }) => id)).size).toBe(4)
     await ui.unmount()
   })
@@ -116,7 +118,7 @@ for (const surface of SURFACES) {
   test(`${surface}: every part of the time has its less and more, and its days are picked one by one`, async ($, on) => {
     const { store } = engine(on, SUNDAY)
     const ui: Ui = await $.ui.mount(pane(surface))
-    await go(ui, 'tab-schedule', 'plan-add', 'look-pirates')
+    await go(ui, 'tab-schedule', 'plan-add', 'look-rainy')
     const says = async (words: string): Promise<void> => expect([words, (await read(ui)).includes(words)]).toEqual([words, true])
     await go(ui, 'plan-from-more', 'plan-to-more', 'plan-to-more', 'plan-to-more')
     await says('Every day, 18:30 to 23:30')
@@ -150,88 +152,88 @@ for (const surface of SURFACES) {
   test(`${surface}: one that is there can be turned off, changed, given another look and taken out`, async ($, on) => {
     const { store } = engine(on, SUNDAY)
     const ui: Ui = await $.ui.mount(pane(surface))
-    await go(ui, 'tab-schedule', 'plan-offer-sleepover', 'plan-add', 'look-pirates', 'plan-save')
-    const [pirates, nights] = await keysOf(ui, 'plan-on-')
+    await go(ui, 'tab-schedule', 'plan-offer-bedtime', 'plan-add', 'look-rainy', 'plan-save')
+    const [rainy, nights] = await keysOf(ui, 'plan-on-')
     await go(ui, nights ?? '')
     expect(entriesIn(store).map(({ isOn }) => isOn)).toEqual([true, false])
     // Changed while it is turned off, it stays off, in its place and with its number, and its time is as it was.
     const before = entriesIn(store)[1]
-    await go(ui, (nights ?? '').replace('plan-on', 'plan-change'), 'plan-another', 'look-bees')
+    await go(ui, (nights ?? '').replace('plan-on', 'plan-change'), 'plan-another', 'look-snow')
     expect(await read(ui)).toContain('Every day, 20:00 to 06:00')
     await go(ui, 'plan-from-more', 'plan-save')
-    expect(entriesIn(store)[1]).toEqual({ ...before, crew: 'bees', everyone: crew('bees'), from: 41 })
+    expect(entriesIn(store)[1]).toEqual({ ...before, crew: 'snow', everyone: crew('snow'), from: 41 })
     // Nothing comes of what is cancelled, whether it is the look or the time.
     await go(ui, (nights ?? '').replace('plan-on', 'plan-change'), 'plan-which-week', 'plan-another', 'plan-cancel', 'plan-cancel', 'plan-add', 'plan-cancel', 'plan-add', 'look-now', 'plan-cancel')
     expect(entriesIn(store)).toHaveLength(2)
     expect(entriesIn(store)[1]?.days).toHaveLength(7)
     // What is half done is still there after a look at another tab.
-    await go(ui, 'plan-add', 'look-farm', 'tab-hat', 'tab-schedule')
-    expect(await read(ui)).toContain('Farm')
-    await go(ui, 'plan-cancel', (pirates ?? '').replace('plan-on', 'plan-remove'), nights ?? '')
-    expect(entriesIn(store).map(({ crew: team, isOn }) => [team, isOn])).toEqual([['bees', true]])
+    await go(ui, 'plan-add', 'look-birthday', 'tab-hat', 'tab-schedule')
+    expect(await read(ui)).toContain('Birthday')
+    await go(ui, 'plan-cancel', (rainy ?? '').replace('plan-on', 'plan-remove'), nights ?? '')
+    expect(entriesIn(store).map(({ crew: team, isOn }) => [team, isOn])).toEqual([['snow', true]])
     await ui.unmount()
   })
 
   test(`${surface}: it says what is on and until when, on every tab, and that can be skipped or undone`, async ($, on) => {
-    const { clock, store } = engine(on, SUNDAY, { outfit: crew('pirates') })
+    const { clock, store } = engine(on, SUNDAY, { outfit: crew('rainy') })
     const ui: Ui = await $.ui.mount(pane(surface))
     const worn = async (): Promise<string> => {
       await go(ui, 'tab-crews')
       return (await ui.findAll({ type: 'Button' })).filter(({ key, props }) => key?.startsWith('crew-') === true && /, on now$| \(on\)$/.test(String(props.label))).map(({ key }) => key?.slice(5)).join()
     }
-    await go(ui, 'tab-schedule', 'plan-offer-sleepover')
-    expect([await worn(), await keysOf(ui)]).toEqual(['pirates', []])
+    await go(ui, 'tab-schedule', 'plan-offer-bedtime')
+    expect([await worn(), await keysOf(ui)]).toEqual(['rainy', []])
     await clock.set(at(2026, 12, 27, 21))
     for (const tab of ['tab-hat', 'tab-schedule', 'tab-crews']) {
       await go(ui, tab)
-      expect(await read(ui)).toContain('Sleepover until 06:00 Skip for today')
+      expect(await read(ui)).toContain('Bedtime until 06:00 Skip for today')
     }
-    expect(await worn()).toBe('sleepover')
+    expect(await worn()).toBe('bedtime')
     await go(ui, 'plan-skip')
-    expect([await worn(), (await read(ui)).includes('Sleepover skipped for today Undo')]).toEqual(['pirates', true])
+    expect([await worn(), (await read(ui)).includes('Bedtime skipped for today Undo')]).toEqual(['rainy', true])
     await go(ui, await the(ui, 'plan-unskip'))
-    expect(await worn()).toBe('sleepover')
+    expect(await worn()).toBe('bedtime')
     // A single thing over it goes with it, and what was picked before is as it was.
-    await go(ui, 'who-0', 'tab-hat', 'hat-crown')
-    expect(await read(ui)).toContain('Dressed by hand until 06:00 Back to Sleepover')
-    expect([store.get('outfit'), timetableFrom(store.get('schedule')).byHand?.everyone]).toEqual([crew('pirates'), { ...crew('sleepover'), him: { ...crew('sleepover').him, hat: 'crown' } }])
+    await go(ui, 'who-0', 'tab-hat', 'hat-party')
+    expect(await read(ui)).toContain('Dressed by hand until 06:00 Back to Bedtime')
+    expect([store.get('outfit'), timetableFrom(store.get('schedule')).byHand?.everyone]).toEqual([crew('rainy'), { ...crew('bedtime'), him: { ...crew('bedtime').him, hat: 'party' } }])
     await go(ui, 'plan-back')
-    expect(await worn()).toBe('sleepover')
+    expect(await worn()).toBe('bedtime')
     // A whole look is what they are to wear from now on, and only those who were given one.
-    await go(ui, 'for-him', 'crew-bees')
-    expect(store.get('outfit')).toEqual({ him: crew('bees').him, minis: crew('pirates').minis })
-    expect(timetableFrom(store.get('schedule')).byHand?.everyone).toEqual({ him: crew('bees').him, minis: crew('sleepover').minis })
+    await go(ui, 'for-him', 'crew-snow')
+    expect(store.get('outfit')).toEqual({ him: crew('snow').him, minis: crew('rainy').minis })
+    expect(timetableFrom(store.get('schedule')).byHand?.everyone).toEqual({ him: crew('snow').him, minis: crew('bedtime').minis })
     // On top of that a single thing is his own again.
     await go(ui, 'tab-hat', 'hat-santa')
-    expect(store.get('outfit')).toEqual({ him: { ...crew('bees').him, hat: 'santa' }, minis: crew('pirates').minis })
-    await go(ui, 'tab-crews', 'for-everyone', 'crew-farm')
-    expect([await worn(), store.get('outfit')]).toEqual(['farm', crew('farm')])
+    expect(store.get('outfit')).toEqual({ him: { ...crew('snow').him, hat: 'santa' }, minis: crew('rainy').minis })
+    await go(ui, 'tab-crews', 'for-everyone', 'crew-birthday')
+    expect([await worn(), store.get('outfit')]).toEqual(['birthday', crew('birthday')])
     await clock.set(at(2026, 12, 28, 6))
-    expect([await worn(), await keysOf(ui)]).toEqual(['farm', []])
+    expect([await worn(), await keysOf(ui)]).toEqual(['birthday', []])
     await clock.set(at(2026, 12, 28, 20))
-    expect(await worn()).toBe('sleepover')
+    expect(await worn()).toBe('bedtime')
     await go(ui, 'undress-all')
     expect(store.get('outfit')).toEqual({ him: {}, minis: [{}, {}, {}, {}, {}] })
     await ui.unmount()
   })
 
   test(`${surface}: only while two are on at once does it say which of them counts, and why`, async ($, on) => {
-    const { clock, store } = engine(on, SUNDAY)
+    const { clock, store } = engine(on, ADVENT)
     const ui: Ui = await $.ui.mount(pane(surface))
-    await go(ui, 'tab-schedule', 'plan-offer-sleepover', 'plan-add', 'look-pirates', 'plan-hours-44-12', 'plan-save')
+    await go(ui, 'tab-schedule', 'plan-offer-bedtime', 'plan-add', 'look-rainy', 'plan-hours-44-12', 'plan-save')
     expect(await read(ui)).not.toContain('is on now too')
-    await clock.set(at(2026, 12, 27, 23))
-    expect(await read(ui)).toContain('Sleepover is on now too, but Pirates is higher in the list. Put Sleepover first')
+    await clock.set(at(2026, 12, 20, 23))
+    expect(await read(ui)).toContain('Bedtime is on now too, but Rainy day is higher in the list. Put Bedtime first')
     await go(ui, 'plan-first')
-    expect(await read(ui)).toContain('Pirates is on now too, but Sleepover is higher in the list.')
-    expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['sleepover', 'pirates'])
-    await go(ui, 'plan-add', 'look-newYear', 'plan-save')
-    await clock.set(at(2026, 12, 31, 19))
+    expect(await read(ui)).toContain('Rainy day is on now too, but Bedtime is higher in the list.')
+    expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['bedtime', 'rainy'])
+    await go(ui, 'plan-add', 'look-christmas', 'plan-save')
+    await clock.set(at(2026, 12, 25, 19))
     expect(await read(ui)).not.toContain('is on now too')
-    await clock.set(at(2026, 12, 31, 21))
+    await clock.set(at(2026, 12, 25, 21))
     // No order in the list would help there.
-    expect([(await read(ui)).includes('Sleepover is on now too, but dates go before times of day.'), await ui.find({ key: 'plan-first' })]).toEqual([true, undefined])
-    expect(await read(ui)).toContain('New Year until the end of tomorrow')
+    expect([(await read(ui)).includes('Bedtime is on now too, but dates go before times of day.'), await ui.find({ key: 'plan-first' })]).toEqual([true, undefined])
+    expect(await read(ui)).toContain('Christmas until the end of tomorrow')
     await ui.unmount()
   })
 }
@@ -241,28 +243,29 @@ test('pressed twice before it is drawn again, it is scheduled once', async ($, o
   const ui: Ui = await $.ui.mount(pane('desktop'))
   const twice = async (key: string): Promise<void> => void (await Promise.all([ui.press({ key }), ui.press({ key })]))
   await go(ui, 'tab-schedule')
-  await twice('plan-offer-sleepover')
-  expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['sleepover'])
+  await twice('plan-offer-bedtime')
+  expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['bedtime'])
   // Taken out, it can be had again.
   await go(ui, await the(ui, 'plan-remove'))
-  await twice('plan-offer-sleepover')
-  await go(ui, 'plan-add', 'look-pirates')
+  await twice('plan-offer-bedtime')
+  await go(ui, 'plan-add', 'look-rainy')
   await twice('plan-save')
-  await go(ui, 'plan-add', 'look-pirates', 'plan-save')
-  expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['pirates', 'pirates', 'sleepover'])
+  await go(ui, 'plan-add', 'look-rainy', 'plan-save')
+  expect(entriesIn(store).map(({ crew: team }) => team)).toEqual(['rainy', 'rainy', 'bedtime'])
   await ui.unmount()
 })
 test('in a narrow window the words give way, and not the switch beside them', async ($, on) => {
   engine(on, SUNDAY)
   const ui: Ui = await $.ui.mount(pane('desktop', 30))
-  await go(ui, 'tab-schedule', 'plan-offer-sleepover')
+  await go(ui, 'tab-schedule', 'plan-offer-bedtime')
   const boxes = (await ui.findAll({ type: 'Box' })).filter(({ props }) => props.flexShrink === 0)
   expect(boxes.map(({ children }) => JSON.stringify(children).includes('"plan-on-'))).toEqual([true])
   await ui.unmount()
 })
 test('there is room for twelve, and then no more can be added', async ($, on) => {
-  const many = Object.keys(CREWS).slice(0, 14)
-  const { store } = engine(on, SUNDAY, { schedule: { entries: many.slice(0, 11).map((team, i) => ({ id: `e${i}`, isOn: i % 3 > 0, crew: team, from: i, to: i + 5, days: [i % 7] })) } })
+  const teams = Object.keys(CREWS)
+  const many = Array.from({ length: 11 }, (_, i) => teams[i % teams.length])
+  const { store } = engine(on, SUNDAY, { schedule: { entries: many.map((team, i) => ({ id: `e${i}`, isOn: i % 3 > 0, crew: team, from: i, to: i + 5, days: [i % 7] })) } })
   const ui: Ui = await $.ui.mount(pane('desktop'))
   await go(ui, 'tab-schedule', 'plan-add', 'look-now', 'plan-save')
   expect([entriesIn(store).length, await ui.find({ key: 'plan-add' }), (await read(ui)).includes('There is no room for more than 12.')]).toEqual([12, undefined, true])
@@ -272,11 +275,11 @@ test('there is room for twelve, and then no more can be added', async ($, on) =>
 })
 
 test('a team that went away is worn as it was, and its time can still be changed', async ($, on) => {
-  const gone = { id: 'gone', isOn: true, crew: 'mermaids', everyone: { him: { hat: 'crown', clothes: 'suit' }, minis: [] }, from: 40, to: 12, days: [0] }
+  const gone = { id: 'gone', isOn: true, crew: 'mermaids', everyone: { him: { hat: 'party', clothes: 'football' }, minis: [] }, from: 40, to: 12, days: [0] }
   const { store } = engine(on, at(2026, 12, 27, 21), { schedule: { entries: [gone] } })
   const ui: Ui = await $.ui.mount(pane('desktop'))
   await go(ui, 'tab-schedule')
-  expect(await read(ui)).toContain('Crown, Suit until 06:00')
+  expect(await read(ui)).toContain('Party hat, Blue shirt until 06:00')
   await go(ui, 'plan-change-gone', 'plan-to-more', 'plan-save')
   expect(entriesIn(store)).toEqual([{ id: 'gone', isOn: true, everyone: { him: gone.everyone.him, minis: [{}, {}, {}, {}, {}] }, from: 40, to: 13, days: [0] }])
   await ui.unmount()
@@ -285,21 +288,21 @@ test('a team that went away is worn as it was, and its time can still be changed
 test('a team that is not there is not offered', async () => {
   const none = { state: { get: async () => ({ value: undefined, version: 0 }) }, store: { get: async () => undefined } } as unknown as EngineInterface
   const offered = async (): Promise<string[]> => (await planner(none, NOBODY, [], () => '')).offers.map(({ name }) => name)
-  const { sleepover, newYear } = CREWS
-  if (sleepover === undefined || newYear === undefined) throw new Error('both of them are needed')
-  expect(await offered()).toEqual(['Sleepover', 'New Year'])
+  const { bedtime, christmas } = CREWS
+  if (bedtime === undefined || christmas === undefined) throw new Error('both of them are needed')
+  expect(await offered()).toEqual(['Bedtime', 'Christmas'])
   try {
-    delete CREWS.sleepover
-    expect(await offered()).toEqual(['New Year'])
-    delete CREWS.newYear
+    delete CREWS.bedtime
+    expect(await offered()).toEqual(['Christmas'])
+    delete CREWS.christmas
     expect(await offered()).toEqual([])
   } finally {
-    Object.assign(CREWS, { newYear, sleepover })
+    Object.assign(CREWS, { christmas, bedtime })
   }
 })
 
 test('all of it can be drawn on every surface at any width, with a key and a name for everything there is to press', async ($, on) => {
-  engine(on, at(2026, 12, 31, 23), { outfit: crew('bees') })
+  engine(on, at(2026, 12, 25, 23), { outfit: crew('snow') })
   for (const [surface, columns] of [
     ['desktop', 67],
     ['desktop', 39],
@@ -321,10 +324,10 @@ test('all of it can be drawn on every surface at any width, with a key and a nam
     }
     await go(ui, 'tab-schedule')
     await looksRight('empty')
-    await go(ui, 'plan-offer-newYear')
+    await go(ui, 'plan-offer-christmas')
     await go(ui, 'plan-add')
     await looksRight('looks')
-    await go(ui, 'look-sleepover', 'plan-which-some')
+    await go(ui, 'look-bedtime', 'plan-which-some')
     await looksRight('days')
     await go(ui, 'plan-which-dates')
     await looksRight('dates')

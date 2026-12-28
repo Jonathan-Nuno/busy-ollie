@@ -18,8 +18,8 @@ import { dress, everyoneFrom, favouritesFrom, isSameEveryone, isSameLook, NOBODY
 const [CLAY, GOLD, INK] = ['#d97757', '#f2bd4b', '#1f1e1d'] as const
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team', 'stuck'] as const
 const HAT: Outfit = { hat: 'santa' }
-const ALL: Outfit = { hat: 'santa', clothes: 'suit', accessory: 'monocleChain' }
-const OUTFITS: readonly Outfit[] = [{ hat: 'santa' }, { clothes: 'suit' }, { accessory: 'monocleChain' }, { hat: 'santa', clothes: 'suit' }, { clothes: 'suit', accessory: 'monocleChain' }, { hat: 'santa', accessory: 'monocleChain' }, ALL]
+const ALL: Outfit = { hat: 'santa', clothes: 'football', accessory: 'shades' }
+const OUTFITS: readonly Outfit[] = [{ hat: 'santa' }, { clothes: 'football' }, { accessory: 'shades' }, { hat: 'santa', clothes: 'football' }, { clothes: 'football', accessory: 'shades' }, { hat: 'santa', accessory: 'shades' }, ALL]
 const doing = (act: Act, more: Partial<Doing> = {}): Doing => ({ act, task: 'reply', computer: 0, helpers: [], born: 9, ...more })
 /** Him in this, and his helpers as they are. */
 const alone = (him: Outfit): Everyone => ({ ...NOBODY, him })
@@ -119,19 +119,19 @@ test('everything to wear is for one slot, is there once and can be worn', () => 
   })
 })
 
-const NONSENSE = [undefined, null, 0, 42, true, '', 'suit', [], ['suit'], [{ hat: 'santa' }], { hat: 'nothing-like-it' }, { hat: ['santa'] }, { hat: { santa: 1 } }, { hat: null }, { clothes: 'monocleChain' }, { clothes: 'toString' }, { accessory: '__proto__' }, { shoes: 'red' }]
-const FIVE = [HAT, {}, { accessory: 'monocleChain' }, {}, ALL] as const
+const NONSENSE = [undefined, null, 0, 42, true, '', 'football', [], ['football'], [{ hat: 'santa' }], { hat: 'nothing-like-it' }, { hat: ['santa'] }, { hat: { santa: 1 } }, { hat: null }, { clothes: 'shades' }, { clothes: 'toString' }, { accessory: '__proto__' }, { shoes: 'red' }]
+const FIVE = [HAT, {}, { accessory: 'shades' }, {}, ALL] as const
 test('of whatever was kept only what there is to wear is left, for all six of them', () => {
   for (const one of NONSENSE) {
-    expect([one, everyoneFrom(one), everyoneFrom({ him: one, minis: [one, one, one, one, one, HAT] }), everyoneFrom({ him: {}, minis: 'suit' })]).toEqual([one, NOBODY, NOBODY, NOBODY])
+    expect([one, everyoneFrom(one), everyoneFrom({ him: one, minis: [one, one, one, one, one, HAT] }), everyoneFrom({ him: {}, minis: 'football' })]).toEqual([one, NOBODY, NOBODY, NOBODY])
   }
-  expect(everyoneFrom({ him: { hat: 'santa', clothes: 'toga', accessory: 7, shoes: 'red' }, minis: [HAT, 'nobody', { hat: 'nothing-like-it', clothes: 'suit' }] })).toEqual({ him: HAT, minis: [HAT, {}, { clothes: 'suit' }, {}, {}] })
+  expect(everyoneFrom({ him: { hat: 'santa', clothes: 'toga', accessory: 7, shoes: 'red' }, minis: [HAT, 'nobody', { hat: 'nothing-like-it', clothes: 'football' }] })).toEqual({ him: HAT, minis: [HAT, {}, { clothes: 'football' }, {}, {}] })
   expect(everyoneFrom({ him: ALL, minis: FIVE })).toEqual({ him: ALL, minis: FIVE })
   expect(everyoneFrom({ minis: { 0: HAT, length: 1 } })).toEqual(NOBODY)
   // Kept when there was only him to dress. But whoever has minis and no him is not from then.
   expect([everyoneFrom(ALL), everyoneFrom({ hat: 'santa', clothes: 'toga' }), everyoneFrom({ hat: 'santa', minis: [] })]).toEqual([alone(ALL), alone(HAT), NOBODY])
   // Nothing in a slot is as good as no slot, and leaves none.
-  expect(JSON.stringify(everyoneFrom({ him: { hat: undefined, clothes: 'suit' } }))).toBe(JSON.stringify(alone({ clothes: 'suit' })))
+  expect(JSON.stringify(everyoneFrom({ him: { hat: undefined, clothes: 'football' } }))).toBe(JSON.stringify(alone({ clothes: 'football' })))
 })
 
 test('two of them are the same when everyone wears the same, and one change on anyone makes a difference', () => {
@@ -177,7 +177,7 @@ test('what he wears only ever comes on top of him, stays inside his space, and i
       // Out of sight he takes it with him.
       const isHidden = bodyOf(bare) === undefined
       // Turned round he shows no face, and his nightcap goes over any hat.
-      const isFaceless = ['Turns round 0.2', 'Turns round 0.5'].includes(name) && same(outfit, { accessory: 'monocleChain' })
+      const isFaceless = ['Turns round 0.2', 'Turns round 0.5'].includes(name) && same(outfit, { accessory: 'shades' })
       const isUnderCap = name.startsWith('spent') && same(outfit, { hat: 'santa' })
       // Peeking over the edge he hardly shows at all.
       const isPeeking = name.startsWith('Hides')
@@ -188,54 +188,13 @@ test('what he wears only ever comes on top of him, stays inside his space, and i
   }
 })
 
-/** Where his right eye is, and what is drawn around it. */
-const ringOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, h, color]) => w === 4 && h === 1 && color === GOLD)
-const rings = (parts: readonly Part[]): number => parts.filter(([, , w, h, color]) => w === 1 && h === 4 && color === GOLD).length
-test('his monocle goes where his right eye goes, once, behind it, and stays there as he blinks, smiles and nods off', () => {
-  const eyeOf = (parts: readonly Part[]): Part | undefined => parts.findLast(([, , w, h, color]) => w === 2 && h === 4 && color === INK)
-  let looks = 0
-  for (const [act, computer] of SITUATIONS.filter(([act]) => act !== 'spent')) {
-    for (let t = 0; t < 80; t += 3) {
-      const parts = frame(act as Scene, t, computer, undefined, undefined, 0, undefined, false, { outfit: ALL, cap: 0 })
-      const [eye, ring] = [eyeOf(parts), ringOf(parts)]
-      if (eye === undefined || ring === undefined) continue
-      looks += 1
-      // It stops at the edge of his face, where his eye still goes a little further.
-      const edge = (bodyOf(parts)?.[0] ?? 0) + 24
-      const isThere = ring[0] - eye[0] === -1 || (ring[0] + 6 === edge && ring[0] < eye[0] && eye[0] + 2 <= ring[0] + 5)
-      expect([act, computer, t, isThere, ring[1] - eye[1], rings(parts), parts.indexOf(ring) < parts.indexOf(eye)]).toEqual([act, computer, t, true, -2, 2, true])
-      const blink = frame(act as Scene, t, computer, undefined, undefined, 0, undefined, true, { outfit: ALL, cap: 0 })
-      expect(same(ringOf(blink), ring)).toBe(true)
-    }
-  }
-  expect(looks > 300).toBe(true)
-  // Answering a click, all the way round and back, and with motion turned down.
-  for (const isStill of [false, true]) {
-    for (const [act, computer] of SITUATIONS) {
-      const him = actor(calm(begin(doing(act, { computer }), alone(ALL))), { isStill })
-      him.run(30)
-      const [x = 0, y = 0] = bodyOf(him.now()) ?? []
-      him.point('down', x + 12, y + 1, 'left')
-      let was = ringOf(him.now())
-      him.run(60, parts => {
-        const ring = ringOf(parts)
-        expect([act, computer, isStill, rings(parts)]).toEqual([act, computer, isStill, 2])
-        // The hopper takes it along.
-        const most = computer === HOPPER ? 5 : 3
-        expect([act, computer, isStill, Math.abs((ring?.[0] ?? 99) - (was?.[0] ?? 0)) <= most, Math.abs((ring?.[1] ?? 99) - (was?.[1] ?? 0)) <= most]).toEqual([act, computer, isStill, true, true])
-        was = ring
-      })
-    }
-  }
-})
-
 test('whatever he is doing, his face is drawn once in every picture he has one in, and just before his eyes', () => {
-  const [monocle] = ITEMS.filter(({ is }) => is.accessory === 'monocleChain')
-  if (monocle?.worn.face === undefined) throw new Error('no monocle')
-  const { face } = monocle.worn
+  const [shades] = ITEMS.filter(({ is }) => is.accessory === 'shades')
+  if (shades?.worn.face === undefined) throw new Error('no sunglasses')
+  const { face } = shades.worn
   const MARK = '#123456'
   let calls = 0
-  monocle.worn.face = (left, y, gap) => {
+  shades.worn.face = (left, y, gap) => {
     calls += 1
     put(left, y + 1, gap + 2, 1, MARK)
   }
@@ -274,16 +233,8 @@ test('whatever he is doing, his face is drawn once in every picture he has one i
       for (let t = 0; t < lasts; t += 1) for (const into of [1, 0.4]) once([name, t, into], () => frame('idle', 0, 0, undefined, undefined, 0, { which, t, into }, false, { outfit: ALL, cap: 0 }))
     })
   } finally {
-    monocle.worn.face = face
+    shades.worn.face = face
   }
-})
-
-test('as he turns round his monocle goes round with his eyes and never past the edge of his face', () => {
-  const which = IDLES.findIndex(({ name }) => name === 'Turns round')
-  const golds = (t: number): Part[] => frame('idle', 0, 0, undefined, undefined, 0, { which, t }, false, { outfit: { accessory: 'monocleChain' }, cap: 0 }).filter(([, , , , color]) => color === GOLD)
-  for (let t = 0; t < 60; t += 1 / 3) expect([t, golds(t).every(([x, , w]) => x >= 24 && x + w <= 48)]).toEqual([t, true])
-  // All there at the start and the end, and nothing of it from behind.
-  expect([golds(0).length > 6, golds(30).length, golds(59).length]).toEqual([true, 0, golds(0).length])
 })
 
 test('what goes where from back to front: his clothes, what is around his neck, his hat, his face, and then his eyes', () => {
@@ -315,12 +266,12 @@ test('what goes where from back to front: his clothes, what is around his neck, 
 })
 
 test('all that is on his arm goes up with it when he waves, however many pieces it is', () => {
-  const [suit] = ITEMS.filter(({ is }) => is.clothes === 'suit')
-  if (suit === undefined) throw new Error('no suit')
-  const { arm } = suit.worn
-  const striped: Item = { ...suit, is: { clothes: 'striped' }, worn: { ...suit.worn, arm: (x, y, isRight) => [arm, arm, arm].forEach(one => one?.(x, y, isRight)) } }
+  const [shirt] = ITEMS.filter(({ is }) => is.clothes === 'football')
+  if (shirt === undefined) throw new Error('no shirt')
+  const { arm } = shirt.worn
+  const striped: Item = { ...shirt, is: { clothes: 'striped' }, worn: { ...shirt.worn, arm: (x, y, isRight) => [arm, arm, arm].forEach(one => one?.(x, y, isRight)) } }
   withMore([striped], () => {
-    for (const [outfit, pieces] of [[{ clothes: 'suit' }, 1], [striped.is, 3], [{ hat: 'santa', accessory: 'monocleChain' }, 0]] as const) {
+    for (const [outfit, pieces] of [[{ clothes: 'football' }, 2], [striped.is, 6], [{ hat: 'santa', accessory: 'shades' }, 0]] as const) {
       const him = actor(calm(begin(doing('idle'), alone(outfit))))
       him.run(3)
       him.point('down', 36, 30, 'left')
@@ -330,7 +281,7 @@ test('all that is on his arm goes up with it when he waves, however many pieces 
         const y = parts[at]?.[1] ?? 0
         highest = Math.min(highest, y)
         // And one more goes on down to his shoulder.
-        expect([outfit, parts.slice(at + 1, at + 2 + pieces).filter(([, top, w, h]) => top === y && w === 2 && h === 4).length]).toEqual([outfit, pieces])
+        expect([outfit, parts.slice(at + 1, at + 2 + pieces).filter(([, top, w, h]) => top === y && w <= 3 && h === 4).length]).toEqual([outfit, pieces])
       })
       expect(highest <= 28).toBe(true)
     }
@@ -395,7 +346,7 @@ const changes = (him: Actor, what: unknown, most: number): number => {
 
 test('to change he ducks behind the message box, whatever he is doing, and comes up dressed at the very same thing', () => {
   for (const [act, computer] of SITUATIONS) {
-    for (const outfit of [ALL, { clothes: 'suit' }] as const) {
+    for (const outfit of [ALL, { clothes: 'football' }] as const) {
       const him = actor(calm(begin(doing(act, { computer }))))
       him.run(60)
       him.live.wants = alone(outfit)
@@ -559,7 +510,7 @@ test('his nightcap and his cocoa come up with him again, awake or asleep', () =>
   for (const isAsleep of [false, true]) {
     const him = actor(isAsleep ? Object.assign(asleep('spent'), { cap: 1 }) : calm(begin(doing('spent'))))
     him.run(6)
-    him.live.wants = alone({ clothes: 'suit' })
+    him.live.wants = alone({ clothes: 'football' })
     const has = (parts: readonly Part[]): boolean => parts.some(([, , w, , color]) => w === 22 && color === '#6aabf1')
     let shows = 0
     him.run(60, parts => {
@@ -569,7 +520,7 @@ test('his nightcap and his cocoa come up with him again, awake or asleep', () =>
       shows += 1
       expect([isAsleep, him.live.swap, has(parts)]).toEqual([isAsleep, him.live.swap, true])
     })
-    expect([shows > 40, him.live.cap, him.live.cocoa, him.live.scene, him.live.outfit]).toEqual([true, 1, isAsleep ? 0 : 1, isAsleep ? 'sleep' : 'spent', { clothes: 'suit' }])
+    expect([shows > 40, him.live.cap, him.live.cocoa, him.live.scene, him.live.outfit]).toEqual([true, 1, isAsleep ? 0 : 1, isAsleep ? 'sleep' : 'spent', { clothes: 'football' }])
     if (!isAsleep) continue
     // So a click still wakes him to his cocoa.
     him.point('down', 36, 34, 'left')
@@ -641,8 +592,8 @@ const outfitIn = (parts: readonly Part[]): string[] => {
 
   return [
     on('#c8323c', ([left, top, w]) => w === 9 && left === x + 13 && top === y - 4) ? 'hat' : '',
-    on('#3f4c6b', ([left, , w]) => w === 24 && left === x) ? 'clothes' : '',
-    on(GOLD, ([left, top, w, h]) => w === 4 && h === 1 && left > x && top > y && top < y + 10) ? 'accessory' : '',
+    on('#3f70b8', ([left, , w]) => w === 24 && left === x) ? 'clothes' : '',
+    on('#4d5162', ([, top, w, h]) => w === 8 && h === 5 && top > y && top < y + 10) ? 'accessory' : '',
   ].filter(Boolean)
 }
 /** Everything of a picture but his eyes, which may be blinking. */
@@ -695,7 +646,7 @@ test('what was picked in another session is put on in every window of this one w
   const [ui, other] = [await $.ui.mount(beside(150)), await $.ui.mount({ ...beside(80), requestId: 'site:another' })]
   await settle(ui, other)
   expect([outfitIn(await seenIn(ui)), outfitIn(await seenIn(other))]).toEqual([[], []])
-  for (const [turnId, outfit, seen] of [['t1', { clothes: 'suit' }, ['clothes']], ['t2', ALL, ['hat', 'clothes', 'accessory']], ['t3', { hat: 'santa' }, ['hat']]] as const) {
+  for (const [turnId, outfit, seen] of [['t1', { clothes: 'football' }, ['clothes']], ['t2', ALL, ['hat', 'clothes', 'accessory']], ['t3', { hat: 'santa' }, ['hat']]] as const) {
     // Picked in another session, and then there is a message here.
     kept.set('outfit', outfit)
     await $.turn.start({ text: 'hi', turnId })
@@ -724,7 +675,7 @@ test('real right-clicks and whatever else is sent to his hooks change nothing ab
   await pressOn(ui, 'right')
   await ui.advance(400)
   expect(same(pictureOf(await seenIn(ui)), pictureOf(before))).toBe(true)
-  for (const data of [...NONSENSE.filter(one => one !== undefined), { wardrobe: true }, { wardrobe: 1 }, { wardrobe: true, outfit: {} }, { outfit: { clothes: 'suit' } }, { outfit: {} }]) await ui.post(data as never)
+  for (const data of [...NONSENSE.filter(one => one !== undefined), { wardrobe: true }, { wardrobe: 1 }, { wardrobe: true, outfit: {} }, { outfit: { clothes: 'football' } }, { outfit: {} }]) await ui.post(data as never)
   await settle(ui)
   expect([outfitIn(await seenIn(ui)), kept.get('outfit')]).toEqual([['hat'], { hat: 'santa', shoes: 'red' }])
   await ui.unmount()
@@ -738,7 +689,7 @@ test('real right-clicks and whatever else is sent to his hooks change nothing ab
 })
 
 test('two parts that touch still do on the screen, at any scaling and wherever the message box is', async ($, on) => {
-  const kept = new Map<string, unknown>([['outfit', { him: { hat: 'wizard', clothes: 'wizard', accessory: 'beard' } }]])
+  const kept = new Map<string, unknown>([['outfit', { him: { hat: 'umbrella', clothes: 'breton', accessory: 'scarf' } }]])
   const { clock } = engine(on, kept)
   // He turns up first, once in a session.
   const first = await $.ui.mount(beside(80))

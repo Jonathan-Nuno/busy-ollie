@@ -14,8 +14,8 @@ const at = (year: number, month: number, day: number, hour = 0, minute = 0): num
 const crew = (id: string): Everyone => ({ him: CREWS[id]?.him ?? {}, minis: CREWS[id]?.minis ?? NOBODY.minis })
 const him = (look: Everyone['him']): Everyone => ({ ...NOBODY, him: look })
 const HAT = him({ hat: 'santa' })
-const [PIRATES, BED] = [crew('pirates'), crew('sleepover')]
-const NIGHTS: Entry = { id: 'nights', isOn: true, everyone: BED, crew: 'sleepover', from: 40, to: 12, days: EVERY_DAY }
+const [RAINY, BED] = [crew('rainy'), crew('bedtime')]
+const NIGHTS: Entry = { id: 'nights', isOn: true, everyone: BED, crew: 'bedtime', from: 40, to: 12, days: EVERY_DAY }
 const MIDDLE = at(2026, 12, 15, 12)
 
 const START = { cwd: '/', surface: 'desktop', isInteractive: true } as const
@@ -126,7 +126,7 @@ test('not if anything was ever picked, or all of it taken off again, and then th
   const now = engine(on, MIDDLE)
   const { wears, ends } = await begins($, now)
   // Whatever is there, if only that they have nothing on, or rubbish, was once a choice.
-  for (const outfit of [PIRATES, NOBODY, him({ clothes: 'suit' }), {}, 'suit']) {
+  for (const outfit of [RAINY, NOBODY, him({ clothes: 'football' }), {}, 'football']) {
     now.store.set('outfit', outfit)
     await $.turn.start({ text: 'hi', turnId: 't' })
     await now.clock.settle()
@@ -145,14 +145,14 @@ for (const surface of ['desktop', 'terminal'] as const) {
     [['undress-all'], NOBODY],
     // The hat is on, so its card takes it off.
     [['tab-hat', 'hat-santa'], NOBODY],
-    [['tab-hat', 'hat-crown'], him({ hat: 'crown' })],
+    [['tab-hat', 'hat-party'], him({ hat: 'party' })],
     // It was never picked, so it doesn't stay with what is.
-    [['tab-clothes', 'clothes-suit'], him({ clothes: 'suit' })],
-    [['who-2', 'tab-hat', 'hat-crown'], { him: {}, minis: [{}, { hat: 'crown' }, {}, {}, {}] }],
-    [['tab-crews', 'for-minis', 'crew-pirates'], { him: {}, minis: PIRATES.minis }],
-    [['tab-crews', 'crew-pirates'], PIRATES],
+    [['tab-clothes', 'clothes-football'], him({ clothes: 'football' })],
+    [['who-2', 'tab-hat', 'hat-party'], { him: {}, minis: [{}, { hat: 'party' }, {}, {}, {}] }],
+    [['tab-crews', 'for-minis', 'crew-rainy'], { him: {}, minis: RAINY.minis }],
+    [['tab-crews', 'crew-rainy'], RAINY],
     // One who has such a hat of his own keeps that.
-    [['tab-crews', 'crew-workshop'], crew('workshop')],
+    [['tab-crews', 'crew-christmas'], crew('christmas')],
   ] as const) {
     test(`${surface}: the first choice of all ends it for good: ${keys.join(', ')}`, async ($, on) => {
       const now = engine(on, MIDDLE)
@@ -237,9 +237,9 @@ test('over something scheduled a single thing goes again with that, but to undre
   const { wears, ends } = await begins($, now)
   const ui = await $.ui.mount(pane('desktop'))
   await ui.press({ key: 'tab-hat' })
-  await ui.press({ key: 'hat-crown' })
+  await ui.press({ key: 'hat-party' })
   await now.clock.settle()
-  expect([await wears(), now.store.has('outfit')]).toEqual([{ ...BED, him: { ...BED.him, hat: 'crown' } }, false])
+  expect([await wears(), now.store.has('outfit')]).toEqual([{ ...BED, him: { ...BED.him, hat: 'party' } }, false])
   await now.clock.set(at(2026, 12, 16, 6))
   expect(await wears()).toEqual(HAT)
   await now.clock.set(at(2026, 12, 16, 20))
@@ -255,9 +255,9 @@ test('over something scheduled a single thing goes again with that, but to undre
 test('something picked in another session ends it here with the next message, or before it would come on by itself', async ($, on) => {
   const now = engine(on, at(2026, 11, 30, 22))
   const { wears, ends } = await begins($, now)
-  now.store.set('outfit', PIRATES)
+  now.store.set('outfit', RAINY)
   await now.clock.set(at(2026, 12, 1))
-  expect(await wears()).toEqual(PIRATES)
+  expect(await wears()).toEqual(RAINY)
   await ends()
 })
 

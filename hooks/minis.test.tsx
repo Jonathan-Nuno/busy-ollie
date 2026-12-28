@@ -10,7 +10,7 @@ import { CLAY, fitting, GOLD, GRAY, INK, INSET, MOST_PARTS } from './pixels'
 import { computerAt, COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './scenes'
 import type { Helper, Part } from './scenes'
 
-const SLOTS = { hat: [...Object.keys(HATS), 'santa'], clothes: [...Object.keys(CLOTHES), 'suit'], accessory: Object.keys(ACCESSORIES) }
+const SLOTS = { hat: [...Object.keys(HATS), 'santa'], clothes: Object.keys(CLOTHES), accessory: Object.keys(ACCESSORIES) }
 const ITEMS: readonly (readonly [string, Look])[] = Object.entries(SLOTS).flatMap(([slot, keys]) => keys.map(key => [`${slot} ${key}`, { [slot]: key }] as const))
 const CREW_LOOKS = Object.entries(CREWS).flatMap(([key, { minis }]) => minis.map((look, i) => [`${key} ${i + 1}`, look] as const))
 const ALL = [...ITEMS, ...CREW_LOOKS]
@@ -51,13 +51,13 @@ const added = (parts: readonly Part[], does: Partial<Helper>): Part[] | undefine
   return next === bare.length ? rest : undefined
 }
 
-test('crews only wear what there is, and no two of a crew are the same', () => {
+test('crews only wear what there is', () => {
   const keys = (look: Look): string[] => Object.entries(look).map(([slot, key]) => `${slot} ${key}`)
   const there = new Set(ITEMS.map(([name]) => name))
   for (const [key, { name, him, minis }] of Object.entries(CREWS)) {
     const everyone = [him, ...minis].map(keys)
     expect([key, name.length > 0, everyone.flat().filter(one => !there.has(one))]).toEqual([key, true, []])
-    expect([key, new Set(everyone.map(look => look.sort().join())).size, everyone.every(look => look.length > 0)]).toEqual([key, 6, true])
+    expect([key, everyone.every(look => look.length > 0)]).toEqual([key, true])
   }
 })
 
@@ -77,7 +77,7 @@ test('with nothing on it has its own hat, and dressed its laptop has the color o
   // Nor does a thing count that isn't there, or no longer.
   expect(same(mini({ hat: 'gone', clothes: 'toString' }, {}), mini(undefined, {}))).toBe(true)
   expect(mini(undefined, {}).filter(isOwnHat).length).toBe(2)
-  expect([undefined, {}, { hat: 'top' }, { accessory: 'scarf' }].map(look => lidOf(mini(look, {})))).toEqual([GRAY, GRAY, GOLD, GOLD])
+  expect([undefined, {}, { hat: 'straw' }, { accessory: 'scarf' }].map(look => lidOf(mini(look, {})))).toEqual([GRAY, GRAY, GOLD, GOLD])
   for (const { minis } of Object.values(CREWS)) {
     const parts = frame('team', 30, 2, undefined, { helpers: FIVE.map(id => ({ id, age: 400, place: id, wears: minis[id] ?? {} })), room: MOST_HELPERS })
     const lids = parts.filter(([, , w, h]) => w === 16 && h === 13).map(([, , , , color]) => color)
@@ -111,8 +111,8 @@ test('what is on its head, its face and its body goes with it, and never jumps a
 test('its clothes go all the way down, and a sleeve up its raised arm, whatever it does', () => {
   const wrong: unknown[] = []
   const at = (parts: readonly Part[], x: number, y: number): string | undefined => parts.findLast(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h)?.[4]
-  // Not everything has sleeves, a ring is only around its middle, and an apron is open at the sides.
-  for (const key of SLOTS.clothes.filter(one => one !== 'ring' && one !== 'apron')) {
+  // Not everything has sleeves.
+  for (const key of SLOTS.clothes) {
     const isSleeved = at(mini({ clothes: key }, {}), INSET + 0.75, 41.5) !== CLAY
     for (const does of UP) {
       const parts = mini({ clothes: key }, does)
@@ -184,11 +184,12 @@ test('of a picture there is too much of, first what is hidden goes, then the sma
   const dots = [0, 1, 2].map((i): Part => [i, 30, 0.5, 0.5, GOLD])
   expect(fitting([...small.slice(0, 5), ...dots, ...small.slice(5)])).toEqual(small)
 
-  // In the finest of clothes, with tiny ones and a plane about, it still is one the app takes, and nobody's face is gone.
-  const wears = { hat: 'ball', clothes: 'lab', accessory: 'glasses' }
+  // In the finest of clothes, with tiny ones and two planes about, it still is one the app takes, and nobody's face is gone.
+  const wears = { hat: 'umbrella', clothes: 'christmas', accessory: 'bandana' }
   const crew = { helpers: FIVE.map(id => ({ id, age: 40, place: id, wears })), room: MOST_HELPERS, tiny: FIVE.flatMap(of => [0, 1].map(seat => ({ id: 10 + of * 2 + seat, of, age: 40, seat }))) }
+  const planes = [0, 1].map(to => ({ to, t: 6, flies: fliesFor(to), from: thrownFrom(computerAt(0).place, false), isDiving: false }))
   for (let computer = 0; computer < COMPUTERS; computer++) {
-    const all = frame('think', 30, computer, { act: 'command', t: 60 }, crew, 0, undefined, false, { outfit: wears })
+    const all = frame('think', 30, computer, { act: 'command', t: 60 }, crew, 0, undefined, false, { outfit: wears, planes })
     const kept = fitting(all)
     const eyes = (parts: readonly Part[]): number => parts.filter(([, , w, h, color]) => color === INK && w * h >= 1.5).length
     expect([all.length > MOST_PARTS, kept.length <= MOST_PARTS, eyes(kept)]).toEqual([true, true, eyes(all)])

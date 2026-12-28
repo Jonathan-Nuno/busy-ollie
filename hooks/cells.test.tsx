@@ -304,7 +304,7 @@ test('a mini whose work failed has a red laptop, and one that was stopped does n
 test('every way he turns up can be seen in every style, and ends with him just standing there', () => {
   const wrong: unknown[] = []
   for (const style of STYLES) {
-    const outfits = [undefined, CREWS.wizards?.him, CREWS.space?.him]
+    const outfits = [undefined, CREWS.rainy?.him, CREWS.snow?.him]
     for (const outfit of outfits) {
       const draw = (arriving?: { which: number; t: number }): string =>
         JSON.stringify(cells(coarsely(() => frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { ...(outfit && { outfit }), arriving }), style), 0, style))
@@ -322,7 +322,7 @@ test('every way he turns up can be seen in every style, and ends with him just s
 test('every silly thing he does as he thinks can be seen in every style, begins and ends with his plain thought, and leaves him his eyes', () => {
   const wrong: unknown[] = []
   for (const style of STYLES) {
-    for (const outfit of [undefined, CREWS.sleepover?.him, CREWS.newYear?.him]) {
+    for (const outfit of [undefined, CREWS.bedtime?.him, CREWS.birthday?.him]) {
       const partsOf = (which: number, t: number): Part[] =>
         coarsely(() => frame('think', 40, 0, { act: 'code', t: 20 }, undefined, 0, undefined, false, { ...(outfit && { outfit }), silly: { which, t, into: 1 } }), style)
       const draw = (which: number, t: number): Run[][] => cells(partsOf(which, t), 0, style)

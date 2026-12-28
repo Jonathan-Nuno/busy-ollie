@@ -18,9 +18,9 @@ const at = (year: number, month: number, day: number, hour = 0, minute = 0): num
 const dayAt = (ms: number): number => HERE.at(ms).day
 const HOUR = 3_600_000
 const crew = (id: string): Everyone => ({ him: CREWS[id]?.him ?? {}, minis: CREWS[id]?.minis ?? NOBODY.minis })
-const [BED, YEAR, PIRATES, BEES] = [crew('sleepover'), crew('newYear'), crew('pirates'), crew('bees')]
-const NIGHTS: Entry = { id: 'nights', isOn: true, everyone: BED, crew: 'sleepover', from: 40, to: 12, days: EVERY_DAY }
-const DATES: Entry = { id: 'dates', isOn: true, everyone: YEAR, crew: 'newYear', from: 0, to: 48, days: EVERY_DAY, dates: [[12, 31], [1, 1]] }
+const [BED, PARTY, RAINY, SNOW] = [crew('bedtime'), crew('birthday'), crew('rainy'), crew('snow')]
+const NIGHTS: Entry = { id: 'nights', isOn: true, everyone: BED, crew: 'bedtime', from: 40, to: 12, days: EVERY_DAY }
+const DATES: Entry = { id: 'dates', isOn: true, everyone: PARTY, crew: 'birthday', from: 0, to: 48, days: EVERY_DAY, dates: [[12, 31], [1, 1]] }
 const kept = (...entries: Entry[]): { entries: Entry[]; skipped: [] } => ({ entries, skipped: [] })
 
 // ---- In the engine ----
@@ -57,7 +57,7 @@ const everyoneIn = (drawn: unknown): unknown => {
 }
 
 test('they change as the time comes, with nothing else going on, and back into what was picked when it is over', async ($, on) => {
-  const { clock } = engine(on, at(2026, 12, 27, 15), { outfit: PIRATES, schedule: kept(NIGHTS) })
+  const { clock } = engine(on, at(2026, 12, 27, 15), { outfit: RAINY, schedule: kept(NIGHTS) })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount(beside)
   await clock.settle()
@@ -66,17 +66,17 @@ test('they change as the time comes, with nothing else going on, and back into w
     await clock.set(when)
     seen.push(everyoneIn(await ui.drawn()))
   }
-  expect(seen).toEqual([PIRATES, BED, BED, PIRATES, BED, PIRATES])
+  expect(seen).toEqual([RAINY, BED, BED, RAINY, BED, RAINY])
   await ui.unmount()
 })
 
 test('drawn for the first time in the middle of it he has it on already, before the session has even started', async ($, on) => {
-  const { clock } = engine(on, at(2026, 12, 31, 23), { outfit: PIRATES, schedule: kept(NIGHTS, DATES) })
+  const { clock } = engine(on, at(2026, 12, 31, 23), { outfit: RAINY, schedule: kept(NIGHTS, DATES) })
   const ui = await $.ui.mount(beside)
-  expect(everyoneIn(await ui.drawn())).toEqual(YEAR)
+  expect(everyoneIn(await ui.drawn())).toEqual(PARTY)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.settle()
-  expect(everyoneIn(await ui.drawn())).toEqual(YEAR)
+  expect(everyoneIn(await ui.drawn())).toEqual(PARTY)
   // The night of the first is under way as the dates are over.
   await clock.set(at(2027, 1, 2))
   expect(everyoneIn(await ui.drawn())).toEqual(BED)
@@ -84,7 +84,7 @@ test('drawn for the first time in the middle of it he has it on already, before 
 })
 
 test('without a schedule, or with all of it turned off, nothing at all is written for it', async ($, on) => {
-  const { clock, written, store } = engine(on, at(2026, 12, 27, 15), { outfit: PIRATES })
+  const { clock, written, store } = engine(on, at(2026, 12, 27, 15), { outfit: RAINY })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount(beside)
   await clock.advance(5000)
@@ -96,7 +96,7 @@ test('without a schedule, or with all of it turned off, nothing at all is writte
     }
     written.length = 0
     await clock.advance(40 * 24 * HOUR)
-    expect([written, everyoneIn(await ui.drawn())]).toEqual([[], PIRATES])
+    expect([written, everyoneIn(await ui.drawn())]).toEqual([[], RAINY])
     await $.turn.start({ text: 'hi', turnId: 't2' })
     await clock.settle()
     expect(new Set(written)).toEqual(new Set(['state crew']))
@@ -114,7 +114,7 @@ class Store extends Map<string, unknown> {
     return super.set(key, value)
   }
 }
-const stored = (schedule?: unknown, worn: unknown = PIRATES): Store => {
+const stored = (schedule?: unknown, worn: unknown = RAINY): Store => {
   const store = new Store()
   store.set('outfit', worn)
   if (schedule !== undefined) store.set('schedule', schedule)
@@ -243,9 +243,9 @@ test('what was scheduled just before a reload is not lost, though the store does
   const store = stored(kept(NIGHTS))
   const left: Held = { kept: kept(NIGHTS), steps: [{ is: 'put', entry: DATES }, { is: 'switched', id: 'nights', isOn: false }] }
   const here = session(store, at(2026, 12, 31, 21), new Map([['schedule', { value: left, version: 4 }]]))
-  expect(await here.wears()).toEqual(YEAR)
+  expect(await here.wears()).toEqual(PARTY)
   await here.start()
-  expect([await here.wears(), await here.entries(), idsIn(store)]).toEqual([YEAR, ['dates', 'nights off'], ['dates', 'nights off']])
+  expect([await here.wears(), await here.entries(), idsIn(store)]).toEqual([PARTY, ['dates', 'nights off'], ['dates', 'nights off']])
   expect((here.held.get('schedule')?.value as Held).steps).toEqual([])
 })
 
@@ -258,10 +258,10 @@ test('without a schedule, or with all of it turned off, there is no timer for it
       await here[what]()
       timers.push(...here.timers())
     }
-    await here.pick(BEES)
+    await here.pick(SNOW)
     // The only one there may be is that of his arrival, which has nothing to do with it.
     expect([...timers, ...here.timers()].filter(ms => ms !== 2000)).toEqual([])
-    expect(await here.wears()).toEqual(BEES)
+    expect(await here.wears()).toEqual(SNOW)
   }
 })
 
@@ -275,10 +275,10 @@ test('a computer that slept through the change catches up within half an hour, o
     await here.pass(HOUR / 4)
     here.time.now = at(2026, 12, 28, 8)
     if (what === 'wait') await here.pass(HOUR / 2)
-    else if (what === 'draw') expect(await here.wears()).toEqual(PIRATES)
+    else if (what === 'draw') expect(await here.wears()).toEqual(RAINY)
     else await here.say()
     await here.pass(10)
-    expect([what, here.rings() !== before, await here.wears()]).toEqual([what, true, PIRATES])
+    expect([what, here.rings() !== before, await here.wears()]).toEqual([what, true, RAINY])
     // And from then on it is on time again.
     await here.pass(at(2026, 12, 28, 20) - here.time.now)
     expect(await here.wears()).toEqual(BED)
@@ -288,19 +288,19 @@ test('a computer that slept through the change catches up within half an hour, o
 test('a clock that is set back or ahead is followed, and what was put on by hand that night still counts', async () => {
   const here = session(stored(kept(NIGHTS)), at(2026, 12, 27, 21))
   await here.start()
-  await here.pick(BEES)
-  expect(await here.wears()).toEqual(BEES)
+  await here.pick(SNOW)
+  expect(await here.wears()).toEqual(SNOW)
   here.time.now = at(2026, 12, 27, 19)
   await here.pass(HOUR / 2)
   // Not yet eight by now: what they wear is what was picked, which is the same.
-  expect([await here.wears(), await here.pick(PIRATES), await here.wears()]).toEqual([BEES, undefined, PIRATES])
+  expect([await here.wears(), await here.pick(RAINY), await here.wears()]).toEqual([SNOW, undefined, RAINY])
   await here.pass(HOUR)
-  expect(await here.wears()).toEqual(BEES)
+  expect(await here.wears()).toEqual(SNOW)
   here.time.now = at(2026, 12, 28, 20, 5)
   await here.pass(HOUR / 2)
   expect(await here.wears()).toEqual(BED)
   here.time.now = at(2026, 12, 28, 9)
-  expect(await here.wears()).toEqual(PIRATES)
+  expect(await here.wears()).toEqual(RAINY)
 })
 
 test('a session that is left open for months is on time every night, with one timer at a time', async () => {
@@ -310,14 +310,14 @@ test('a session that is left open for months is on time every night, with one ti
     const isNewYear = dayAt(here.time.now) === dayAt(at(2026, 12, 31)) || dayAt(here.time.now) === dayAt(at(2027, 1, 1))
     const { year, month, date } = ((now: Date) => ({ year: now.getFullYear(), month: now.getMonth() + 1, date: now.getDate() }))(new Date(here.time.now))
     for (const [when, is] of [
-      [at(year, month, date, 19, 59), isNewYear ? YEAR : PIRATES],
-      [at(year, month, date, 20), isNewYear ? YEAR : BED],
-      [at(year, month, date + 1, 12), dayAt(at(year, month, date + 1)) === dayAt(at(2026, 12, 31)) || dayAt(at(year, month, date + 1)) === dayAt(at(2027, 1, 1)) ? YEAR : PIRATES],
+      [at(year, month, date, 19, 59), isNewYear ? PARTY : RAINY],
+      [at(year, month, date, 20), isNewYear ? PARTY : BED],
+      [at(year, month, date + 1, 12), dayAt(at(year, month, date + 1)) === dayAt(at(2026, 12, 31)) || dayAt(at(year, month, date + 1)) === dayAt(at(2027, 1, 1)) ? PARTY : RAINY],
     ] as const) {
       await here.pass(when - here.time.now)
       // Only what the drawing was told: it is not asked.
       const { span } = { span: here.rings() }
-      expect([day, String(span).split('/')[1] ?? '']).toEqual([day, is === YEAR ? 'dates' : is === BED ? 'nights' : ''])
+      expect([day, String(span).split('/')[1] ?? '']).toEqual([day, is === PARTY ? 'dates' : is === BED ? 'nights' : ''])
     }
     expect(here.timers().length).toBe(1)
   }
@@ -328,21 +328,21 @@ test('dressed by hand meanwhile, that is worn until it is over, and it stays wha
   const store = stored(kept(NIGHTS))
   const here = session(store, at(2026, 12, 27, 21))
   await here.start()
-  await here.pick(BEES)
-  expect([await here.wears(), store.get('outfit')]).toEqual([BEES, BEES])
+  await here.pick(SNOW)
+  expect([await here.wears(), store.get('outfit')]).toEqual([SNOW, SNOW])
   await here.pass(at(2026, 12, 28, 12) - here.time.now)
-  expect(await here.wears()).toEqual(BEES)
+  expect(await here.wears()).toEqual(SNOW)
   await here.pass(at(2026, 12, 28, 21) - here.time.now)
-  expect([await here.wears(), store.get('outfit')]).toEqual([BED, BEES])
+  expect([await here.wears(), store.get('outfit')]).toEqual([BED, SNOW])
   // Changed their mind: back to what is scheduled, without losing what was picked.
-  await here.pick(PIRATES)
+  await here.pick(RAINY)
   await here.does({ is: 'undressed' })
-  expect([await here.wears(), store.get('outfit')]).toEqual([BED, PIRATES])
+  expect([await here.wears(), store.get('outfit')]).toEqual([BED, RAINY])
   // Skipped, and dressed by hand after that, there is nothing it is put on over.
   await here.skips()
-  expect(await here.wears()).toEqual(PIRATES)
-  await here.pick(BEES)
-  expect([await here.wears(), timetableFrom(store.get('schedule')).byHand]).toEqual([BEES, undefined])
+  expect(await here.wears()).toEqual(RAINY)
+  await here.pick(SNOW)
+  expect([await here.wears(), timetableFrom(store.get('schedule')).byHand]).toEqual([SNOW, undefined])
   await here.pass(at(2026, 12, 29, 20) - here.time.now)
   expect(await here.wears()).toEqual(BED)
 })
@@ -351,19 +351,19 @@ test('something new that is on now is put on at once, even after they were dress
   const store = stored(kept(NIGHTS))
   const here = session(store, at(2026, 12, 27, 21))
   await here.start()
-  await here.pick(BEES)
+  await here.pick(SNOW)
   await here.schedules({ ...DATES })
-  expect(await here.wears()).toEqual(BEES)
+  expect(await here.wears()).toEqual(SNOW)
   await here.schedules({ ...DATES, dates: [[12, 27], [12, 27]] })
-  expect(await here.wears()).toEqual(YEAR)
+  expect(await here.wears()).toEqual(PARTY)
   await here.turns('dates', false)
   expect(await here.wears()).toEqual(BED)
   await here.turns('nights', false)
-  expect([await here.wears(), here.timers()]).toEqual([BEES, []])
+  expect([await here.wears(), here.timers()]).toEqual([SNOW, []])
   await here.turns('nights', true)
   expect([await here.wears(), here.timers().length]).toEqual([BED, 1])
   await here.does({ is: 'gone', id: 'nights' })
-  expect([await here.wears(), here.timers(), await here.entries()]).toEqual([BEES, [], ['dates off']])
+  expect([await here.wears(), here.timers(), await here.entries()]).toEqual([SNOW, [], ['dates off']])
 })
 
 test('changed in two sessions at the same time, nothing is lost', async () => {
@@ -385,20 +385,20 @@ test('changed in two sessions at the same time, nothing is lost', async () => {
   expect([await here.entries(), idsIn(store), here.meanwhile.length]).toEqual([['c', 'dates', 'b', 'nights off'], ['c', 'dates', 'b', 'nights off'], 0])
   // What is done over there counts here with the next message, or when he next looks at the clock.
   elsewhere(store, { is: 'gone', id: 'c' }, { is: 'switched', id: 'nights', isOn: true })
-  expect(await here.wears()).toEqual(PIRATES)
+  expect(await here.wears()).toEqual(RAINY)
   await here.say()
   expect([await here.wears(), await here.entries()]).toEqual([BED, ['dates', 'b', 'nights']])
-  elsewhere(store, { is: 'dressed', byHand: { id: 'nights', day: dayAt(here.time.now), everyone: BEES } })
+  elsewhere(store, { is: 'dressed', byHand: { id: 'nights', day: dayAt(here.time.now), everyone: SNOW } })
   await here.pass(HOUR / 2 + 10)
-  expect(await here.wears()).toEqual(BEES)
+  expect(await here.wears()).toEqual(SNOW)
 })
 
 test('after `/clear`, or with another conversation, it is all as it was', async () => {
   const here = session(stored(kept(DATES, NIGHTS)), at(2026, 12, 27, 21))
   await here.start()
-  await here.pick(BEES)
+  await here.pick(SNOW)
   await here.clear()
-  expect([await here.wears(), await here.entries(), here.timers().length]).toEqual([BEES, ['dates', 'nights'], 1])
+  expect([await here.wears(), await here.entries(), here.timers().length]).toEqual([SNOW, ['dates', 'nights'], 1])
   expect((here.held.get('schedule')?.value as Held).steps).toEqual([])
   await here.pass(at(2026, 12, 28, 20) - here.time.now)
   expect([await here.wears(), String(here.rings()).split('/')[1]]).toEqual([BED, 'nights'])
@@ -411,7 +411,7 @@ test('turned off in another session just before the time, he does not put it on 
   elsewhere(store, { is: 'switched', id: 'nights', isOn: false })
   const before = here.held.get('rings')?.version
   await here.pass(HOUR)
-  expect([await here.wears(), here.timers()]).toEqual([PIRATES, []])
+  expect([await here.wears(), here.timers()]).toEqual([RAINY, []])
   // It never said that it was time.
   expect(here.held.get('rings')?.version).toBe((before ?? 0) + 1)
   expect(here.rings()).toBe('')
@@ -427,7 +427,7 @@ test('a store that never answers, cannot be read or cannot be written holds noth
   expect(String(here.rings()).split('/')[1]).toBe('nights')
   expect(await here.wears()).toEqual(BED)
   await here.schedules({ ...DATES, dates: [[12, 27], [12, 27]] })
-  expect(await here.wears()).toEqual(YEAR)
+  expect(await here.wears()).toEqual(PARTY)
   await here.answer()
   expect(idsIn(store)).toEqual(['dates', 'nights'])
   for (const broken of [{ unread: true }, { unwritten: true }, { unread: true, unwritten: true }]) {
@@ -454,7 +454,7 @@ test('rubbish in the store is no schedule, and gives way to the first thing that
     const here = session(store, at(2026, 12, 27, 21))
     await here.start()
     await here.say()
-    expect([rubbish, await here.wears(), here.timers(), store.get('schedule')]).toEqual([rubbish, PIRATES, [], rubbish])
+    expect([rubbish, await here.wears(), here.timers(), store.get('schedule')]).toEqual([rubbish, RAINY, [], rubbish])
     await here.schedules(NIGHTS)
     expect([rubbish, await here.wears(), idsIn(store)]).toEqual([rubbish, BED, ['nights']])
     await here.does({ is: 'gone', id: 'nights' })

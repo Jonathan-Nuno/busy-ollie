@@ -357,7 +357,7 @@ test('what can not be written counts in the next conversation as well', async ()
 })
 
 test('with five minis he is drawn whatever they all wear, however much there is to it', async ($, on) => {
-  const look = { hat: 'ball', clothes: 'lab', accessory: 'glasses' }
+  const look = { hat: 'umbrella', clothes: 'christmas', accessory: 'bandana' }
   engine(on, new Map<string, unknown>([['outfit', { him: look, minis: [look, look, look, look, look] }]]))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.turn.start({ text: 'hi', turnId: 't1' })

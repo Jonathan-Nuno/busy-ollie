@@ -7,9 +7,10 @@ import { IDLES, OWN } from './idles'
 import { begin, betweenOf, dropOf, hear, idleOf, isAway, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
+import { put } from './pixels'
 import { frame, HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
-import { everyoneFrom } from './wardrobe'
+import { everyoneFrom, WARDROBE } from './wardrobe'
 
 // Two of his idles take him out of his own place, to where the minis would be.
 
@@ -152,7 +153,15 @@ test('he moonwalks in a fedora, unless he has something on his head already', ()
   const which = IDLES.findIndex(({ name }) => name === 'Moonwalks')
   const hasFedora = (him: object): boolean =>
     frame('idle', 0, 0, undefined, undefined, 0, { which, t: 50 }, false, { outfit: everyoneFrom({ him }).him, cap: 0 }).some(([, , w, h, color]) => w === 28 && h === 2 && color === '#4a4a52')
-  expect([{}, { clothes: 'suit' }, { hat: 'bowler' }, { clothes: 'ghost' }].map(hasFedora)).toEqual([true, true, false, false])
+  expect([{}, { clothes: 'football' }, { hat: 'beanie' }].map(hasFedora)).toEqual([true, true, false])
+  // Nor over a hood. There is none to pick, so this one is only there for that.
+  const shelf = WARDROBE.clothes as Record<string, (typeof WARDROBE.clothes)[string]>
+  shelf.hooded = { name: 'Hooded', body: (x, y, h) => put(x, y - 1, 24, h + 1, '#123456') }
+  try {
+    expect(hasFedora({ clothes: 'hooded' })).toBe(false)
+  } finally {
+    delete shelf.hooded
+  }
 })
 
 test('when he trips he ends up flat on the floor, lies there, and gets up again', () => {

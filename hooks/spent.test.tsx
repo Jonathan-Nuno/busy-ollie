@@ -326,8 +326,7 @@ test('a hat stays on his head all the way down and up again, all of it, but for 
     ;[tell, bare.tell].forEach(say => say(doing('idle')))
     play(150, follow)
   }
-  // A ribbon that reaches as far as the monitor is behind it.
-  expect([...wrong].filter(say => !say.startsWith('headband') && !say.startsWith('headscarf'))).toEqual([])
+  expect([...wrong]).toEqual([])
 })
 
 // ---- In a terminal ----

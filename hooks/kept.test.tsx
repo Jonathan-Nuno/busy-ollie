@@ -11,10 +11,10 @@ import { everyoneFrom, NOBODY } from './wardrobe'
 // when the store is slow or broken or something else comes right in between: his hooks are called one by one here.
 
 const on = (him: Look, first: Look = {}): Everyone => ({ him, minis: [first, {}, {}, {}, {}] })
-const SUIT = on({ clothes: 'suit' })
-const HAT = on({ hat: 'santa' }, { accessory: 'monocleChain' })
-const ALL = on({ hat: 'santa', clothes: 'suit', accessory: 'monocleChain' }, { clothes: 'suit' })
-const NONSENSE = [undefined, null, 0, 42, true, '', 'suit', [], ['suit'], { hat: 'nothing-like-it' }, { him: 'santa' }, { him: { hat: ['santa'] }, minis: 7 }, { minis: [[], null, 'suit'] }, { shoes: 'red' }]
+const SHIRT = on({ clothes: 'football' })
+const HAT = on({ hat: 'santa' }, { accessory: 'shades' })
+const ALL = on({ hat: 'santa', clothes: 'football', accessory: 'shades' }, { clothes: 'football' })
+const NONSENSE = [undefined, null, 0, 42, true, '', 'football', [], ['football'], { hat: 'nothing-like-it' }, { him: 'santa' }, { him: { hat: ['santa'] }, minis: 7 }, { minis: [[], null, 'football'] }, { shoes: 'red' }]
 
 /** What all sessions share. It counts how often each thing was written, whoever did it. */
 class Store extends Map<string, unknown> {
@@ -127,24 +127,24 @@ const session = (kept: Store, held = new Map<string, { value: unknown; version: 
 
 // He is as after a reload only in the first of these: what he knows by himself is there for as long as this file runs.
 test('what was picked just before a reload is not lost, though the store does not have it yet', async () => {
-  const kept = stored({ worn: SUIT, saved: [HAT, SUIT] })
+  const kept = stored({ worn: SHIRT, saved: [HAT, SHIRT] })
   // All that is left of the time before is what the engine holds.
   const here = session(
     kept,
     new Map<string, { value: unknown; version: number }>([
       ['outfit', { value: HAT, version: 3 }],
-      ['favourites', { value: [ALL, SUIT], version: 2 }],
+      ['favourites', { value: [ALL, SHIRT], version: 2 }],
       ['unkept', { value: { worn: HAT, changes: [{ is: 'saved', everyone: ALL }, { is: 'forgotten', everyone: HAT }] } satisfies Unkept, version: 5 }],
     ]),
   )
   expect(await here.wears()).toEqual(HAT)
   await here.start()
   expect([await here.wears(), kept.get('outfit')]).toEqual([HAT, HAT])
-  expect([here.favourites(), kept.get('favourites')]).toEqual([[ALL, SUIT], [ALL, SUIT]])
+  expect([here.favourites(), kept.get('favourites')]).toEqual([[ALL, SHIRT], [ALL, SHIRT]])
   // From then on another session counts again, at the next message or the next reload.
-  kept.set('outfit', SUIT)
+  kept.set('outfit', SHIRT)
   await here.say()
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
   kept.set('outfit', HAT)
   await here.start()
   expect(await here.wears()).toEqual(HAT)
@@ -156,7 +156,7 @@ test('two quick picks end with the second, in the store too, however slow it is'
     const here = session(kept)
     await here.start()
     here.is.slow = true
-    void here.pick(SUIT)
+    void here.pick(SHIRT)
     void here.pick(ALL)
     void here.pick(HAT)
     await here.answer(isBackwards)
@@ -167,7 +167,7 @@ test('two quick picks end with the second, in the store too, however slow it is'
 test('a message, `/clear` or a slow look at the store right around a pick does not undo it', async () => {
   for (const isBackwards of [false, true]) {
     for (const what of ['say', 'clear'] as const) {
-      const kept = stored({ worn: SUIT })
+      const kept = stored({ worn: SHIRT })
       const here = session(kept)
       await here.start()
       // Still on its way to the store.
@@ -191,10 +191,10 @@ test('a message, `/clear` or a slow look at the store right around a pick does n
 })
 
 test('with a store that cannot be written he keeps on what he was given here, and it is kept as soon as it can be', async () => {
-  const kept = stored({ worn: SUIT })
+  const kept = stored({ worn: SHIRT })
   const here = session(kept)
   await here.start()
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
   here.is.unwritten = true
   await here.pick(HAT)
   expect(await here.wears()).toEqual(HAT)
@@ -202,20 +202,20 @@ test('with a store that cannot be written he keeps on what he was given here, an
   expect(await here.wears()).toEqual(HAT)
   await here.clear()
   expect(await here.wears()).toEqual(HAT)
-  expect(kept.get('outfit')).toEqual(SUIT)
+  expect(kept.get('outfit')).toEqual(SHIRT)
   here.is.unwritten = false
   await here.say()
   expect([await here.wears(), kept.get('outfit')]).toEqual([HAT, HAT])
 })
 
 test('with a store that cannot be read he stays as he is, and what he is given still counts', async () => {
-  const here = session(stored({ worn: SUIT }))
+  const here = session(stored({ worn: SHIRT }))
   await here.start()
   here.is.unread = true
   await here.say()
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
   await here.start()
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
   await here.pick(HAT)
   await here.say()
   expect(await here.wears()).toEqual(HAT)
@@ -235,14 +235,14 @@ test('with a store that cannot be read he stays as he is, and what he is given s
 })
 
 test('a session starts without waiting for the store, however slow it is', async () => {
-  const here = session(stored({ worn: SUIT }))
+  const here = session(stored({ worn: SHIRT }))
   here.is.slow = true
   let isOn = false
   void here.call('session.start', {}, () => (isOn = true))
   await here.call('nothing')
   expect(isOn).toBe(true)
   await here.answer()
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
 })
 
 test('nonsense in the store leaves only what there is to wear, and nonsense that is sent is not kept', async () => {
@@ -254,22 +254,22 @@ test('nonsense in the store leaves only what there is to wear, and nonsense that
     await here.say()
     expect([one, await here.wears(), here.favourites() ?? []]).toEqual([one, NOBODY, []])
   }
-  kept.set('outfit', SUIT)
+  kept.set('outfit', SHIRT)
   await here.say()
   // Something that is no outfit at all is not one with nothing on.
-  for (const one of [undefined, null, 0, 42, true, '', 'suit']) await here.pick(one)
+  for (const one of [undefined, null, 0, 42, true, '', 'football']) await here.pick(one)
   for (const data of [undefined, null, 7, 'outfit', [], {}, { outfit: HAT }, { wardrobe: true }, { wardrobe: true, outfit: HAT }]) await here.call('ui.message', { data })
-  expect([await here.wears(), kept.get('outfit')]).toEqual([SUIT, SUIT])
+  expect([await here.wears(), kept.get('outfit')]).toEqual([SHIRT, SHIRT])
 })
 
 test('what another session picks is put on with the next message here, and the last pick of all is what stays', async () => {
   const kept = stored()
   const here = session(kept)
   await here.start()
-  await here.pick(SUIT)
+  await here.pick(SHIRT)
   // The other session.
   kept.set('outfit', HAT)
-  expect(await here.wears()).toEqual(SUIT)
+  expect(await here.wears()).toEqual(SHIRT)
   await here.say()
   expect(await here.wears()).toEqual(HAT)
   kept.set('outfit', ALL)
@@ -295,13 +295,13 @@ test('what is picked is kept as plain data, with only what there is to wear, and
   const here = session(kept)
   await here.start()
   expect(await here.wears()).toEqual(on({ hat: 'santa' }))
-  await here.pick({ him: { hat: undefined, clothes: 'suit', shoes: 'red' }, minis: [{ hat: 'nothing-like-it' }, { hat: 'santa' }] })
-  const now = { him: { clothes: 'suit' }, minis: [{}, { hat: 'santa' }, {}, {}, {}] }
+  await here.pick({ him: { hat: undefined, clothes: 'football', shoes: 'red' }, minis: [{ hat: 'nothing-like-it' }, { hat: 'santa' }] })
+  const now = { him: { clothes: 'football' }, minis: [{}, { hat: 'santa' }, {}, {}, {}] }
   expect([await here.wears(), kept.get('outfit')]).toEqual([now, now])
 })
 
 test('he is drawn without waiting for anything but his first look at the store, and a pick waits for no store at all', async () => {
-  const kept = stored({ worn: SUIT })
+  const kept = stored({ worn: SHIRT })
   const here = session(kept)
   await here.start()
   here.is.slow = true
@@ -316,30 +316,30 @@ test('he is drawn without waiting for anything but his first look at the store, 
 
 // ---- The favourites ----
 
-const many = Array.from({ length: 40 }, (_, i) => ({ him: i % 2 === 0 ? {} : { hat: 'santa' }, minis: [1, 2, 4, 8, 16].map(bit => ((i >> 1) & bit ? { clothes: 'suit' } : i === 0 ? { accessory: 'monocleChain' } : {})) }) as unknown as Everyone)
+const many = Array.from({ length: 40 }, (_, i) => ({ him: i % 2 === 0 ? {} : { hat: 'santa' }, minis: [1, 2, 4, 8, 16].map(bit => ((i >> 1) & bit ? { clothes: 'football' } : i === 0 ? { accessory: 'shades' } : {})) }) as unknown as Everyone)
 
 test('a favourite comes first, is there once, and can be taken out again, here at once and in the store', async () => {
   const kept = stored()
   const here = session(kept)
   await here.start()
   for (const [what, everyone, then] of [
-    ['save', SUIT, [SUIT]],
-    ['save', HAT, [HAT, SUIT]],
-    ['save', SUIT, [SUIT, HAT]],
-    ['save', NOBODY, [SUIT, HAT]],
-    ['save', { him: { hat: 'nothing-like-it' }, minis: [] }, [SUIT, HAT]],
-    ['save', undefined, [SUIT, HAT]],
-    ['forget', ALL, [SUIT, HAT]],
-    ['forget', NOBODY, [SUIT, HAT]],
-    ['forget', { ...HAT, him: { hat: 'santa', clothes: undefined } }, [SUIT]],
-    ['save', { him: { hat: 'santa', shoes: 'red' }, minis: [{ accessory: 'monocleChain' }] }, [HAT, SUIT]],
+    ['save', SHIRT, [SHIRT]],
+    ['save', HAT, [HAT, SHIRT]],
+    ['save', SHIRT, [SHIRT, HAT]],
+    ['save', NOBODY, [SHIRT, HAT]],
+    ['save', { him: { hat: 'nothing-like-it' }, minis: [] }, [SHIRT, HAT]],
+    ['save', undefined, [SHIRT, HAT]],
+    ['forget', ALL, [SHIRT, HAT]],
+    ['forget', NOBODY, [SHIRT, HAT]],
+    ['forget', { ...HAT, him: { hat: 'santa', clothes: undefined } }, [SHIRT]],
+    ['save', { him: { hat: 'santa', shoes: 'red' }, minis: [{ accessory: 'shades' }] }, [HAT, SHIRT]],
   ] as const) {
     await here[what](everyone)
     expect([what, everyone, here.favourites(), kept.get('favourites')]).toEqual([what, everyone, then, then])
   }
   // What everyone wears has nothing to do with it.
   expect([await here.wears(), kept.get('outfit')]).toEqual([NOBODY, undefined])
-  for (const one of [HAT, SUIT]) await here.forget(one)
+  for (const one of [HAT, SHIRT]) await here.forget(one)
   expect([here.favourites(), kept.get('favourites')]).toEqual([[], []])
 })
 
@@ -359,20 +359,20 @@ test('there are twenty-four at most, and then the oldest goes', async () => {
 
 test('saved in two sessions at the same time, neither is lost', async () => {
   for (const isBackwards of [false, true]) {
-    const kept = stored({ saved: [SUIT] })
+    const kept = stored({ saved: [SHIRT] })
     const here = session(kept)
     await here.start()
     // The other session gets in between this one's look at the store and its write, three times over.
     const [a, b, c] = many.slice(1, 4) as [Everyone, Everyone, Everyone]
-    let there: unknown[] = [SUIT]
+    let there: unknown[] = [SHIRT]
     for (const one of [a, b, c]) here.meanwhile.push(() => void kept.set('favourites', (there = [one, ...there])))
     here.is.slow = true
     void here.save(HAT)
     await here.call('nothing')
     // Shown here at once, whatever the store says.
-    expect(here.favourites()).toEqual([HAT, SUIT])
+    expect(here.favourites()).toEqual([HAT, SHIRT])
     void here.save(ALL)
-    void here.forget(SUIT)
+    void here.forget(SHIRT)
     await here.answer(isBackwards)
     expect([here.favourites(), kept.get('favourites'), here.meanwhile.length]).toEqual([[ALL, HAT, c, b, a], [ALL, HAT, c, b, a], 0])
     // Taken out over there, it is gone here with the next message.
@@ -402,19 +402,19 @@ test('with a store that never lets it write it gives up for now, rather than try
 })
 
 test('favourites too are picked up at the start, with a message and after `/clear`, and are not lost while the store is broken', async () => {
-  const kept = stored({ saved: [HAT, SUIT] })
+  const kept = stored({ saved: [HAT, SHIRT] })
   const here = session(kept)
   await here.start()
-  expect(here.favourites()).toEqual([HAT, SUIT])
-  kept.set('favourites', [SUIT, 'nonsense', HAT, SUIT, NOBODY, { him: { hat: 'nothing-like-it' } }])
+  expect(here.favourites()).toEqual([HAT, SHIRT])
+  kept.set('favourites', [SHIRT, 'nonsense', HAT, SHIRT, NOBODY, { him: { hat: 'nothing-like-it' } }])
   await here.say()
-  expect(here.favourites()).toEqual([SUIT, HAT])
+  expect(here.favourites()).toEqual([SHIRT, HAT])
   await here.clear()
-  expect(here.favourites()).toEqual([SUIT, HAT])
+  expect(here.favourites()).toEqual([SHIRT, HAT])
   // Nothing gets there, and then nothing comes from there either.
   here.is.unwritten = true
   await here.save(ALL)
-  await here.forget(SUIT)
+  await here.forget(SHIRT)
   for (const what of ['say', 'clear', 'start', 'say'] as const) {
     await here[what]()
     expect([what, here.favourites()]).toEqual([what, [ALL, HAT]])
@@ -425,7 +425,7 @@ test('favourites too are picked up at the start, with a message and after `/clea
     expect([what, here.favourites()]).toEqual([what, [ALL, HAT]])
   }
   // Meanwhile another session saved one, and in the end all of it comes together.
-  kept.set('favourites', [many[3], HAT, SUIT])
+  kept.set('favourites', [many[3], HAT, SHIRT])
   Object.assign(here.is, { unread: false, unwritten: false })
   await here.say()
   expect([here.favourites(), kept.get('favourites')]).toEqual([[ALL, many[3], HAT], [ALL, many[3], HAT]])
@@ -434,7 +434,7 @@ test('favourites too are picked up at the start, with a message and after `/clea
 test('a favourite saved right around a message, `/clear` or a slow look at the store is not undone by it', async () => {
   for (const isBackwards of [false, true]) {
     for (const what of ['say', 'clear'] as const) {
-      const kept = stored({ saved: [SUIT] })
+      const kept = stored({ saved: [SHIRT] })
       const here = session(kept)
       await here.start()
       here.is.slow = true
@@ -444,13 +444,13 @@ test('a favourite saved right around a message, `/clear` or a slow look at the s
       void here.pick(ALL)
       await here.answer(isBackwards)
       await looked
-      expect([what, isBackwards, here.favourites(), kept.get('favourites'), await here.wears(), kept.get('outfit')]).toEqual([what, isBackwards, [HAT, SUIT], [HAT, SUIT], ALL, ALL])
+      expect([what, isBackwards, here.favourites(), kept.get('favourites'), await here.wears(), kept.get('outfit')]).toEqual([what, isBackwards, [HAT, SHIRT], [HAT, SHIRT], ALL, ALL])
     }
   }
 })
 
 test('once all of it is put away nothing is written again until something is picked', async () => {
-  const kept = stored({ worn: SUIT, saved: [HAT] })
+  const kept = stored({ worn: SHIRT, saved: [HAT] })
   const here = session(kept)
   await here.start()
   await here.pick(ALL)

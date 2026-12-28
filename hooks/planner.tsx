@@ -25,14 +25,12 @@ type Usual = Pick<Draft, 'from' | 'to' | 'days' | 'dates' | 'which'>
 const onDates = (...dates: NonNullable<When['dates']>): Usual => ({ from: 0, to: DAY_END, days: DAYS.every, dates, which: 'dates' })
 /** The teams that have a time of their own, by the names they have in `crews.ts`. It is what they are first scheduled for. */
 const USUAL: { readonly [crew: string]: Usual } = {
-  sleepover: { ...EVENING, from: 40, to: 12 },
-  newYear: onDates([12, 31], [1, 1]),
-  halloween: onDates([10, 31], [10, 31]),
-  workshop: onDates([12, 1], [12, 26]),
+  bedtime: { ...EVENING, from: 40, to: 12 },
+  christmas: onDates([12, 24], [12, 26]),
 }
 const usualOf = (crew = ''): Usual => (Object.hasOwn(USUAL, crew) ? USUAL[crew] : undefined) ?? EVENING
 /** Those that are ready to be switched on while nothing is scheduled. One that isn't among the teams is not offered. */
-const OFFERED = ['sleepover', 'newYear'] as const
+const OFFERED = ['bedtime', 'christmas'] as const
 const whenOf = ({ from, to, days, dates, which }: Usual): When => ({ from, to, days, ...(which === 'dates' && dates !== undefined && { dates }) })
 /** A number no other has, in any session. */
 const newId = (now: number): string => `${now.toString(36)}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`

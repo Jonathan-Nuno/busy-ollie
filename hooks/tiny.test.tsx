@@ -90,7 +90,7 @@ test('nothing its mini may wear covers their faces', () => {
 
 test('with two on every laptop there is still little enough to draw, and every agent has its bar', () => {
   const helpers = [0, 1, 2, 3, 4]
-  const everyone: Everyone = { him: CREWS.pirates?.him ?? {}, minis: CREWS.pirates?.minis ?? [{}, {}, {}, {}, {}] }
+  const everyone: Everyone = { him: CREWS.snow?.him ?? {}, minis: CREWS.snow?.minis ?? [{}, {}, {}, {}, {}] }
   for (let computer = 0; computer < COMPUTERS; computer++) {
     const live = begin(at({ computer, helpers, tiny: helpers.flatMap(id => of(id, 10 + id * 2, 11 + id * 2)) }), everyone)
     expect(seen(live)).toHaveLength(10)
@@ -176,13 +176,13 @@ test('they go up and down with their mini: dressed anew, out of sight, with less
   play(live, 30)
   expect(seen(live)).toEqual([1, 6, 7])
   // Whatever it changes into, no hat or foot of theirs is left sticking out as it is down.
-  live.wants = { him: {}, minis: [{ hat: 'crown' }, {}, {}, {}, {}] }
+  live.wants = { him: {}, minis: [{ hat: 'party' }, {}, {}, {}, {}] }
   let deepest: Part[] = []
   play(live, 60, 2, parts => {
     if (live.helpers[0]?.changing === DUCK) deepest = parts
   })
   expect(deepest.filter(([x]) => x >= HELPER_WIDTH && x < 2 * HELPER_WIDTH)).toEqual([])
-  expect(live.helpers[0]?.wears).toEqual({ hat: 'crown' })
+  expect(live.helpers[0]?.wears).toEqual({ hat: 'party' })
   live.most = 1
   play(live, 60)
   expect([seen(live), live.tiny.map(({ id }) => id)]).toEqual([[1], [1, 6, 7]])

@@ -16,10 +16,10 @@ import { NOBODY } from './wardrobe'
 
 const CLAY = '#d97757'
 const HAT: Look = { hat: 'santa' }
-const SUIT: Look = { clothes: 'suit' }
-const GLASS: Look = { accessory: 'monocleChain' }
-const ALL: Look = { hat: 'santa', clothes: 'suit' }
-const FIVE: Everyone = { him: {}, minis: [HAT, SUIT, GLASS, ALL, {}] }
+const SHIRT: Look = { clothes: 'football' }
+const SHADES: Look = { accessory: 'shades' }
+const ALL: Look = { hat: 'santa', clothes: 'football' }
+const FIVE: Everyone = { him: {}, minis: [HAT, SHIRT, SHADES, ALL, {}] }
 const doing = (helpers: number[], more: Partial<Doing> = {}): Doing => ({ act: 'team', task: 'reply', computer: 2, helpers, born: 99, ...more })
 /** Frames from the one it goes down in to the one it is up again in. */
 const CHANGES = DUCK + 13
@@ -244,12 +244,12 @@ test('walking up as others leave, drawn anew, resized or with less room, a mini 
   expect(looksOf(one.live)).toEqual([3, 0, 2])
   one.tell(doing([8, 9], { looks }))
   one.run(150)
-  expect([looksOf(one.live), one.live.helpers.map(({ place }) => place), one.live.helpers.map(({ wears }) => wears)]).toEqual([[0, 2], [0, 1], [HAT, GLASS]])
+  expect([looksOf(one.live), one.live.helpers.map(({ place }) => place), one.live.helpers.map(({ wears }) => wears)]).toEqual([[0, 2], [0, 1], [HAT, SHADES]])
   expect(looksOf(begin(doing([8, 9], { looks }), FIVE))).toEqual([0, 2])
   for (const room of [0, 1, 5]) {
     one.room(room)
     one.run(60)
-    expect([room, looksOf(one.live), one.live.helpers.map(({ wears }) => wears)]).toEqual([room, [0, 2], [HAT, GLASS]])
+    expect([room, looksOf(one.live), one.live.helpers.map(({ wears }) => wears)]).toEqual([room, [0, 2], [HAT, SHADES]])
   }
   // Without word of who has which, as from an older version, they take the first that are free.
   expect(looksOf(begin(doing([7, 8, 9]), FIVE))).toEqual([0, 1, 2])
@@ -279,7 +279,7 @@ test('a mini whose look changes ducks and comes up in it, and nobody else so muc
 })
 
 test('it goes down and comes up a little at a time, stays in its place, and shows nothing of itself as it changes, dressed or not', () => {
-  for (const [from, to] of [[{}, ALL], [ALL, {}], [HAT, SUIT]] as const) {
+  for (const [from, to] of [[{}, ALL], [ALL, {}], [HAT, SHIRT]] as const) {
     const one = troupe(doing([0]), wearing(NOBODY, 0, from))
     one.run(60)
     one.live.wants = wearing(NOBODY, 0, to)
@@ -302,7 +302,7 @@ test('all five at once, and a change of mind on the way, end in what was last pi
   one.run(60)
   one.live.wants = FIVE
   one.run(3)
-  one.live.wants = { ...FIVE, minis: [SUIT, SUIT, SUIT, SUIT, SUIT] }
+  one.live.wants = { ...FIVE, minis: [SHIRT, SHIRT, SHIRT, SHIRT, SHIRT] }
   for (const frames of [4, DUCK, 12]) {
     one.run(frames)
     one.live.wants = { ...one.live.wants, minis: [...one.live.wants.minis].reverse() as unknown as Everyone['minis'] }
@@ -318,7 +318,7 @@ test('out of sight it has the new on at once, and one that is coming up gets up 
   one.live.wants = FIVE
   one.next()
   // There is only room for the first.
-  expect(one.live.helpers.map(({ wears, changing }) => [wears, changing])).toEqual([[{}, 1], [SUIT, undefined], [GLASS, undefined]])
+  expect(one.live.helpers.map(({ wears, changing }) => [wears, changing])).toEqual([[{}, 1], [SHIRT, undefined], [SHADES, undefined]])
   one.room(5)
   one.until(() => one.mini(2).risen > 3)
   one.live.wants = NOBODY
@@ -478,7 +478,7 @@ test('with motion turned down they simply have it on, also when it is turned dow
   still.run(5)
   still.live.wants = FIVE
   still.next()
-  expect(still.live.helpers.map(({ wears, drop, changing }) => [wears, drop, changing])).toEqual([HAT, SUIT, GLASS].map(look => [look, 0, undefined]))
+  expect(still.live.helpers.map(({ wears, drop, changing }) => [wears, drop, changing])).toEqual([HAT, SHIRT, SHADES].map(look => [look, 0, undefined]))
   for (const wait of [2, DUCK, DUCK + 5]) {
     const one = troupe(doing([0]))
     one.run(60)

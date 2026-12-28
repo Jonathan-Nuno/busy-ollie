@@ -196,11 +196,11 @@ test('a message, something else to wear, and motion turned down in the middle of
 
     const dressing = thinker({ silly: which })
     dressing.silly = { which, t: 20 }
-    dressing.wants = { ...dressing.wants, him: { hat: 'crown' } }
+    dressing.wants = { ...dressing.wants, him: { hat: 'party' } }
     play(dressing, 60, () => {
       if (dressing.swap !== undefined) expect(dressing.silly).toBe(undefined)
     })
-    expect(dressing.outfit).toEqual({ hat: 'crown' })
+    expect(dressing.outfit).toEqual({ hat: 'party' })
 
     const still = thinker({ silly: which })
     still.silly = { which, t: 20 }

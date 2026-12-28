@@ -1,6 +1,6 @@
 import type { Look } from '../types'
-import { ACCESSORIES, CLOTHES, HATS, lineAround, lined, picture, sleeve, smallYearBand, YEAR } from './costumes'
-import { BLUE, drawnBy, dressed, fur, GOLD, LINE, onMini, paint, PAPER, put, r, RED, within } from './pixels'
+import { ACCESSORIES, CLOTHES, HATS, lineAround, lined, picture } from './costumes'
+import { BLUE, drawnBy, dressed, fur, LINE, onMini, paint, PAPER, put, r, within } from './pixels'
 
 /**
  * How a mini wears his things. It is half his size, so they are drawn half as big, and what would be too fine to make out
@@ -39,19 +39,10 @@ const clothes = (...rows: readonly string[]): Small => {
 
 const SMALL_HATS: Readonly<Record<string, Small>> = {
   santa: hat(1, '.......rrr....', '.....rrrrrr...', '....rrrrr.ww..', '....rrrrr.ww..', '..wwwwwwwwww..'),
-  year: hat(1, ...smallYearBand(YEAR)),
   // The bobble has to stay closer to it than his.
   nightcap: hat(2, '...bbbbbb.....', '..bbbbbbbbb...', '.bbbbbbbbbbb..', 'bbbbbbbbbbbb..', 'bbWWWWWWWWWWWW', 'ww............', 'ww............'),
-  clock: hat(1, '...rr....rr...', '....oooooo....', '...oWWkkWWo...', '...oWWWkWWo...', '....oooooo....'),
 }
-const SUIT = clothes('nnnWWWWWWnnn', 'nnnnWrrWnnnn', 'nnnnnrrnnnnn', 'nnnnnrrnnnnn', 'nnnnnnnnnnnn', 'nnnnnnnnnnnn')
-const OPEN_SUIT = clothes('nnnWWWWWWnnn', 'nnnnWWWWnnnn', 'nnnnnWWnnnnn', 'nnnnnnnnnnnn', 'nnnnnnnnnnnn', 'nnnnnnnnnnnn')
-const SMALL_SLEEVES = { suit: sleeve('n') }
 const SMALL_CLOTHES: Readonly<Record<string, Small>> = {
-  suit: (x, top) => (dressed.isTied === true ? OPEN_SUIT : SUIT)(x, top),
-  hivis: clothes('LLyLxxxxLyLL', 'LLyLLLLLLyLL', 'yyyyyyyyyyyy', 'LLyLLLLLLyLL', 'LLyLLLLLLyLL', 'LLyLLLLLLyLL'),
-  sheriff: clothes('TTThhhhTToTT', 'TTThhhhToooT', 'TTThhhhToToT', 'TTThhhhTTTTT', 'TTThhhhTTTTT', 'TTThhhhTTTTT'),
-  hawaii: clothes('qqqqxxxxqqqq', 'qWqqqqqqqoqq', 'qqqqoqqqqqqq', 'qqqqqqqWqqqq', 'qqqqqqqqqqqq', 'qqWqqqqqqoqq'),
   breton: clothes('WWWWWWWWWWWW', 'nnnnnnnnnnnn', 'WWWWWWWWWWWW', 'nnnnnnnnnnnn', 'WWWWWWWWWWWW', 'nnnnnnnnnnnn'),
   christmas: clothes('rrrrrrrrrrrr', 'WrWrWrWrWrWr', 'rrrrrrrrrrrr', 'gggggggggggg', 'rrrrrrrrrrrr', 'rrrrrrrrrrrr'),
   football: clothes('uuuuxxxxuuuu', 'uuuWuWWWuuuu', 'uuuWuWuWuuuu', 'uuuWuWWWuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu'),
@@ -59,21 +50,12 @@ const SMALL_CLOTHES: Readonly<Record<string, Small>> = {
 }
 /** Drawn coarsely it is three characters wide, and those with more to them than that have a picture of their own again. */
 const COARSE_HATS: Readonly<Record<string, Small>> = {
-  year: (x, top) => {
-    ;[0, 8].forEach(q => r(x + q, top - 11, 4, 6, GOLD))
-    r(x, top - 5, 12, 6, '#4d5162')
-  },
   nightcap: (x, top) => {
     r(x + 2, top - 9, 8, 4, BLUE)
     r(x, top - 5, 12, 4, BLUE)
     r(x - 2, top - 5, 2, 8, BLUE)
     r(x - 2, top + 3, 2, 4, PAPER)
     r(x, top - 1, 12, 4, PAPER)
-  },
-  clock: (x, top) => {
-    r(x, top - 5, 12, 6, GOLD)
-    r(x + 4, top - 5, 4, 6, PAPER)
-    ;[0, 8].forEach(q => r(x + q, top - 9, 4, 4, RED))
   },
 }
 type SmallThing = { body?: Small; face?: Small }
@@ -94,8 +76,6 @@ const nose = (...rows: readonly string[]): Small => {
   return (eye, y) => draw(eye + 4 - (rows[0]?.length ?? 0) / 2, y + 1)
 }
 const SMALL_ACCESSORIES: Readonly<Record<string, SmallThing>> = {
-  wings: { body: wings('ww...', 'wwww.', 'wwwww', '.wwww', '.wwww', '..www') },
-  bat: { body: wings('v.....', 'vv..vv', 'vvvvvv', 'vvvvvv', 'vvvvvv', 'v.vv.v', '..v..v') },
   redNose: { face: nose('rr', 'rr') },
 }
 
@@ -121,7 +101,7 @@ export const worn = (look: Look = {}): Worn | undefined => {
   const [clothesOf, smallClothes] = [find(CLOTHES, look.clothes), find(SMALL_CLOTHES, look.clothes)]
   const [thing, smallThing] = [find(ACCESSORIES, look.accessory), find(SMALL_ACCESSORIES, look.accessory)]
   if ([hatOf, smallHat, clothesOf, smallClothes, thing, smallThing].every(one => one === undefined)) return undefined
-  const arm = clothesOf?.arm ?? find(SMALL_SLEEVES, look.clothes)
+  const arm = clothesOf?.arm
   const line = lineAround(look.accessory, look.clothes, look.hat)
 
   return {

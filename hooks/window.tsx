@@ -237,7 +237,7 @@ const photoOf = ({ him, minis }: Everyone, size: number): Picture =>
 
 const TABS = [
   ['favourites', 'Favourites'],
-  ['crews', 'Teams'],
+  ['crews', 'Outfit sets'],
   ['sets', 'Sets'],
   ['hat', 'Hats'],
   ['clothes', 'Clothes'],

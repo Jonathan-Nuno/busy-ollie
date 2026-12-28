@@ -59,7 +59,7 @@ const [WEEKDAYS, WEEKENDS] = [
   [1, 2, 3, 4, 5],
   [0, 6],
 ]
-const entry = (id: string, from: string, to: string, more: Partial<Entry> = {}): Entry => ({ id, isOn: true, everyone: wearing('crown'), from: half(from), to: half(to), days: EVERY_DAY, ...more })
+const entry = (id: string, from: string, to: string, more: Partial<Entry> = {}): Entry => ({ id, isOn: true, everyone: wearing('party'), from: half(from), to: half(to), days: EVERY_DAY, ...more })
 const PYJAMAS = entry('pyjamas', '20:00', '06:00')
 const NEW_YEAR = entry('newYear', '00:00', '24:00', { dates: [[12, 31], [1, 1]] })
 const having = (...entries: Entry[]): Timetable => ({ ...NO_PLANS, entries })
@@ -185,7 +185,7 @@ test('what is turned off is never on, and with nothing turned on there is nothin
 
 test('dressed by hand, that stays until the time is over, and the next time it is as scheduled again', () => {
   const now = wearsAt(having(PYJAMAS), at(PERTH, '2026-12-27', '21:00'), PERTH)
-  const byHand = { id: 'pyjamas', day: now.span?.day ?? 0, everyone: wearing('beret') }
+  const byHand = { id: 'pyjamas', day: now.span?.day ?? 0, everyone: wearing('straw') }
   const table: Timetable = { ...having(PYJAMAS), byHand }
   for (const [date, time, is, next] of [
     ['2026-12-27', '21:00', 'pyjamas by hand', '2026-12-28 06:00'],
@@ -208,7 +208,7 @@ test('dressed by hand, that stays until the time is over, and the next time it i
   expect(idAt({ ...table, entries: [{ ...PYJAMAS, isOn: false }] }, PERTH, '2026-12-27', '21:00')).toBeUndefined()
   expect(idAt({ ...table, entries: [] }, PERTH, '2026-12-27', '21:00')).toBeUndefined()
   // Over dates it stays for all of them.
-  const dates = { ...having(NEW_YEAR), byHand: { id: 'newYear', day: byHand.day + 4, everyone: wearing('beret') } }
+  const dates = { ...having(NEW_YEAR), byHand: { id: 'newYear', day: byHand.day + 4, everyone: wearing('straw') } }
   expect([idAt(dates, PERTH, '2027-01-01', '12:00'), nextText(dates, PERTH, '2026-12-31', '12:00'), idAt(dates, PERTH, '2027-12-31', '12:00')]).toEqual(['newYear by hand', '2027-01-02 00:00', 'newYear'])
 })
 
@@ -308,7 +308,7 @@ const anything = (roll: (sides: number) => number): Timetable => {
     }
   })
   const day = Date.UTC(2026, 11, 20) / DAY + roll(20)
-  return { entries, ...(roll(2) === 0 && { byHand: { id: String(roll(entries.length)), day, everyone: wearing('beret') } }), skipped: roll(2) === 0 ? [{ id: String(roll(entries.length)), day }] : [] }
+  return { entries, ...(roll(2) === 0 && { byHand: { id: String(roll(entries.length)), day, everyone: wearing('straw') } }), skipped: roll(2) === 0 ? [{ id: String(roll(entries.length)), day }] : [] }
 }
 
 test('whatever is scheduled, nothing changes before the next change, and then something does', () => {
@@ -397,7 +397,7 @@ test('each thing that is done to it is only about one entry, and done twice is a
     { is: 'gone', id: 'a' },
     { is: 'first', id: 'a' },
     { is: 'switched', id: 'c', isOn: false },
-    { is: 'dressed', byHand: { id: 'b', day: 5, everyone: wearing('beret') } },
+    { is: 'dressed', byHand: { id: 'b', day: 5, everyone: wearing('straw') } },
     { is: 'undressed' },
     { is: 'skipped', skip: { id: 'b', day: 5 } },
     { is: 'unskipped', skip: { id: 'b', day: 5 } },
@@ -411,7 +411,7 @@ test('each thing that is done to it is only about one entry, and done twice is a
 })
 
 test('once it is changed, or taken out, what was done about it before is over', () => {
-  const byHand = { id: 'pyjamas', day: 5, everyone: wearing('beret') }
+  const byHand = { id: 'pyjamas', day: 5, everyone: wearing('straw') }
   const kept = all(undefined, { is: 'put', entry: PYJAMAS }, { is: 'put', entry: NEW_YEAR }, { is: 'skipped', skip: { id: 'pyjamas', day: 5 } }, { is: 'skipped', skip: { id: 'newYear', day: 6 } }, { is: 'dressed', byHand })
   const left = (step: Step): unknown => {
     const { byHand: by, skipped } = timetableFrom(all(kept, step))
@@ -445,10 +445,10 @@ test('nonsense makes way, and something from a newer version is left as it is', 
 })
 
 test('a team is worn as it is drawn now, and as it was if it is gone', () => {
-  const { sleepover } = CREWS
-  if (sleepover === undefined) throw new Error('there are no pyjamas')
-  const [known, gone] = timetableFrom({ entries: [{ ...PYJAMAS, crew: 'sleepover' }, { ...NEW_YEAR, crew: 'toString' }] }).entries
-  expect([known?.everyone, known?.crew]).toEqual([{ him: sleepover.him, minis: sleepover.minis }, 'sleepover'])
+  const { bedtime } = CREWS
+  if (bedtime === undefined) throw new Error('there are no pyjamas')
+  const [known, gone] = timetableFrom({ entries: [{ ...PYJAMAS, crew: 'bedtime' }, { ...NEW_YEAR, crew: 'toString' }] }).entries
+  expect([known?.everyone, known?.crew]).toEqual([{ him: bedtime.him, minis: bedtime.minis }, 'bedtime'])
   expect([gone?.everyone, gone?.crew]).toEqual([NEW_YEAR.everyone, undefined])
 })
 

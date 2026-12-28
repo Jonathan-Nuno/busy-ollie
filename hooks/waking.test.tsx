@@ -226,21 +226,21 @@ test('something else to wear is put on down behind the message box, and he sleep
     const { live, play } = film(out(more))
     play(60)
     const { scene } = live
-    live.wants = everyoneFrom({ him: { hat: 'top', clothes: 'suit' } })
+    live.wants = everyoneFrom({ him: { hat: 'straw', clothes: 'football' } })
     let downs = 0
     play(90, parts => {
       if (dropOf(live) === HEIGHT) downs += 1
       expect([how, live.scene, isInside(parts)]).toEqual([how, scene, true])
     })
-    expect([how, downs, live.outfit, live.isChanging, live.clock > 0, live.rung]).toEqual([how, 1, { hat: 'top', clothes: 'suit' }, undefined, true, undefined])
+    expect([how, downs, live.outfit, live.isChanging, live.clock > 0, live.rung]).toEqual([how, 1, { hat: 'straw', clothes: 'football' }, undefined, true, undefined])
   }
 })
 
 test('the two at the bar change down there as well, also if he has nothing else to put on himself', () => {
-  for (const him of [{}, { hat: 'top' }]) {
+  for (const him of [{}, { hat: 'straw' }]) {
     const { live, play } = film(out({ how: 'bar' }))
     let before = play(60)
-    live.wants = everyoneFrom({ him, minis: [{ hat: 'wizard' }, { clothes: 'suit' }, {}, {}, {}] })
+    live.wants = everyoneFrom({ him, minis: [{ hat: 'umbrella' }, { clothes: 'football' }, {}, {}, {}] })
     let downs = 0
     play(90, parts => {
       if (dropOf(live) === HEIGHT) downs += 1
@@ -248,12 +248,12 @@ test('the two at the bar change down there as well, also if he has nothing else 
       if (downs === 0 && dropOf(live) === 0) expect(differ(before, parts) < 60).toBe(true)
       before = parts
     })
-    expect([him, downs, live.scene, live.guests, live.isChanging]).toEqual([him, 1, 'bar', [{ hat: 'wizard' }, { clothes: 'suit' }], undefined])
+    expect([him, downs, live.scene, live.guests, live.isChanging]).toEqual([him, 1, 'bar', [{ hat: 'umbrella' }, { clothes: 'football' }], undefined])
   }
   // What the others wear is no reason to go down.
   const { live, play } = film(out({ how: 'bar' }))
   play(60)
-  live.wants = everyoneFrom({ him: {}, minis: [{}, {}, { hat: 'wizard' }, {}, {}] })
+  live.wants = everyoneFrom({ him: {}, minis: [{}, {}, { hat: 'umbrella' }, {}, {}] })
   play(90, () => expect(live.swap).toBe(undefined))
 })
 

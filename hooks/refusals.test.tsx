@@ -154,13 +154,13 @@ test('clicked, or given something else to wear in the middle of it, he shakes it
   for (let i = 1; !isShaking(live); i++) step(live, i)
   const draw = (): Part[] => step(live, 1)
   press(live, 0, { type: 'down', button: 'left', x: 0, y: 0, fine: { x: (LEFT + 24) / (16 / 3), y: 40 / 12 } } as never, draw)
-  live.wants = { ...live.wants, him: { hat: 'crown' } }
+  live.wants = { ...live.wants, him: { hat: 'party' } }
   let shook = 0
   play(live, 90, () => {
     shook += Number(isShaking(live))
     if (isShaking(live)) expect(live.swap).toBe(undefined)
   })
-  expect([shook >= SHAKES - 5, live.outfit]).toEqual([true, { hat: 'crown' }])
+  expect([shook >= SHAKES - 5, live.outfit]).toEqual([true, { hat: 'party' }])
 })
 
 test('he is told of every refusal of his own, and of nothing else, and goes on as before', async ($, on) => {

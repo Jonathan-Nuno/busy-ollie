@@ -74,8 +74,8 @@ const session = (store: Store = new Map(), state: State = new Map()) => {
 const rest = async (): Promise<void> => {
   for (let i = 0; i < 200; i++) await Promise.resolve()
 }
-const SUIT = { ...NOBODY, him: { clothes: 'suit' } }
-const HAT = { ...NOBODY, him: { hat: 'crown' } }
+const SHIRT = { ...NOBODY, him: { clothes: 'football' } }
+const HAT = { ...NOBODY, him: { hat: 'party' } }
 
 // In a terminal, where every setting is asked.
 terminal.isHere = true
@@ -89,16 +89,16 @@ test('nothing that was picked just before a reload is lost, whatever it is, thou
     classic: 'on',
     choices: { 'idle/wave': false, 'idle/coffee': false },
     outfit: HAT,
-    favourites: [HAT, SUIT],
+    favourites: [HAT, SHIRT],
     unkept: { worn: HAT, changes: [{ is: 'saved', everyone: HAT }] },
     waiting: { company: [1, 0], movement: ['always'], style: ['quarters'], classic: ['on'], choices: [{ became: { 'idle/coffee': false, 'idle/tap': null } }] },
   }
   // Another session has changed the ticks since.
-  const store = { company: 5, movement: 'system', style: 'auto', choices: { 'idle/tap': false, 'done/*': false }, outfit: SUIT, favourites: [SUIT] }
+  const store = { company: 5, movement: 'system', style: 'auto', choices: { 'idle/tap': false, 'done/*': false }, outfit: SHIRT, favourites: [SHIRT] }
   const held = (all: object): State => new Map(Object.entries(all).map(([key, value]) => [key, { value, version: 1 }]))
   const { $, kept, state: now } = session(held(store), held(state))
   const drawn = async (): Promise<unknown[]> => [await companyNow($), await movementNow($), await materialNow($), await classicNow($), await pickedNow($), await favouritesNow($)]
-  const picked = [0, 'always', 'quarters', 'on', HAT, [HAT, SUIT]]
+  const picked = [0, 'always', 'quarters', 'on', HAT, [HAT, SHIRT]]
   expect(await drawn()).toEqual(picked)
   await lookAtFirst($)
   await rest()
@@ -113,21 +113,21 @@ test('with a store that can not be read after `/clear`, everything stays as it w
   const { $, is, state } = session()
   await lookAtPicked($)
   await keepClassic($, 'on')
-  await wearOn($, SUIT)
-  await saveLook($, SUIT)
+  await wearOn($, SHIRT)
+  await saveLook($, SHIRT)
   await choose($, () => ({ 'idle/yawn': false }))
   await rest()
   is.unread = true
   state.clear()
   await lookAtPicked($)
   await rest()
-  expect([await classicNow($), await pickedNow($), await favouritesNow($), chosenHere()]).toEqual(['on', SUIT, [SUIT], { 'idle/yawn': false }])
+  expect([await classicNow($), await pickedNow($), await favouritesNow($), chosenHere()]).toEqual(['on', SHIRT, [SHIRT], { 'idle/yawn': false }])
   // And with one that takes its time nobody sees anything else until it has answered.
   Object.assign(is, { unread: false, slow: true })
   state.clear()
   void lookAtPicked($)
   await rest()
-  expect([await classicNow($), await pickedNow($), await favouritesNow($), chosenHere()]).toEqual(['on', SUIT, [SUIT], { 'idle/yawn': false }])
+  expect([await classicNow($), await pickedNow($), await favouritesNow($), chosenHere()]).toEqual(['on', SHIRT, [SHIRT], { 'idle/yawn': false }])
 })
 
 test('that nobody ever picked anything to wear is known after a reload as well, or he would lose his hat for the season', async () => {

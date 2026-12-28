@@ -406,11 +406,11 @@ test('in his wardrobe everything is a button, and what is picked is on him at on
     await ui.press({ key: 'tab-crews' })
     const buttons = async (): Promise<unknown[]> => (await ui.findAll({ type: 'Button' })).map(({ key }) => key)
     const keys = await buttons()
-    expect(keys.length > 25).toBe(true)
-    await ui.press({ key: 'crew-pirates' })
+    expect(keys).toEqual(expect.arrayContaining(Object.keys(CREWS).map(id => `crew-${id}`)))
+    await ui.press({ key: 'crew-rainy' })
     await him.advance(200)
     expect(JSON.stringify((await textsOf(him)).map(({ text, props }) => [text, props])) === bare).toBe(false)
-    expect((await ui.find({ key: 'crew-pirates' }))?.props.label).toBe(`${CREWS.pirates?.name} (on)`)
+    expect((await ui.find({ key: 'crew-rainy' }))?.props.label).toBe(`${CREWS.rainy?.name} (on)`)
     if (placement === 'dock') expect((await picture()) === before).toBe(false)
     // Nothing new before any of them, or the keys would end up on another one.
     expect((await buttons()).slice(0, keys.length)).toEqual(keys)
@@ -527,19 +527,19 @@ test('in the schedule the keys stay where they are of use, though what was press
   }
   const keyOf = async (start: string): Promise<string> => (await ui.findAll({ type: 'Button' })).find(({ key }) => key?.startsWith(start))?.key ?? `nothing like ${start}`
   await press('tab-schedule')
-  expect(await press('plan-offer-sleepover')).toEqual(['plan-add'])
+  expect(await press('plan-offer-bedtime')).toEqual(['plan-add'])
   const flip = await keyOf('plan-on-')
   expect([await press(flip), await press(flip)]).toEqual([[flip], [flip]])
   expect(await press(await keyOf('plan-remove-'))).toEqual(['plan-add'])
   // All day, so that it is on whatever the time is.
   expect(await press('plan-add')).toEqual(['look-now'])
-  expect(await press('look-pirates')).toEqual(['plan-save'])
+  expect(await press('look-rainy')).toEqual(['plan-save'])
   await press('plan-hours-0-48')
   expect(await press('plan-save')).toEqual(['plan-add'])
   const undo = (await keyOf('plan-on-')).replace('plan-on-', 'plan-unskip-')
   expect([await press('plan-skip'), await press(undo)]).toEqual([[undo], ['plan-skip']])
   await press('tab-hat')
-  await press('hat-crown')
+  await press('hat-party')
   expect(await press('plan-back')).toEqual(['plan-skip'])
   await ui.unmount()
 })
@@ -555,7 +555,7 @@ test('a second Enter on what is at the end of the list undresses nobody else', a
   await $.session.start(START)
   const ui = await $.ui.mount(pane('dock'))
   const keys = async (): Promise<string[]> => (await ui.findAll({ type: 'Button' })).map(({ key = '' }) => key)
-  for (const key of ['tab-crews', 'crew-pirates', 'tab-favourites']) await ui.press({ key })
+  for (const key of ['tab-crews', 'crew-rainy', 'tab-favourites']) await ui.press({ key })
   // Without him there are only the minis to undress, and the keys are where they were.
   const before = await keys()
   await ui.press({ key: 'undress' })
@@ -567,7 +567,7 @@ test('a second Enter on what is at the end of the list undresses nobody else', a
     expect(focused).toEqual(Array.from({ length: time }, () => 'star'))
   }
   // With another look for something that has its time already, it is back to that time.
-  for (const key of ['tab-schedule', 'plan-add', 'look-pirates', 'plan-another', 'plan-cancel']) {
+  for (const key of ['tab-schedule', 'plan-add', 'look-rainy', 'plan-another', 'plan-cancel']) {
     await ui.press({ key })
     await seen.clock.advance(200)
   }

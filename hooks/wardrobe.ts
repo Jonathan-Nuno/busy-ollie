@@ -1,39 +1,15 @@
 import type { Everyone, Look } from '../types'
 import { ACCESSORIES, CLOTHES, HATS, lineAround, lined } from './costumes'
-import { cutFor, drawnBy, dressed, edge, half, HEIGHT, LINE, paint, PAPER, put, r, RED, times, within } from './pixels'
+import { cutFor, drawnBy, dressed, edge, half, HEIGHT, LINE, paint, PAPER, put, r, RED, within } from './pixels'
 import type { Part, View } from './pixels'
 
 /**
- * What there is to wear, a thing for each slot, and how he wears it. His suit and his Santa hat are here; everything else is
- * in `costumes.ts`, where a new one only has to be drawn. How a mini wears the same things is in `minis.ts`.
+ * What there is to wear, a thing for each slot, and how he wears it. His Santa hat is here; everything else is in
+ * `costumes.ts`, where a new one only has to be drawn. How a mini wears the same things is in `minis.ts`.
  */
-
-const JACKET = '#3f4c6b'
-const LAPEL = '#56658a'
-const KNOT = '#9c2430'
-
-// ---- His clothes ----
 
 /** How far under the top of his head his collar is. His eyes stay clear of it. */
 const COLLAR = 10
-/** A jacket and tie, on a body whose top left is at `x` and `y`. Turned round, there is only its back. */
-const suit = (x: number, y: number, h: number): void =>
-  within(x, y + COLLAR, x + 24, y + h, () => {
-    const top = y + COLLAR
-    r(x, top, 24, 20, JACKET)
-    const at = x + paint.turned
-    times(3, i => {
-      r(at + 8 + i, top + i * 2, 8 - i * 2, 2, PAPER)
-      r(at + 7 + i, top + i * 2, 1, 2, LAPEL)
-      r(at + 16 - i, top + i * 2, 1, 2, LAPEL)
-    })
-    if (dressed.isTied === true) return
-    r(at + 11, top, 2, 5, RED)
-    r(at + 11, top + 2, 2, 1, KNOT)
-    r(at + 10, top + 5, 4, 2, RED)
-  })
-/** The sleeve on an arm, in one piece: only his hand shows past it. */
-const sleeve = (x: number, y: number, isRight: boolean): void => r(isRight ? x + 1 : x + 2, y, 2, 4, JACKET)
 
 // ---- His hats ----
 
@@ -94,7 +70,7 @@ type Named<T> = Readonly<Record<string, T>>
 /** Everything for each slot by its name, in the order it is offered in. */
 export const WARDROBE: { hat: Named<{ name: string; draw: Hat; view?: View; isSealed?: boolean }>; clothes: Named<Garment>; accessory: Named<Extra> } = {
   hat: { santa: { name: 'Santa hat', draw: santa }, ...Object.fromEntries(Object.entries(HATS).map(([key, { draw, ...rest }]) => [key, { ...rest, draw: (x: number, y: number) => draw(x, y, 0) }])) },
-  clothes: { suit: { name: 'Suit', body: suit, arm: sleeve }, ...CLOTHES },
+  clothes: CLOTHES,
   accessory: ACCESSORIES,
 }
 const SLOTS: readonly (keyof Look)[] = ['hat', 'clothes', 'accessory']
