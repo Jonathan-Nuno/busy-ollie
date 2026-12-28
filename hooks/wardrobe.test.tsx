@@ -107,8 +107,10 @@ const calm = (live: Live): Live => {
 const asleep = (act: Act = 'idle', outfit: Outfit = {}): Live => Object.assign(calm(begin(doing(act), alone(outfit))), { scene: 'sleep', wanted: 'sleep', since: 80, aloft: 6 })
 /** His body, or his head where he leans off his feet. Lying down he is wider. */
 const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w >= 24 && color === DOG.coat.fur)
-/** The paw of his that was drawn last: the one he waves with, once it is up. His ears are the same color, and far longer. */
-const pawAt = (parts: readonly Part[]): number => parts.findLastIndex(([, , , h, color]) => h <= 4 && color === DOG.coat.shade)
+/** His ears are the color of his paws, and may be as short: they are known by how wide they are. */
+const isEar = ([, , w]: Part): boolean => DOG.ear.pieces.some(([, , wide]) => w === wide)
+/** The paw of his that was drawn last: the one he waves with, once it is up. */
+const pawAt = (parts: readonly Part[]): number => parts.findLastIndex(part => part[3] <= 4 && part[4] === DOG.coat.shade && !isEar(part))
 /** Beside his face, over his collar. */
 const isUp = (parts: readonly Part[]): boolean => (parts[pawAt(parts)]?.[1] ?? HEIGHT) < (bodyOf(parts)?.[1] ?? 0) + 6
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => [x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
@@ -345,12 +347,12 @@ test('a right-click on him asks for his wardrobe, wherever he is, and otherwise 
 
 test('asleep he sleeps on, and while he smiles, changes or is out of sight nothing goes wrong', () => {
   const him = actor(asleep())
-  him.point('down', 36, 34, 'right')
+  him.point('down', 36, 40, 'right')
   him.run(90)
   expect([him.asked(), him.live.scene, him.live.wanted]).toEqual([1, 'sleep', 'sleep'])
-  him.point('down', 36, 34, 'left')
+  him.point('down', 36, 40, 'left')
   him.run(20)
-  him.point('down', 36, 34, 'right')
+  him.point('down', 36, 40, 'right')
   expect([him.asked(), him.live.scene, isGreeting(him.live)]).toEqual([2, 'idle', true])
   him.live.wants = alone(ALL)
   him.until(() => him.live.swap === DUCK)

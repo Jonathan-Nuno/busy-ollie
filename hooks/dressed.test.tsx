@@ -122,12 +122,14 @@ const colorAt = (parts: readonly Part[], x: number, y: number, before = parts.le
   }
   return undefined
 }
+/** The lighter fur round his eyes and nose, if he has any: it goes wherever they go. */
+const isPatch = ([, , , , color]: Part): boolean => DOG.coat.muzzle !== DOG.coat.fur && color === DOG.coat.muzzle
 /** The dots under a thought make way for a hat, his eyes stay out of a hood, and his mouth is above a collar, with his tongue. */
 const isDot = (part: Part): boolean => part[4] === PALE && part[2] === part[3] && part[2] <= 3
 const isEye = (part: Part): boolean => part[4] === INK && (part[2] === 2 || part[2] === 4) && part[3] <= 4 && !isSnout(part)
 const isSnout = (part: Part): boolean => part[4] === INK && [DOG.nose, DOG.mouth].some(([, , w, h]) => part[2] === w && part[3] === h)
 const isTongue = (part: Part): boolean => part[4] === DOG.tongue && part[2] <= 4 && part[3] <= 4
-const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 6 && part[3] <= 6)
+const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isPatch(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 6 && part[3] <= 6)
 /** Whether one piece lies all on another. */
 const isOn = (a: Part, b: Part): boolean => a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3]
 /** The fur of the leg whose paw is at `n`: as many pieces of it in a row, from his shoulder to that paw. */
@@ -486,6 +488,8 @@ const differs = (a: string, b: string): number => {
   differences.set(a + b, by)
   return by
 }
+/** How much of its edge may be close in color to what is beside it. On a dark coat that is more: the frame of his sunglasses is dark as well. */
+const MOST_LOST = differs(DOG.coat.fur, INK) < 40 ? 0.6 : 0.45
 test('an accessory stands out from whatever else he has on, and so does that of a mini', () => {
   const wrong: unknown[] = []
   type Look = readonly [slot: string, others: readonly Wears[], left: number, right: number, top: number, picture: (outfit: Outfit) => Part[]]
@@ -510,7 +514,7 @@ test('an accessory stands out from whatever else he has on, and so does that of 
           beside(i, i - wide)
           beside(i, i + wide)
         }
-        if (lost > edge * 0.45) wrong.push([slot, other, name, Math.round((lost / edge) * 100)])
+        if (lost > edge * MOST_LOST) wrong.push([slot, other, name, Math.round((lost / edge) * 100)])
       }
     }
   }

@@ -248,7 +248,8 @@ test('his ink stays black in a terminal of 256 colors, which has six steps for e
   const ui = await $.ui.mount(beside())
   await wait(ui, 2)
   const colors = new Set((await textsOf(ui)).flatMap(({ props }) => [props.color, props.backgroundColor]).filter(color => color !== undefined))
-  const dark = [...colors].filter(color => [1, 3, 5].every(i => parseInt(String(color).slice(i, i + 2), 16) < 48))
+  // A dark coat is no ink.
+  const dark = [...colors].filter(color => !Object.values(DOG.coat).includes(String(color)) && [1, 3, 5].every(i => parseInt(String(color).slice(i, i + 2), 16) < 48))
   expect(dark.length > 0).toBe(true)
   expect(dark.filter(color => [1, 3, 5].some(i => Math.round((parseInt(String(color).slice(i, i + 2), 16) / 255) * 5) > 0))).toEqual([])
   await ui.unmount()

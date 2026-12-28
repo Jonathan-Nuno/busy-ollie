@@ -156,10 +156,10 @@ test('his hands and his hopping never jump, at any computer', () => {
   for (let computer = 0; computer < COMPUTERS; computer++) {
     for (const act of ['command', 'read'] as const) {
       const seen = new Set<string>()
-      // His body, and his two front paws from left to right. His ears are the same color as those, and far longer.
+      // His body, and his two front paws from left to right. His ears are the same color as those, and known by how wide they are.
       const at = (t: number): number[][] =>
         frame(act, t, computer)
-          .filter(([, , w, h, color]) => (color === DOG.coat.fur && w === 24) || (color === DOG.coat.shade && h <= 4))
+          .filter(([, , w, h, color]) => (color === DOG.coat.fur && w === 24) || (color === DOG.coat.shade && h <= 4 && !DOG.ear.pieces.some(([, , wide]) => w === wide)))
           .map(([x, y, w]) => [w, x, y])
       let before = at(0)
       expect([computer, act, before.length]).toEqual([computer, act, 3])
@@ -184,12 +184,15 @@ test('his hands and his hopping never jump, at any computer', () => {
  */
 const own = new Map<string, string>([
   ...COATS.flatMap(({ fur, shade, rim, muzzle }) => [shade, rim, muzzle, fur].map((color): [string, string] => [color, fur])),
-  ...[DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
+  // Last, as a pup may have a color of his.
+  ...[...Object.values(DOG.coat), DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
 ])
 /** His nose and the line of his mouth, which go along with him as well. His eyes count: they also move by themselves. */
 const isSnout = ([, , w, h, color]: Part): boolean => color === INK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
 /** A helper's collar goes along with it as his does. It has the color of its bar, so it is known by its shape. */
 const isCollar = ([, , w, h]: Part): boolean => w === 12 && h === 1.5
+/** The lighter fur round his eyes and nose, if he has any: it goes wherever they go. */
+const isPatch = ([, , , , color]: Part): boolean => DOG.coat.muzzle !== DOG.coat.fur && color === DOG.coat.muzzle
 /** Two frames of him alone, by how many of his pixels differ. */
 const differenceOf = (a: readonly Part[], b: readonly Part[]): number => {
   const dots = (parts: readonly Part[]): string[] => {
@@ -301,7 +304,7 @@ test('every idle stays close to him, starts and ends just standing there, and ke
     for (let i = 0; i <= lasts * 3; i++) {
       const parts = frame('idle', 0, 0, undefined, undefined, 0, { which, t: i / 3 })
       looks.add(JSON.stringify(parts))
-      expect([name, i, isInside(parts, WIDTH), parts.length < 60]).toEqual([name, i, true, true])
+      expect([name, i, isInside(parts, WIDTH), parts.filter(part => !isPatch(part)).length < 60]).toEqual([name, i, true, true])
     }
     // Short, and with something to see.
     expect([name, lasts <= 110, looks.size >= 4]).toEqual([name, true, true])

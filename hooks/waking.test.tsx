@@ -66,7 +66,7 @@ const film = (from: Doing, { room = 0, isStill: startsStill = false, wears = NOB
   }
 }
 /** What there is to see of a drawing, a color for each half of his pixels. */
-const COAT: readonly (string | undefined)[] = Object.values(DOG.coat)
+const COAT: readonly (string | undefined)[] = [...Object.values(DOG.coat), DOG.collar, DOG.tag, DOG.tongue]
 const dotsOf = (parts: readonly Part[], width = WIDTH): (string | undefined)[] => {
   const dots: (string | undefined)[] = Array.from({ length: width * 2 * HEIGHT * 2 })
   for (const [x, y, w, h, color] of parts) for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) dots.fill(color, j * width * 2 + Math.round(x * 2), j * width * 2 + Math.round((x + w) * 2))

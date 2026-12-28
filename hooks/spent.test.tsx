@@ -63,6 +63,8 @@ const film = (from: Doing, { room = 0, isStill = false, wears = NOBODY }: { room
   }
 }
 const COAT: readonly (string | undefined)[] = Object.values(DOG.coat)
+/** The lighter fur round his eyes and nose, if he has any: it goes wherever they go. */
+const isPatch = ([, , , , color]: Part): boolean => DOG.coat.muzzle !== DOG.coat.fur && color === DOG.coat.muzzle
 /** What there is to see of a drawing, a color for each half of his pixels. */
 const dotsOf = (parts: readonly Part[], width = WIDTH): (string | undefined)[] => {
   const dots: (string | undefined)[] = Array.from({ length: width * 2 * HEIGHT * 2 })
@@ -259,7 +261,7 @@ test('asleep for hours, hardly anything is drawn, and he never sleeps standing u
     play(30 * 120, (parts, _, isDrawn) => {
       frames += 1
       scenes.add(live.scene)
-      most = Math.max(most, parts.length)
+      most = Math.max(most, parts.filter(part => !isPatch(part)).length)
       if (!isDrawn) return
       const now = JSON.stringify(parts)
       drawn += now === last ? 0 : 1

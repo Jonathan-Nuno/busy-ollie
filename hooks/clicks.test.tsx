@@ -97,10 +97,14 @@ const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w,
 const COAT: readonly string[] = Object.values(DOG.coat)
 /** His face and his collar are to the left of his screen, which has those colors as well. An ear may reach beyond that. */
 const isHis = ([x, , , , color]: Part): boolean => COAT.includes(color) || (x < SCREENS_FROM && [INK, DOG.collar, DOG.tag, DOG.tongue].includes(color))
+/** The lighter fur round his eyes and nose, if he has any: it goes wherever they go. */
+const isPatch = ([, , , , color]: Part): boolean => DOG.coat.muzzle !== DOG.coat.fur && color === DOG.coat.muzzle
+/** His ears are the color of his paws, and may be as short: they are known by how wide they are. */
+const isEar = ([, , w]: Part): boolean => DOG.ear.pieces.some(([, , wide]) => w === wide)
 /** What there is besides him: the screen, the bubble and anything he holds. */
 const rest = (parts: readonly Part[]): Part[] => parts.filter(part => !isHis(part))
-/** All of his fur. */
-const pieces = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => COAT.includes(color))
+/** All of his fur, but for what goes with his eyes. */
+const pieces = (parts: readonly Part[]): Part[] => parts.filter(part => COAT.includes(part[4]) && !isPatch(part))
 /** Two eyes of three dots each, straight ahead on his face. */
 const isSmiling = (parts: readonly Part[], isAhead = true): boolean => {
   const body = bodyOf(parts)
@@ -112,10 +116,10 @@ const isSmiling = (parts: readonly Part[], isAhead = true): boolean => {
 }
 /**
  * The top of his right front paw. It is drawn last of all that is his, and has another color at its tip: across a paw that
- * points up or down, and along one that points to the side. His ears are the same color, and far longer.
+ * points up or down, and along one that points to the side.
  */
 const pawOf = (parts: readonly Part[]): number => {
-  const at = parts.findLastIndex(([, , , h, color]) => h <= 4 && color === DOG.coat.shade)
+  const at = parts.findLastIndex(part => part[3] <= 4 && part[4] === DOG.coat.shade && !isEar(part))
   const [, tip = 0, , high = 0] = parts[at] ?? []
   const [, leg, , , color] = parts[at - 1] ?? []
   return high > 2 || (color === DOG.coat.fur && leg === tip) ? tip : tip - 2
@@ -491,8 +495,8 @@ test('an idle that falls due during a wave starts on time, with his arm down in 
 
 /** The computer whose keyboard he hops about on. */
 const HOPS = 1
-/** Him and his face, without his screen. */
-const whole = (parts: readonly Part[]): Part[] => parts.filter(isHis)
+/** Him and his face, without his screen and what goes with his eyes. */
+const whole = (parts: readonly Part[]): Part[] => parts.filter(part => isHis(part) && !isPatch(part))
 /** The poses he goes through, each once, however long he holds it. */
 const path = (seen: readonly Part[][], of_: (parts: readonly Part[]) => Part[] = pieces): string[] => seen.map(parts => JSON.stringify(of_(parts))).filter((now, i, them) => now !== them[i - 1])
 
@@ -612,8 +616,8 @@ test('a blink in progress is finished, and never holds a click up for long', () 
 })
 
 test('with motion turned down, he and the minis only smile, for a second, right where they are', () => {
-  // His tongue goes with his smile.
-  const eyeless = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => color !== INK && color !== DOG.tongue)
+  // His tongue goes with his smile, and so does the lighter fur round his eyes.
+  const eyeless = (parts: readonly Part[]): Part[] => parts.filter(part => part[4] !== INK && part[4] !== DOG.tongue && !isPatch(part))
   const scenes: [Live, Scene][] = [[calm(begin(doing('idle'))), 'idle'], [calm(begin(doing('ponder'))), 'ponder'], [calm(begin(doing('command', [], HOPS))), 'command'], [asleep(), 'idle']]
   scenes.forEach(([live, scene]) => {
     const him = actor(live, 0, true)

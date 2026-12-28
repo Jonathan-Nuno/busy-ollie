@@ -57,7 +57,8 @@ const isInside = (parts: readonly Part[], width: number): boolean => parts.every
  */
 const own = new Map<string, string>([
   ...COATS.flatMap(({ fur, shade, rim, muzzle }) => [shade, rim, muzzle, fur].map((color): [string, string] => [color, fur])),
-  ...[DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
+  // Last, as a pup may have a color of his.
+  ...[...Object.values(DOG.coat), DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
 ])
 /** His nose and the line of his mouth, which go along with him as well. His eyes count: they also move by themselves. */
 const isSnout = ([, , w, h, color]: Part): boolean => color === INK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
