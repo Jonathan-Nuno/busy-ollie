@@ -4,15 +4,16 @@ import type { Engine } from 'claude-code/testing'
 
 import type { Act, Doing, Mail } from '../types'
 import { greet, press, step, typing } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, hear, idleOf, isMoving, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
 import { deliver } from './post'
-import { INSET } from './pixels'
+import { COATS, INK, INSET, isCoat } from './pixels'
 import { COMPUTER, COMPUTERS, frame, HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part, Scene } from './scenes'
 
-const [CLAY, HAND, PAPER, WALL, INK] = ['#fdf8ea', '#f0e2c4', '#f4f1ea', '#33443c', '#1f1e1d'] as const
+const [PAPER, WALL] = ['#f4f1ea', '#33443c'] as const
 
 // ---- What it looks like ----
 
@@ -50,13 +51,25 @@ const mail = (way: Mail['way'], ...to: number[]): { mail: Mail[] } => ({ mail: t
 const LETTERS = [[0, 'out'], [0, 'in'], [1, 'out'], [1, 'in']] as const
 
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
+/**
+ * What each of them is made of, by whose fur it is. Everybody counts as one shape, he with his collar and his tongue, or
+ * every line of him that goes along with him would count again.
+ */
+const own = new Map<string, string>([
+  ...COATS.flatMap(({ fur, shade, rim, muzzle }) => [shade, rim, muzzle, fur].map((color): [string, string] => [color, fur])),
+  ...[DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
+])
+/** His nose and the line of his mouth, which go along with him as well. His eyes count: they also move by themselves. */
+const isSnout = ([, , w, h, color]: Part): boolean => color === INK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
 const inks = new Map<string, number>()
 /** What a frame looks like at every other pixel of every other row, which is quick and enough to see a jump by. */
 const gridOf = (parts: readonly Part[], width: number): Int16Array => {
   const [wide, high] = [width / 2, HEIGHT / 2]
   const grid = new Int16Array(wide * high)
   const at = (n: number): number => Math.max(0, Math.ceil((n - 1) / 2))
-  for (const [x, y, w, h, color] of parts) {
+  for (const part of parts) {
+    const [x, y, w, h] = part
+    const color = isSnout(part) ? DOG.coat.fur : (own.get(part[4]) ?? part[4])
     const ink = inks.get(color) ?? inks.size + 1
     inks.set(color, ink)
     for (let j = at(y); j < Math.min(high, at(y + h)); j++) grid.fill(ink, j * wide + at(x), j * wide + Math.min(wide, at(x + w)))
@@ -68,7 +81,8 @@ const steady = (width: number, most: number, what: readonly unknown[]): ((parts:
   let before: Int16Array | undefined
   let [wasX, wasY] = [0, 0]
   return (parts, live) => {
-    const [x = 0, y = 0] = parts.find(([left, , w, h, color]) => left >= width - WIDTH && w === 24 && h > 8 && color === CLAY) ?? []
+    // Lying down he is wider.
+    const [x = 0, y = 0] = parts.find(([left, , w, h, color]) => left >= width - WIDTH && w >= 24 && h > 8 && color === DOG.coat.fur) ?? []
     // He hops at most, wherever he sits.
     const isHopping = Math.abs(x - wasX) <= 3 && Math.abs(y - wasY) <= 4
     const now = gridOf(parts, width)
@@ -92,7 +106,8 @@ test('the glass and his hands are where each computer has them', () => {
     const parts = frame('think', 0, computer, { act: 'reply', t: 8 }, undefined, 0, undefined, false, { isResting: true })
     const [x, y, w, h] = glass
     expect([computer, parts.some(([a, b, c, d, color]) => a === x + 12 && b === y && c === w && d === h && color === PAPER)]).toEqual([computer, true])
-    const seen = parts.filter(([, , c, d, color]) => c === 4 && d === 4 && color === HAND).map(([a, b]) => [a - 12, b])
+    // The end of a leg on the keys is its paw, which has another color at its tip.
+    const seen = parts.filter((_, i) => (([, , c, d, color]) => c === 2.5 && d === 4 && color === DOG.coat.shade)(parts[i + 1] ?? [0, 0, 0, 0, ''])).map(([a, b]) => [a - 12, b])
     expect([computer, seen]).toEqual([computer, hands.flatMap(hand => (hand === undefined ? [] : [[...hand]]))])
   })
 })
@@ -147,11 +162,11 @@ const post = (way: Mail['way'], turn: number, computer: number, isStill = false)
   return one
 }
 const isOpen = ({ show }: Live): boolean => show?.read !== undefined
-/** The other one, if he is there and whole, and whether he grins: his eyes are the only arches that small. */
+/** The other one, if he is there and whole, and whether he grins: his eyes are the only arches that small, of three lines each. */
 const otherOf = (parts: readonly Part[]): { x: number; y: number; isGrinning: boolean } | undefined => {
-  const [x, y] = parts.find(([left, , w, h, color]) => left > 54 && w === 16 && h === 11 && color === CLAY) ?? []
+  const [x, y] = parts.find(([left, , w, h, color]) => left > 54 && w === 12 && h === 11 && color === DOG.coat.fur) ?? []
 
-  return x === undefined || y === undefined ? undefined : { x, y, isGrinning: parts.filter(([left, , w, h, color]) => left > 54 && w === 1 && h === 1 && color === INK).length === 6 }
+  return x === undefined || y === undefined ? undefined : { x, y, isGrinning: parts.filter(([left, , w, h, color]) => left > 54 && w * h === 0.5 && color === INK).length === 6 }
 }
 /** Has Claude go on, and answers how long it takes until his work is back, and how long the other one stands there grinning. */
 const goOn = ({ live, tell, play }: Film, act: Act, see?: (parts: Part[], live: Live) => void): { frames: number; grins: number } => {
@@ -284,9 +299,9 @@ test('the other Ollie stays small, is whole, and is only ever on the glass but f
     tell(mail(way))
     let seen = 0
     play(140, parts => {
-      const his = parts.filter(([x, , w, h, color]) => color === CLAY && x > 12 + 48 && w > 5 && h > 5)
-      his.forEach(([x, , w, h]) => expect([w <= 16, h <= 11, x >= 60 && x + w <= 92]).toEqual([true, true, true]))
-      if (his.some(([, , w, h]) => w === 16 && h === 11)) seen += 1
+      const his = parts.filter(([x, , w, h, color]) => color === DOG.coat.fur && x > 12 + 48 && w > 5 && h > 5)
+      his.forEach(([x, , w, h]) => expect([w <= 12, h <= 11, x >= 60 && x + w <= 92]).toEqual([true, true, true]))
+      if (his.some(([, , w, h]) => w === 12 && h === 11)) seen += 1
     })
     expect([turn, way, seen > 40, live.show]).toEqual([turn, way, true, undefined])
   }
@@ -332,7 +347,7 @@ test('a message to an agent gets to the right mini, which reads it, nods and typ
         frames += 1
         if (frames === 1) from = live.helpers[2]?.age ?? 0
         expect(live.helpers[2]?.age).toBe(from)
-        parts.filter(([x, , w, , color]) => x === 1 + INSET && w === 12 && color === CLAY).forEach(([, y]) => looks.add(y))
+        parts.filter(([x, , w, , color]) => x === 1 + INSET && w === 12 && isCoat(color)).forEach(([, y]) => looks.add(y))
       })
       expect([turn, frames > 35 && frames < 60, [...looks].sort(), readers(live), (live.helpers[2]?.age ?? 0) > from]).toEqual([turn, true, [37, 38], [], true])
       expect([live.scene, live.show, live.planes]).toEqual(['code', undefined, []])
@@ -513,12 +528,13 @@ test('clicked in the middle of a message he smiles once it is over, and a mini t
   const arm = (): Set<number> => {
     const heights = new Set<number>()
     click(7, 42)
-    play(24, parts => parts.filter(([x, , w, h, color]) => x === 13 + INSET && w === 2 && h === 2 && color === HAND).forEach(([, y]) => heights.add(y)))
+    play(24, parts => parts.filter(([x, , w, h, color]) => x >= 13 + INSET && x < HELPER_WIDTH && w <= 3 && h <= 2 && color === DOG.coat.shade).forEach(([, y]) => heights.add(y)))
     return heights
   }
-  expect(Math.min(...arm())).toBe(38)
+  // On the page it holds.
+  expect(Math.min(...arm())).toBe(39)
   play(60)
-  expect(Math.min(...arm()) < 38).toBe(true)
+  expect(Math.min(...arm()) < 39).toBe(true)
 })
 
 test('with motion turned down there is one still picture of it for a moment, and then his work', () => {

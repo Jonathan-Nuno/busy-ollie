@@ -169,13 +169,20 @@ export const press = (live: Live, room: number, event: ClientPointerEvent, draw:
 const ease = (p: number): number => (1 - Math.cos(Math.max(0, Math.min(1, p)) * Math.PI)) / 2
 /** How much is left of an arm or a look that was let go. */
 const fading = (since: number): number => Math.max(0, 1 - since / LET_GO)
-/** How high the arm is, in his pixels: up, a few swings and down again, like the wave he does by himself. */
-const armOf = ({ frames = -1, lasts, isWaving, letGo }: Hello): number => {
-  if (letGo !== undefined) return letGo.arm * fading(letGo.since)
-  if (!isWaving || frames < 0) return 0
-  const swing = frames < RAISE ? 0 : Math.sin(((frames - RAISE) / SWING) * Math.PI * 2)
+/** For how many frames his leg has been on its way up, or how many it still needs to get down. */
+const wayUp = ({ frames = -1, lasts, isWaving, letGo }: Hello): number =>
+  letGo !== undefined ? letGo.arm * fading(letGo.since) : isWaving && frames >= 0 ? Math.max(0, Math.min(frames, lasts - frames)) : 0
+/**
+ * How far a front leg is raised for it: up, a few swings and down again, like the wave he does by himself. It goes out to the
+ * side at up to 3 and from there up at up to 5, and gets as far in every frame on the way.
+ */
+const armOf = (hello: Hello): number => {
+  const { frames = -1, letGo } = hello
+  const [way, turns] = [wayUp(hello), RAISE / 2]
+  const up = way < turns ? (3 * way) / turns : 3 + (2 * (way - turns)) / turns
+  if (letGo !== undefined || frames < RAISE) return up
 
-  return ease(frames / RAISE) * ease((lasts - frames) / RAISE) * (7 + 2 * swing)
+  return Math.min(up, 7 + 2 * Math.sin(((frames - RAISE) / SWING) * Math.PI * 2))
 }
 /** How far the eyes have come round to whoever clicked, from 0 to 1. They leave just after the rest of him has stopped, and are back just before it goes on. */
 const turnOf = ({ frames = -1, lasts, letGo }: Hello): number => {
@@ -197,7 +204,7 @@ const advance = (one: Someone, now: number, isReady: boolean, mustGo: boolean, i
     // They go on from where they stopped.
     if (isPaused(hello)) one.rested = now - hello.at
     if (isOver || hello.frames === undefined) delete one.hello
-    else hello.letGo = { arm: armOf(hello), turn: turnOf(hello), since: 1, isAll: true }
+    else hello.letGo = { arm: Math.min(RAISE, wayUp(hello)), turn: turnOf(hello), since: 1, isAll: true }
   } else if (hello.frames !== undefined) hello.frames += 1
   else if (isReady || isStill) hello.frames = hello.zs === undefined ? 0 : -WAKING
 }
@@ -212,7 +219,7 @@ export const step = (live: Live, isStill: boolean): void => {
     if (live.idle !== undefined && live.idle !== idle) {
       // One of his idles is due. It isn't put off, so the arm comes down and he only smiles.
       const { frames = 0 } = hello
-      Object.assign(hello, { idle: live.idle, at: 0, isWaving: false, lasts: Math.max(SMILE, frames + TURN), letGo: { arm: armOf(hello), turn: 1, since: 0, isAll: false } })
+      Object.assign(hello, { idle: live.idle, at: 0, isWaving: false, lasts: Math.max(SMILE, frames + TURN), letGo: { arm: Math.min(RAISE, wayUp(hello)), turn: 1, since: 0, isAll: false } })
     }
     const own = idle === undefined ? timeOf(live) : live.idle === undefined ? Number.POSITIVE_INFINITY : live.idle.t + live.part
     const isReady = own >= at && live.silly === undefined && live.stop === undefined && (!isScreenAct(scene ?? 'idle') || live.isResting === true) && (scene !== 'compact' || hasMoment(live)) && (live.lids.shut === 0 || age >= LONGEST_WAIT)
@@ -284,26 +291,25 @@ const drawMini = (hello: Hello, isStill: boolean): boolean => {
   const { frames = -1, letGo } = hello
   const top = (paint.pup?.[1] ?? 0) - paint.drop
   const turn = isStill ? 0 : turnOf(hello)
-  const smile = (by: number): void =>
-    miniEyes().forEach(eye => {
+  const smile = (): void =>
+    miniEyes().forEach(q => {
       // That small, a smile would only be a smudge.
-      if (paint.isCoarse) return put(eye, top + 2, 1, 2, INK)
-      const q = eye - by
+      if (paint.isCoarse) return put(q, top + 2, 1, 2, INK)
       put(q - 1, top + 3, 1, 1, INK)
       put(q, top + 2, 1, 1, INK)
       put(q + 1, top + 3, 1, 1, INK)
     })
   if (isStill && frames >= 0) {
-    clicked.face?.(4, top + 2)
-    smile(0)
+    clicked.face?.(3, top + 2)
+    smile()
   }
   if (isStill) return frames >= 0
   clicked.lift?.(half(armOf(hello) / 2))
   // One that has just finished has its own smile.
   if (turn === 0 || letGo?.isAll === true) return false
-  clicked.face?.(half(4 - turn), top + 2)
-  if (turn === 1) smile(1)
-  else miniEyes().forEach(q => put(half(q - turn), top + 2, 1, 2, INK))
+  clicked.face?.(3, top + 2)
+  if (turn === 1) smile()
+  else miniEyes().forEach(q => put(q, top + 2, 1, 2, INK))
 
   return true
 }
@@ -317,7 +323,7 @@ export const greet = (live: Live, isStill: boolean): void => {
   if (!isGreeting(live)) return
   const { hello } = him
   // Still, he only smiles, and with one eye open he does nothing else.
-  if (hello !== undefined && !isStill && hello.isPeeking !== true) clicked.wave = Math.round(armOf(hello))
+  if (hello !== undefined && !isStill && hello.isPeeking !== true) clicked.wave = armOf(hello)
   const his = (left: number, y: number, gap: number): boolean => {
     if (hello === undefined) return false
     // His smile is drawn with his own eyes, which would come straight back here.

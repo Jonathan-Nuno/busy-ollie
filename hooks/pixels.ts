@@ -230,11 +230,8 @@ export const stamp = (x: number, y: number, rows: readonly string[], inks: Reado
     for (const run of row.matchAll(/([^.])\1*/g)) put(x + run.index / 2, y + j / 2, run[0].length / 2, 0.5, inks[run[1] ?? ''] ?? INK)
   })
 
-/**
- * Where a helper's eyes are as it turns to whoever clicked it, from its own left edge: one further right than it has them
- * while it faces us, which is how a pup is drawn. Drawn coarsely they are where they always are.
- */
-export const miniEyes = (): readonly [number, number] => (paint.isCoarse ? [3, 9] : [5, 10])
+/** Where a helper's eyes are, from its own left edge. It always faces us, so they stay there for whoever clicks it. */
+export const miniEyes = (): readonly [number, number] => (paint.isCoarse ? [3, 9] : [4, 9])
 
 // ---- Fur ----
 

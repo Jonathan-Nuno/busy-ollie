@@ -3,18 +3,16 @@ import { expect, mock } from 'claude-code/testing'
 
 import type { Act, Doing } from '../types'
 import { greet, isGreeting, press, step, typing } from './clicks'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { begin, betweenOf, dropOf, FINISH, FRAMES_PER_TICK, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { INSET } from './pixels'
+import { COATS, INK, INSET, isCoat } from './pixels'
 import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part, Scene } from './scenes'
 
 const BLUE = '#6aabf1'
-const CLAY = '#fdf8ea'
-const HAND = '#f0e2c4'
-const INK = '#1f1e1d'
 const LINE = '#9aa8a0'
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team'] as const
 const DESK = [...WORK, 'think', 'pause'] as const
@@ -64,7 +62,7 @@ const actor = (live: Live, room = 0, isStill = false): Actor => {
     clickHim: () => clickBody(bodyOf(now())),
     clickMini: id => {
       const left = (room - 1 - (live.helpers.find(helper => helper.id === id)?.place ?? 0)) * HELPER_WIDTH
-      clickBody(now().find(([x, , w, , color]) => w === 12 && color === CLAY && x > left && x < left + 2 + INSET))
+      clickBody(now().find(([x, , w, , color]) => w === 12 && isCoat(color) && x > left && x < left + 2 + INSET))
     },
   }
 }
@@ -92,10 +90,15 @@ const run = (one: Actor, frames: number): Part[][] => Array.from({ length: frame
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 /** All of him is to the left of this, and his screen to the right, with no minis. */
 const SCREENS_FROM = 54
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
+/** His body, or his head where he leans off his feet. Lying down he is wider. */
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w >= 24 && color === DOG.coat.fur)
+const COAT: readonly string[] = Object.values(DOG.coat)
+/** His face and his collar are to the left of his screen, which has those colors as well. An ear may reach beyond that. */
+const isHis = ([x, , , , color]: Part): boolean => COAT.includes(color) || (x < SCREENS_FROM && [INK, DOG.collar, DOG.tag, DOG.tongue].includes(color))
 /** What there is besides him: the screen, the bubble and anything he holds. */
-const rest = (parts: readonly Part[]): Part[] => parts.filter(([x, , , , color]) => x >= SCREENS_FROM || ![CLAY, HAND, INK].includes(color))
-const pieces = (parts: readonly Part[]): Part[] => parts.filter(([x, , , , color]) => x < SCREENS_FROM && [CLAY, HAND].includes(color))
+const rest = (parts: readonly Part[]): Part[] => parts.filter(part => !isHis(part))
+/** All of his fur. */
+const pieces = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => COAT.includes(color))
 /** Two eyes of three dots each, straight ahead on his face. */
 const isSmiling = (parts: readonly Part[], isAhead = true): boolean => {
   const body = bodyOf(parts)
@@ -105,15 +108,28 @@ const isSmiling = (parts: readonly Part[], isAhead = true): boolean => {
 
   return dots.length === 6 && (!isAhead || same(dots.map(([x]) => x), [at - 2, at, at + 2, at + 12, at + 14, at + 16]))
 }
-/** The top of his right arm. */
-const armOf = (parts: readonly Part[]): number => parts.findLast(([, , w, h, color]) => w === 5 && h === 4 && color === CLAY)?.[1] ?? 0
+/**
+ * The top of his right front paw. It is drawn last of all that is his, and has another color at its tip: across a paw that
+ * points up or down, and along one that points to the side. His ears are the same color, and far longer.
+ */
+const pawOf = (parts: readonly Part[]): number => {
+  const at = parts.findLastIndex(([, , , h, color]) => h <= 4 && color === DOG.coat.shade)
+  const [, tip = 0, , high = 0] = parts[at] ?? []
+  const [, leg, , , color] = parts[at - 1] ?? []
+  return high > 2 || (color === DOG.coat.fur && leg === tip) ? tip : tip - 2
+}
+/** Where that is as he stands there. */
+const DOWN = 44
+/** As high as he has it in the wave that he does by himself. */
+const UP = Math.min(...IDLES.flatMap(({ name, lasts }, which) => (name === 'Waves' ? Array.from({ length: lasts }, (_, t) => pawOf(frame('idle', 0, 0, undefined, undefined, 0, { which, t }))) : [])))
 const miniParts = (parts: readonly Part[], place: number, room: number): Part[] => {
   const left = (room - 1 - place) * HELPER_WIDTH
   return parts.filter(([x]) => x >= left && x < left + HELPER_WIDTH).map(([x, ...others]) => [x - left - INSET, ...others])
 }
-/** A mini's smile is the only thing it has in ink a whole dot high. */
+/** A mini's smile is the only thing it has in ink a whole dot high and wide. */
 const isMiniSmiling = (parts: readonly Part[]): boolean => parts.filter(([, , w, h, color]) => w === 1 && h === 1 && color === INK).length === 6
-const miniHand = (parts: readonly Part[]): number => parts.find(([, , w, h, color]) => w === 2 && h === 2 && color === HAND)?.[1] ?? 0
+/** Which piece is the paw that a mini waves with: its right one, which is in front of the rest of it. */
+const miniPaw = (parts: readonly Part[]): number => parts.findLastIndex(([x, , w, h, color]) => x > 12 && w <= 3 && h <= 2 && COATS.some(({ shade }) => shade === color))
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
 /** How big a step is: how many dots change from one frame to the next. Dots are half his pixels, as the minis move by halves. */
 const change = (a: readonly Part[], b: readonly Part[]): number => {
@@ -145,9 +161,10 @@ test('clicked while he stands about, he smiles and waves for one to two seconds,
   expect(isSmiling(seen[1] ?? [])).toBe(true)
   expect([smiles >= SECOND, smiles <= 2 * SECOND]).toEqual([true, true])
   // Up as high as in the wave he does by himself, with more than one swing, a little at a time, and down again.
-  const arms = seen.map(armOf)
+  const arms = seen.map(pawOf)
+  expect([UP < (bodyOf(standing)?.[1] ?? 0) + 6, pawOf(standing)]).toEqual([true, DOWN])
   const turns = arms.filter((y, i) => y !== arms[i - 1]).filter((y, i, path) => y < (path[i - 1] ?? 99) && y < (path[i + 1] ?? 99))
-  expect([Math.min(...arms), turns.length >= 2]).toEqual([27, true])
+  expect([Math.min(...arms), turns.length >= 2]).toEqual([UP, true])
   expect(Math.max(...arms.slice(1).map((y, i) => Math.abs(y - (arms[i] ?? y)))) <= 2).toBe(true)
   expect(same(seen.at(-1), standing)).toBe(true)
   expect(isGreeting(him.live)).toBe(false)
@@ -189,7 +206,7 @@ test('clicked while he ponders, he smiles and waves under his thought, which goe
     expect(same(rest(seen.at(-1) ?? []).filter(([, y]) => y < 28), rest(twin.next()).filter(([, y]) => y < 28))).toBe(true)
     expect((seen.at(-1) ?? []).some(([, , w, h]) => w === 20 && h === 10)).toBe(true)
   }
-  expect([seen.filter(parts => isSmiling(parts)).length >= SECOND, Math.min(...seen.map(armOf))]).toEqual([true, 27])
+  expect([seen.filter(parts => isSmiling(parts)).length >= SECOND, Math.min(...seen.map(pawOf))]).toEqual([true, UP])
   expect(same(seen.at(-1), twin.now())).toBe(true)
 })
 
@@ -204,7 +221,7 @@ test('clicked at any desk he looks straight out and smiles for about a second, h
         seen.push(him.next())
         // His screen and his thought don't know about it.
         const others = twin.next()
-        const beyond = (parts: readonly Part[]): Part[] => parts.filter(([x, y]) => x >= SCREENS_FROM || y < 14)
+        const beyond = (parts: readonly Part[]): Part[] => rest(parts).filter(([x, y]) => x >= SCREENS_FROM || y < 14)
         expect([computer, act, i, same(beyond(seen.at(-1) ?? []), beyond(others))]).toEqual([computer, act, i, true])
       }
       const smiles = seen.filter(parts => isSmiling(parts))
@@ -227,8 +244,8 @@ test('clicked in his sleep he opens his eyes, then waves, and stays awake: forty
     expect(isOpen(seen[0] ?? [])).toBe(true)
     // A short beat with his eyes just open, and only then the wave.
     const wave = seen.findIndex(parts => isSmiling(parts))
-    expect([wave >= 8, wave <= CAP, seen.slice(0, wave).every(parts => isOpen(parts) && armOf(parts) === 36)]).toEqual([true, true, true])
-    expect(Math.min(...seen.map(armOf))).toBe(27)
+    expect([wave >= 8, wave <= CAP, seen.slice(0, wave).every(parts => isOpen(parts) && pawOf(parts) === DOWN)]).toEqual([true, true, true])
+    expect(Math.min(...seen.map(pawOf))).toBe(UP)
     // His Zs go a little at a time.
     const left = [zs, ...seen.map(parts => parts.filter(([, , , , color]) => color === LINE).length)]
     expect([zs > 4, left.at(-1), left.slice(1).every((n, i) => (left[i] ?? 0) - n <= 1)]).toEqual([true, 0, true])
@@ -294,7 +311,7 @@ test('a clicked mini stops, looks straight out, smiles and waves, then types on 
       const elsewhere = [0, 1, 2].filter(place => place !== id)
       expect(elsewhere.every(place => same(miniParts(parts, place, room), miniParts(others, place, room)))).toBe(true)
       // He doesn't look up either.
-      const his = (all: Part[]): Part[] => all.filter(([x, , , , color]) => x >= room * HELPER_WIDTH && x < room * HELPER_WIDTH + SCREENS_FROM && [CLAY, HAND, INK].includes(color))
+      const his = (all: Part[]): Part[] => all.filter(([x, , , , color]) => x >= room * HELPER_WIDTH && x < room * HELPER_WIDTH + SCREENS_FROM && [...COAT, INK, DOG.collar, DOG.tag, DOG.tongue].includes(color))
       expect(same(his(parts), his(others))).toBe(true)
     }
     const smiles = seen.filter(isMiniSmiling)
@@ -303,11 +320,11 @@ test('a clicked mini stops, looks straight out, smiles and waves, then types on 
     const eyes = (smiles[5] ?? []).filter(([, , w, h, color]) => w === 1 && h === 1 && color === INK).map(([x]) => x)
     expect(Math.min(...eyes) - 1).toBe(13 - (Math.max(...eyes) + 1))
     // Its arm goes up beside its head, in the clear between it and its laptop, and nothing is drawn over it.
-    expect(Math.min(...smiles.map(miniHand)) <= 37).toBe(true)
+    expect(Math.min(...smiles.map(parts => parts[miniPaw(parts)]?.[1] ?? 99)) <= 37).toBe(true)
     smiles.forEach(parts => {
-      const at = parts.findIndex(([, , w, h, color]) => w === 2 && h === 2 && color === HAND)
-      const [x = 0, y = 0] = parts[at] ?? []
-      expect(parts.every(([left, top, w, h, color], i) => i === at || color === CLAY || left >= x + 2 || left + w <= x || top >= y + 2 || top + h <= y)).toBe(true)
+      const at = miniPaw(parts)
+      const [x = 0, y = 0, wide = 0, high = 0] = parts[at] ?? []
+      expect(parts.every(([left, top, w, h, color], i) => i === at || (i < at && COATS.some(coat => Object.values(coat).includes(color))) || left >= x + wide || left + w <= x || top >= y + high || top + h <= y)).toBe(true)
     })
     // It typed nothing meanwhile.
     const screen = (parts: readonly Part[]): string => JSON.stringify(parts.filter(([x, y]) => x >= 17 && y < 45))
@@ -322,7 +339,7 @@ test('a mini that is leaving, or still on its way up, ignores a click', () => {
   let ups = 0
   for (let i = 0; i < 12; i++) {
     const parts = team.next()
-    const top = parts.find(([x, , w, , color]) => x < room * HELPER_WIDTH && w === 12 && color === CLAY)
+    const top = parts.find(([x, , w, , color]) => x < room * HELPER_WIDTH && w === 12 && isCoat(color))
     if (top !== undefined) {
       team.click(top[0] + 6, top[1] + 0.5)
       ups += 1
@@ -333,7 +350,7 @@ test('a mini that is leaving, or still on its way up, ignores a click', () => {
   run(team, 30)
   hear(team.live, doing('team', [], 2))
   while (team.live.helpers.length > 0) {
-    if (team.now().some(([x, , w, , color]) => x < room * HELPER_WIDTH && w === 12 && color === CLAY)) team.clickMini(0)
+    if (team.now().some(([x, , w, , color]) => x < room * HELPER_WIDTH && w === 12 && isCoat(color))) team.clickMini(0)
     expect(isGreeting(team.live)).toBe(false)
     team.next()
   }
@@ -425,7 +442,7 @@ test('when work starts partway through, his arm is down within three frames and 
       for (const one of [him, twin]) one.skip(48)
       him.clickHim()
       let since = 0
-      let arm = 36
+      let arm = DOWN
       for (let i = 0; i < 90; i++) {
         if (i === after) for (const one of [him, twin]) hear(one.live, doing(to))
         const [parts, others] = [him.next(), twin.next()]
@@ -436,8 +453,8 @@ test('when work starts partway through, his arm is down within three frames and 
         if (since >= 3 && from !== 'command') expect([from, to, after, i, same(parts, others)]).toEqual([from, to, after, i, true])
         // Down in steps rather than all at once, allowing for how far he has ducked himself.
         const drop = Math.round(dropOf(him.live))
-        if ((since === 1 || since === 2) && from === 'idle') expect(armOf(parts) - drop - arm <= 4).toBe(true)
-        arm = armOf(parts) - drop
+        if ((since === 1 || since === 2) && from === 'idle') expect(pawOf(parts) - drop - arm <= 4).toBe(true)
+        arm = pawOf(parts) - drop
       }
     }
   }
@@ -446,18 +463,22 @@ test('when work starts partway through, his arm is down within three frames and 
 test('an idle that falls due during a wave starts on time, with his arm down in three frames and the smile going on', () => {
   const which = IDLES.findIndex(({ name }) => name === 'Has a coffee')
   for (const untilIdle of [0, 1, 4, 9, 14]) {
-    const live = calm(begin(doing('idle')))
-    live.untilIdle = untilIdle
-    live.lately = IDLES.map((_, i) => i).filter(i => i !== which)
-    const him = actor(live)
+    const [him, twin] = [0, 1].map(() => {
+      const live = calm(begin(doing('idle')))
+      live.untilIdle = untilIdle
+      live.lately = IDLES.map((_, i) => i).filter(i => i !== which)
+      return actor(live)
+    }) as [Actor, Actor]
+    const { live } = him
     him.clickHim()
     let since = 0
     let smiles = 0
     for (let i = 1; i <= 90; i++) {
-      const parts = him.next()
+      const [parts, others] = [him.next(), twin.next()]
       since += live.idle === undefined ? 0 : 1
       if (since === 1) expect(Math.ceil(i / 3)).toBe(untilIdle + 1)
-      if (since >= 4) expect(armOf(parts) >= 36).toBe(true)
+      // His mug is in that paw, and nothing else keeps it up.
+      if (since >= 4) expect([untilIdle, i, pawOf(parts)]).toEqual([untilIdle, i, pawOf(others)])
       smiles += isSmiling(parts) ? 1 : 0
     }
     expect([untilIdle, since > 0, smiles >= 25]).toEqual([untilIdle, true, true])
@@ -469,7 +490,7 @@ test('an idle that falls due during a wave starts on time, with his arm down in 
 /** The computer whose keyboard he hops about on. */
 const HOPS = 1
 /** Him and his face, without his screen. */
-const whole = (parts: readonly Part[]): Part[] => parts.filter(([x, , , , color]) => x < SCREENS_FROM && [CLAY, HAND, INK].includes(color))
+const whole = (parts: readonly Part[]): Part[] => parts.filter(isHis)
 /** The poses he goes through, each once, however long he holds it. */
 const path = (seen: readonly Part[][], of_: (parts: readonly Part[]) => Part[] = pieces): string[] => seen.map(parts => JSON.stringify(of_(parts))).filter((now, i, them) => now !== them[i - 1])
 
@@ -551,7 +572,7 @@ for (const id of [0, 1, 2]) {
       expect([...where, first >= 0 && first <= CAP + 3]).toEqual([...where, true])
       const all = [before, ...seen]
       // Its body is up, not leaning on a key, all the while.
-      expect(seen.slice(first, first + 40).every(parts => parts.some(([, y, w, , color]) => w === 12 && y === 37 && color === CLAY))).toBe(true)
+      expect(seen.slice(first, first + 40).every(parts => parts.some(([, y, w, , color]) => w === 12 && y === 37 && isCoat(color)))).toBe(true)
       expect([...where, Math.max(...steps(all)) <= most]).toEqual([...where, true])
       // Its little screen goes through just what it would have shown, only later.
       const screen = (parts: readonly Part[]): Part[] => parts.filter(([x, y]) => x >= 17 && y < 45)
@@ -561,7 +582,7 @@ for (const id of [0, 1, 2]) {
   })
 }
 
-test('his eyes and a mini\'s come round to whoever clicked a dot at a time, and go back the same way', () => {
+test('his eyes come round to whoever clicked a dot at a time, and go back the same way, and a mini looks straight out already', () => {
   /** Where the left eye goes while it is open, each place once. */
   const eyePath = (seen: readonly Part[][], w: number, h: number): number[] =>
     seen.map(parts => parts.find(part => part[2] === w && part[3] === h && part[4] === INK)?.[0] ?? -1).filter((x, i, all) => x !== all[i - 1])
@@ -574,7 +595,7 @@ test('his eyes and a mini\'s come round to whoever clicked a dot at a time, and 
   }
   const team = actor(calm(begin(doing('team', [0], 2))), 1)
   team.clickMini(0)
-  expect(eyePath(run(team, 52).map(parts => miniParts(parts, 0, 1)), 1, 2)).toEqual([4, 3.5, -1, 3.5, 4])
+  expect(eyePath(run(team, 52).map(parts => miniParts(parts, 0, 1)), 1, 2)).toEqual([4, -1, 4])
 })
 
 test('a blink in progress is finished, and never holds a click up for long', () => {
@@ -589,7 +610,8 @@ test('a blink in progress is finished, and never holds a click up for long', () 
 })
 
 test('with motion turned down, he and the minis only smile, for a second, right where they are', () => {
-  const eyeless = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => color !== INK)
+  // His tongue goes with his smile.
+  const eyeless = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => color !== INK && color !== DOG.tongue)
   const scenes: [Live, Scene][] = [[calm(begin(doing('idle'))), 'idle'], [calm(begin(doing('ponder'))), 'ponder'], [calm(begin(doing('command', [], HOPS))), 'command'], [asleep(), 'idle']]
   scenes.forEach(([live, scene]) => {
     const him = actor(live, 0, true)
@@ -648,7 +670,7 @@ test('out of usage he smiles over his cocoa, and woken he waves with his nightca
     him.skip(17)
     him.clickHim()
     const seen = run(him, 45)
-    expect([i, seen.some(parts => isSmiling(parts)), seen.every(has), Math.min(...seen.map(armOf)) >= 34]).toEqual([i, true, true, true])
+    expect([i, seen.some(parts => isSmiling(parts)), seen.every(has), Math.min(...seen.map(pawOf)) >= 34]).toEqual([i, true, true, true])
   }
   const snoring = actor(calm(begin(doing('spent'))))
   while (snoring.live.scene !== 'sleep') snoring.skip(3)
@@ -656,7 +678,7 @@ test('out of usage he smiles over his cocoa, and woken he waves with his nightca
   expect(has(snoring.now())).toBe(true)
   snoring.clickHim()
   const seen = run(snoring, 120)
-  expect([seen.every(has), Math.min(...seen.map(armOf)) <= 29, snoring.live.scene, snoring.live.cocoa]).toEqual([true, true, 'spent', 1])
+  expect([seen.every(has), Math.min(...seen.map(pawOf)) <= UP + 2, snoring.live.scene, snoring.live.cocoa]).toEqual([true, true, 'spent', 1])
 })
 
 test('with everyone waving at once it all stays inside its space and small enough to draw', () => {
@@ -733,9 +755,9 @@ test('a real press on him gets a smile, and the right button, hovering, letting 
     expect([floatColumns, body[0]]).toEqual([floatColumns, room * HELPER_WIDTH + 24])
     for (const button of ['right', 'middle'] as const) expect(await smilesAfter(onto(body, button))).toBe(false)
     for (const type of ['move', 'up', 'enter', 'leave'] as const) expect(await smilesAfter({ ...onto(body), type })).toBe(false)
-    // Just past his arm, over his head, between his feet, and where the minis would be.
+    // Just past his ear, over his head, beside his paw, and where the minis would be.
     const left = room * HELPER_WIDTH
-    for (const [x, y] of [[left + 53, 37], [left + 36, 20], [left + 29, 47], [left / 2 + 1, 40]] as const) expect([x, y, await smilesAfter(down(x, y))]).toEqual([x, y, false])
+    for (const [x, y] of [[left + 53, 37], [left + 36, 20], [left + 50, 47], [left / 2 + 1, 40]] as const) expect([x, y, await smilesAfter(down(x, y))]).toEqual([x, y, false])
     expect(await smilesAfter(onto(body))).toBe(true)
     await ui.unmount()
   }
@@ -779,7 +801,7 @@ test('a real press on any of several minis makes that one wave and no other, and
   for (const place of [0, 1, 2]) {
     const left = (room - 1 - place) * HELPER_WIDTH
     const its = (await drawn()).filter(([x]) => x >= left && x < left + HELPER_WIDTH)
-    const body = its.find(([, , w, , color]) => w === 12 && color === CLAY)
+    const body = its.find(([, , w, , color]) => w === 12 && isCoat(color))
     const laptop = its.find(([, , w, h]) => w === 16 && h === 13)
     if (body === undefined || laptop === undefined) throw new Error(`no mini at ${place}`)
     for (const part of [body, laptop]) {

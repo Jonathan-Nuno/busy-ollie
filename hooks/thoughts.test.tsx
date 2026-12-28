@@ -3,9 +3,11 @@ import { expect, mock } from 'claude-code/testing'
 
 import type { Act, Doing } from '../types'
 import { greet, press, step as answer, typing } from './clicks'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, hear, isMoving, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
+import { INK } from './pixels'
 import { deliver } from './post'
 import { COMPUTERS, frame, HEIGHT, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part } from './scenes'
@@ -39,11 +41,17 @@ const thinker = (now: Partial<Doing>): Live => {
 }
 const isWell = (parts: readonly Part[]): boolean =>
   parts.length < 160 && parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= WIDTH && y + h <= HEIGHT && [x, y, w, h].every(n => Number.isInteger(n * 2)))
+/** Him in his fur with his collar, his tongue, his nose and his mouth: one shape, or every line of his would count again as it goes along with him. */
+const HIS: readonly (string | undefined)[] = [...Object.values(DOG.coat), DOG.collar, DOG.tag, DOG.tongue]
+const isSnout = ([, , w, h, color]: Part): boolean => color === INK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
+const headOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur)
 /** How many of his pixels differ between two pictures. */
 const inks = new Map<string, number>()
 const gridOf = (parts: readonly Part[]): Int16Array => {
   const grid = new Int16Array(WIDTH * HEIGHT)
-  for (const [x, y, w, h, color] of parts) {
+  for (const part of parts) {
+    const [x, y, w, h] = part
+    const color = isSnout(part) || HIS.includes(part[4]) ? DOG.coat.fur : part[4]
     const ink = inks.get(color) ?? inks.size + 1
     inks.set(color, ink)
     for (let j = Math.round(y); j < Math.min(HEIGHT, Math.round(y + h)); j++) grid.fill(ink, j * WIDTH + Math.max(0, Math.round(x)), j * WIDTH + Math.min(WIDTH, Math.round(x + w)))
@@ -68,7 +76,7 @@ test('there are six, each a few calm seconds long, that start from his plain tho
     let most = 0
     let busiest = 0
     const isOff = (parts: readonly Part[]): boolean => {
-      const [side = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
+      const [side = 0] = headOf(parts) ?? []
       return parts.some(([x, , w, h, color]) => color === '#1f1e1d' && w === 2 && h === 4 && x < side + 40 && (x < side + 1 || x + w > side + 23))
     }
     play(live, lasts * 3 + 3, parts => {
@@ -122,7 +130,7 @@ test('the rain cloud is gray all over, also its two small ones beside a wide hat
     for (let computer = 0; computer < COMPUTERS; computer++) {
       const parts = frame('think', 99, computer, undefined, { helpers: [], room: 0 }, 0, undefined, false, { silly: { which: rains, t: 40, into: 1 }, outfit: { ...(hat !== undefined && { hat }) } })
       const grid = gridOf(parts)
-      const [side = 0, top = 0] = parts.findLast(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
+      const [side = 0, top = 0] = headOf(parts) ?? []
       const ink = inks.get(PALE)
       // Beside his head and over it, where nothing else is that color.
       const pale = Array.from({ length: top * 30 }, (_, i) => grid[Math.floor(i / 30) * WIDTH + side - 18 + (i % 30)]).filter(one => one === ink)
@@ -171,7 +179,7 @@ test('clicked in the middle of it, he puts it away and smiles, and nothing comes
     live.silly = { which: now.silly, t: 20 }
     let parts = step(live)
     // Somewhere on him, wherever that is now.
-    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
+    const [x = 0, y = 0, , h = 0] = headOf(parts) ?? []
     press(live, 0, { type: 'down', button: 'left', x: 0, y: 0, fine: { x: (x + 1) / PER_COLUMN, y: (y + h - 1) / PER_ROW } } as never, () => parts)
     live.untilSilly = Math.max(live.untilSilly, 0)
     let smiled = 0
