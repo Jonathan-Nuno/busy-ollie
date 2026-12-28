@@ -4,10 +4,12 @@ import type { MockClock } from 'claude-code/testing'
 
 import type { Act, Doing } from '../types'
 import { actForTool } from './acts'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { begin, betweenOf, dropOf, FINISH, hear, idleOf, isMoving, move, PAUSE_FOR, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
+import { COATS, INK } from './pixels'
 import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, restOf, WIDTH } from './scenes'
 import type { Helper, Part, Scene } from './scenes'
 
@@ -151,17 +153,16 @@ test('no screen ever jumps: each one goes on for good without starting over', ()
 })
 
 test('his hands and his hopping never jump, at any computer', () => {
-  const CLAY = '#fdf8ea'
-  const HAND = '#f0e2c4'
   for (let computer = 0; computer < COMPUTERS; computer++) {
     for (const act of ['command', 'read'] as const) {
       const seen = new Set<string>()
-      // His body, and his hands from left to right.
+      // His body, and his two front paws from left to right. His ears are the same color as those, and far longer.
       const at = (t: number): number[][] =>
         frame(act, t, computer)
-          .filter(([, , w, h, color]) => (color === CLAY && w === 24) || (color === HAND && w === 4 && h === 4))
-          .map(([x, y, w, h]) => [w, x, y + (w === 24 ? h : 0)])
+          .filter(([, , w, h, color]) => (color === DOG.coat.fur && w === 24) || (color === DOG.coat.shade && h <= 4))
+          .map(([x, y, w]) => [w, x, y])
       let before = at(0)
+      expect([computer, act, before.length]).toEqual([computer, act, 3])
       for (let t = 1; t <= 400; t++) {
         const after = at(t)
         expect(after.length).toBe(before.length)
@@ -177,12 +178,25 @@ test('his hands and his hopping never jump, at any computer', () => {
   }
 })
 
+/**
+ * What each of them is made of, by whose fur it is. Everybody counts as one shape, he with his collar and his tongue, or
+ * every line of him that goes along with him would count again.
+ */
+const own = new Map<string, string>([
+  ...COATS.flatMap(({ fur, shade, rim, muzzle }) => [shade, rim, muzzle, fur].map((color): [string, string] => [color, fur])),
+  ...[DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
+])
+/** His nose and the line of his mouth, which go along with him as well. His eyes count: they also move by themselves. */
+const isSnout = ([, , w, h, color]: Part): boolean => color === INK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
+/** A helper's collar goes along with it as his does. It has the color of its bar, so it is known by its shape. */
+const isCollar = ([, , w, h]: Part): boolean => w === 12 && h === 1.5
 /** Two frames of him alone, by how many of his pixels differ. */
 const differenceOf = (a: readonly Part[], b: readonly Part[]): number => {
   const dots = (parts: readonly Part[]): string[] => {
     const all = Array.from({ length: WIDTH * 2 * HEIGHT * 2 }, () => '')
-    for (const [x, y, w, h, color] of parts) {
-      for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) all.fill(color, j * WIDTH * 2 + Math.round(x * 2), j * WIDTH * 2 + Math.round((x + w) * 2))
+    for (const part of parts) {
+      const [x, y, w, h, color] = part
+      for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) all.fill(isSnout(part) || isCollar(part) ? DOG.coat.fur : (own.get(color) ?? color), j * WIDTH * 2 + Math.round(x * 2), j * WIDTH * 2 + Math.round((x + w) * 2))
     }
     return all
   }
@@ -466,9 +480,10 @@ test('he finishes what he is at before he moves on, soon enough, and nothing is 
 })
 
 test('the hopper lands before he stops to think, and hops on from the same key', () => {
-  const LANDED = 36
+  // On top of the keys, down to which he goes.
+  const LANDED = 40
   const body = (parts: readonly Part[]): [number, number] => {
-    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === '#fdf8ea') ?? []
+    const [x = 0, y = 0, , h = 0] = parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur) ?? []
     return [x - MOST_HELPERS * HELPER_WIDTH, y + h]
   }
   const keys = new Set<number>()

@@ -2,6 +2,7 @@ import { expect } from 'claude-code/testing'
 
 import type { Doing, Everyone, Spent } from '../types'
 import { greet, press, step } from './clicks'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { begin, betweenOf, dropOf, FRAMES_PER_TICK, goOnMoving, hear, idleOf, isMoving, move, stillOf, stillTimeOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
@@ -65,14 +66,17 @@ const film = (from: Doing, { room = 0, isStill: startsStill = false, wears = NOB
   }
 }
 /** What there is to see of a drawing, a color for each half of his pixels. */
+const COAT: readonly (string | undefined)[] = Object.values(DOG.coat)
 const dotsOf = (parts: readonly Part[], width = WIDTH): (string | undefined)[] => {
   const dots: (string | undefined)[] = Array.from({ length: width * 2 * HEIGHT * 2 })
   for (const [x, y, w, h, color] of parts) for (let j = Math.round(y * 2); j < Math.round((y + h) * 2); j++) dots.fill(color, j * width * 2 + Math.round(x * 2), j * width * 2 + Math.round((x + w) * 2))
   return dots
 }
 const isInside = (parts: readonly Part[], width = WIDTH): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= HEIGHT)
+/** He counts as one shape, or every line in his fur would count again as it goes along with him. */
 const differ = (a: readonly Part[], b: readonly Part[]): number => {
-  const [one, other] = [dotsOf(a), dotsOf(b)]
+  const inOne = (parts: readonly Part[]): Part[] => parts.map(([x, y, w, h, color]) => [x, y, w, h, COAT.includes(color) ? DOG.coat.fur : color])
+  const [one, other] = [dotsOf(inOne(a)), dotsOf(inOne(b))]
   return one.reduce((sum, dot, i) => sum + (dot === other[i] ? 0 : 0.25), 0)
 }
 /** A page on its way up, with a bit of the desk between it and the next, and the most that changes then from one picture to the next. */

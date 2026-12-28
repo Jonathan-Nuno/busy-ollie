@@ -276,7 +276,7 @@ const trip = (t: number, free: number): void => {
   const dx = tripAt(t, free)
   const isStumbling = isIn(t, TRIPS, LANDS - 2)
   const over = ease(t, TRIPS - 1, TRIPS + 3) - ease(t, LANDS - 3, LANDS)
-  const flail = isStumbling ? 3 * wave(t, 2.5) * over : 0
+  const flail = isStumbling ? 2.5 * wave(t, 2.5) * over : 0
   // It never happened. He looks to see whether anyone saw, has a word with the floor, and whistles all the way home.
   const ex = isIn(t, 1, TRIPS) ? -3 : isIn(t, 54, 60) ? -3 : isIn(t, 61, 67) ? 3 : isIn(t, 69, 75) ? 3 : isIn(t, GOES_HOME - 1, 107) ? 3 : 0
   // The notes come up behind him, or they would go over the ribbon of a headband.

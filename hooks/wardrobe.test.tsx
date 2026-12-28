@@ -4,6 +4,7 @@ import { expect, mock } from 'claude-code/testing'
 import type { Act, Doing, Everyone, Look as Outfit } from '../types'
 import { greet, isGreeting, press, step, typing } from './clicks'
 import { TRY } from './cases'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { opens } from './mail'
 import { begin, betweenOf, dropOf, DUCK, FINISH, FRAMES_PER_TICK, hear, idleOf, move, stillOf, tick, timeOf } from './motion'
@@ -15,7 +16,7 @@ import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, HOPPER, JUMP, MOST_HELPERS, PER
 import type { Part, Scene } from './scenes'
 import { dress, everyoneFrom, favouritesFrom, isSameEveryone, isSameLook, NOBODY, WARDROBE } from './wardrobe'
 
-const [CLAY, GOLD, INK] = ['#fdf8ea', '#f2bd4b', '#1f1e1d'] as const
+const [GOLD, INK] = ['#f2bd4b', '#1f1e1d'] as const
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team', 'stuck'] as const
 const HAT: Outfit = { hat: 'santa' }
 const ALL: Outfit = { hat: 'santa', clothes: 'football', accessory: 'shades' }
@@ -104,7 +105,12 @@ const calm = (live: Live): Live => {
   return live
 }
 const asleep = (act: Act = 'idle', outfit: Outfit = {}): Live => Object.assign(calm(begin(doing(act), alone(outfit))), { scene: 'sleep', wanted: 'sleep', since: 80, aloft: 6 })
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
+/** His body, or his head where he leans off his feet. Lying down he is wider. */
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(([, , w, , color]) => w >= 24 && color === DOG.coat.fur)
+/** The paw of his that was drawn last: the one he waves with, once it is up. His ears are the same color, and far longer. */
+const pawAt = (parts: readonly Part[]): number => parts.findLastIndex(([, , , h, color]) => h <= 4 && color === DOG.coat.shade)
+/** Beside his face, over his collar. */
+const isUp = (parts: readonly Part[]): boolean => (parts[pawAt(parts)]?.[1] ?? HEIGHT) < (bodyOf(parts)?.[1] ?? 0) + 6
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => [x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
 /** Every scene he may be in, at every computer that makes a difference. */
 const SITUATIONS: readonly (readonly [Act, number])[] = [...(['idle', 'ponder', 'spent'] as const).map(act => [act, 0] as const), ...([...WORK, 'think', 'pause', 'lost'] as const).flatMap(act => [0, 1, 2, 3, 4].map(computer => [act, computer] as const))]
@@ -252,11 +258,17 @@ test('what goes where from back to front: his clothes, what is around his neck, 
       frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit: all, cap: 0 })
       order.length = 0
       frame('idle', 0, 0, undefined, undefined, 0, undefined, false, { outfit: all, cap: 0 })
-      expect(order).toEqual(['arm', 'arm', 'body', 'neck', 'head', 'face'])
+      // Standing there he has nothing at his sides, and so no sleeve.
+      expect(order).toEqual(['body', 'neck', 'head', 'face'])
+      // A leg that is up goes in front of him, sleeve and all.
+      order.length = 0
+      frame('idle', 0, 0, undefined, undefined, 0, { which: IDLES.findIndex(({ name }) => name === 'Stretches'), t: 20 }, false, { outfit: all, cap: 0 })
+      expect([order.filter(one => one !== 'arm'), order.filter(one => one === 'arm').length, order.indexOf('arm') > order.indexOf('neck')]).toEqual([['body', 'neck', 'head', 'face'], 2, true])
       // Under his nightcap there is no other hat, and out of it nothing is left on for the next picture.
       order.length = 0
       frame('spent', 0, 0, undefined, undefined, 0, undefined, false, { outfit: all, cap: 1 })
-      expect(order).toEqual(['arm', 'arm', 'body', 'neck', 'face'])
+      // In one paw he has his cocoa, which he holds up in front of him.
+      expect(order).toEqual(['body', 'neck', 'face', 'arm'])
       order.length = 0
       frame('idle', 0, 0)
       expect(order).toEqual([])
@@ -275,15 +287,17 @@ test('all that is on his arm goes up with it when he waves, however many pieces 
       const him = actor(calm(begin(doing('idle'), alone(outfit))))
       him.run(3)
       him.point('down', 36, 30, 'left')
-      let highest = 99
+      let ups = 0
       him.run(60, parts => {
-        const at = parts.findLastIndex(([, , w, h, color]) => w === 5 && h === 4 && color === CLAY)
+        // With the leg down there is no sleeve.
+        if (!isUp(parts)) return
+        ups += 1
+        const at = pawAt(parts)
         const y = parts[at]?.[1] ?? 0
-        highest = Math.min(highest, y)
-        // And one more goes on down to his shoulder.
-        expect([outfit, parts.slice(at + 1, at + 2 + pieces).filter(([, top, w, h]) => top === y && w <= 3 && h === 4).length]).toEqual([outfit, pieces])
+        // The half pixel is what a sleeve lies lower than the paw, as it is cut in whole ones.
+        expect([outfit, parts.slice(at + 1, at + 2 + pieces).filter(([, top, w, h]) => top - y >= 0 && top - y <= 0.5 && w <= 3 && h === 4).length]).toEqual([outfit, pieces])
       })
-      expect(highest <= 28).toBe(true)
+      expect(ups > 20).toBe(true)
     }
   })
 })
@@ -683,8 +697,8 @@ test('real right-clicks and whatever else is sent to his hooks change nothing ab
   await fresh.advance(100)
   await pressOn(fresh, 'left')
   await fresh.advance(700)
-  // His arm is up.
-  expect((await seenIn(fresh)).some(([, y, w, h, color]) => w === 5 && h === 4 && color === CLAY && y < 33)).toBe(true)
+  // His paw is up.
+  expect([isUp(before), isUp(await seenIn(fresh))]).toEqual([false, true])
   await fresh.unmount()
 })
 
