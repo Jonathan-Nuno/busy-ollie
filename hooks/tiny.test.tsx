@@ -4,10 +4,11 @@ import { expect, mock } from 'claude-code/testing'
 import type { Doing, Everyone, Look } from '../types'
 import { ACCESSORIES, CLOTHES, HATS } from './costumes'
 import { CREWS } from './crews'
+import { DOG } from './dog'
 import { begin, betweenOf, DUCK, dropOf, hear, isMoving, move, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
-import { CLAY, INK, INSET, LEFT } from './pixels'
+import { INK, INSET, isCoat, LEFT } from './pixels'
 import { deliver } from './post'
 import { register } from './register'
 import { computerAt, COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
@@ -61,17 +62,23 @@ const withTiny = (tiny: readonly Tiny[], wears?: Look): { parts: Part[]; added: 
 }
 const TWO: readonly Tiny[] = [{ id: 1, of: 0, age: 1, seat: 0 }, { id: 2, of: 0, age: 1, seat: 1 }]
 
-test('each is a little Ollie with a hat of its own color, clear of the other, in its mini’s own space', () => {
+/** The bodies of them: six wide, in the coat of the mini each sits with. */
+const bodiesOf = (parts: readonly Part[]): Part[] => parts.filter(([, , w, h, color]) => w === 6 && h > 3 && isCoat(color))
+
+test('each is a little Ollie with a collar of its own color, clear of the other, in its mini’s own space', () => {
   const { added } = withTiny(TWO)
-  const bodies = added.filter(([, , w, h, color]) => w === 6 && h > 3 && color === CLAY)
+  const bodies = bodiesOf(added)
   expect(bodies).toHaveLength(2)
   const [left = 0, right = 0] = bodies.map(([x]) => x)
-  // A whole pixel between the arm of one and that of the other.
+  // A whole pixel between the ear of one and that of the other.
   expect(right - 0.5 - (left + 6.5)).toBe(1)
   expect(added.filter(([, , w, , color]) => w === 1 && color === INK)).toHaveLength(4)
-  expect(new Set(added.filter(([, , w, h]) => w === 4 && h === 1).map(([, , , , color]) => color)).size).toBe(2)
+  // A thin collar under the face of each, in the color of its bar.
+  const collars = bodies.map(([x, y]) => added.filter(([left, top, w, h, color]) => left >= x && left + w <= x + 6 && top > y + 2 && w > h && color !== INK && !isCoat(color) && color !== DOG.coat.rim).map(([, , , , color]) => color))
+  expect(collars).toEqual([['#2f8560'], ['#6aabf1']])
   // They sit on the laptop's upper edge, with only their feet over it.
-  for (const [, y, , h, color] of added) expect(y + h <= (color === CLAY ? 33.5 : 32)).toBe(true)
+  const paws = added.filter(([, y, , h]) => y + h > 32)
+  expect([paws.length > 0, paws.every(([, y, w, h, color]) => y >= 32 && w <= 2 && y + h <= (color === DOG.coat.rim ? 34 : 33.5))]).toEqual([true, true])
   expect(isInside(added, HELPER_WIDTH) && isSharp(added)).toBe(true)
 })
 
@@ -133,14 +140,14 @@ test('they come up one after the other once their mini is there, two at a time, 
   hear(live, at({ tiny: of(0, 2, 3) }))
   let hopped = Infinity
   play(live, 75, 2, parts => {
-    hopped = Math.min(hopped, ...parts.filter(([, , w, h, color]) => w === 6 && h > 3 && color === CLAY).map(([, y]) => y))
+    hopped = Math.min(hopped, ...bodiesOf(parts).map(([, y]) => y))
   })
   expect([seen(live).sort(), hopped < 25, live.tiny.length]).toEqual([[2, 3], true, 2])
   // One fails and one is stopped, and neither has anything to hop about.
   hear(live, at({ tiny: [], cut: [{ id: 2, how: 'failed' }, { id: 3, how: 'stopped' }] }))
   hopped = Infinity
   play(live, 60, 2, parts => {
-    hopped = Math.min(hopped, ...parts.filter(([, , w, h, color]) => w === 6 && h > 3 && color === CLAY).map(([, y]) => y))
+    hopped = Math.min(hopped, ...bodiesOf(parts).map(([, y]) => y))
   })
   expect([live.tiny, hopped >= 27, isMoving(live)]).toEqual([[], true, false])
 })
@@ -429,7 +436,7 @@ test('with motion turned down one that is done just goes, and doesn’t hop', as
   await ui.advance(2000)
   /** How far up its body is, if it is there. */
   const top = async (): Promise<number | undefined> => {
-    const one = (await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => props.backgroundColor === '#fdf8ea' && Math.abs(Number(props.width) - 6 / PER_COLUMN) < 0.02 && Math.abs(Number(props.height) - 5 / PER_ROW) < 0.01)
+    const one = (await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => isCoat(String(props.backgroundColor)) && Math.abs(Number(props.width) - 6 / PER_COLUMN) < 0.02 && Math.abs(Number(props.height) - 5 / PER_ROW) < 0.01)
     return one && Math.round(Number(one.props.top) * PER_ROW * 2) / 2
   }
   const sits = await top()
