@@ -1,4 +1,4 @@
-import { BLUE, body, CLAY, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, HAND, hand, INK, legs, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times, within } from './pixels'
+import { BLUE, body, clicked, dressed, ease, edge, eyes, fur, GOLD, GRAY, GREEN, hand, INK, laid, legs, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times, within } from './pixels'
 import type { Look } from './pixels'
 import type { Kind, Turn } from './repertoire'
 
@@ -53,14 +53,14 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   ;([2, 6, 16, 20] as const).forEach((q, i) => {
     const x = 12 + dx * into + q + Math.round((slid[i] ?? 0) * into)
     const up = Math.round((feet[i] ?? 0) * into)
-    r(x, 43, 2, 5 - up, CLAY)
+    fur(x, 43, 2, 5 - up)
     shoe?.(x, up)
   })
   const lies = flat * into
   /** Somewhere on him as he stands, on its way to where it is as he lies there. */
   const to = (stands: number, down: number): number => stands + (down - stands) * lies
   const top = Math.round(to(28 + give, 40))
-  if (lies > 0.5) [41, 45].forEach(y => r(36 + at, y, (lies - 0.5) * 12, 2, CLAY))
+  if (lies > 0.5) [41, 45].forEach(y => fur(36 + at, y, (lies - 0.5) * 12, 2))
   stub(8 + at, to(36 - left * into + give, 44))
   // This one is under him then.
   stub(to(35, 29) + at, to(36 - right * into + give, 44), true)
@@ -116,6 +116,8 @@ export const turnedFace = (x: number, left: number, y: number, gap: number): voi
 export const turning = (slide: number, pose: Pose = {}): void => {
   const dx = Math.round((pose.dx ?? 0) * paint.into)
   const high = 32 + Math.round((pose.squash ?? 0) * paint.into)
+  // Whoever he waved at no longer has his face, so that arm is down at once.
+  clicked.wave = 0
   paint.turned = Math.round(slide)
   him({ ...pose, look: 'none' })
   turnedFace(12 + dx, 16 + dx, high, 14)
@@ -415,8 +417,8 @@ export const IDLES: readonly Pastime[] = [
       stub(35, 35 + down, true)
       body(12, Math.min(31, 28 + down), down === 4 ? 17 : 16)
       if (down === 4) {
-        r(14, 46, 5, 2, HAND)
-        r(29, 46, 5, 2, HAND)
+        fur(14, 46, 5, 2, 1)
+        fur(29, 46, 5, 2, 1)
       }
       eyes(16 + (isIn(t, 30, 50) ? -2 : isIn(t, 58, 74) ? 2 : 0) * paint.into, Math.min(35, 32 + down), 'open', 14)
     },
@@ -601,7 +603,7 @@ export const IDLES: readonly Pastime[] = [
       const isAt = isIn(t, 2, 76)
       him({ ex: isAt ? 3 : 0, ey: isAt ? 2 : 0, right: has })
       thing(() => {
-        r(42 + sweep * 0.4, y, 1, 16, RUSSET)
+        ;[paint.tool] = laid(() => r(42 + sweep * 0.4, y, 1, 16, RUSSET))
         r(40 + sweep, y + 16, 6, 2, GRAY)
         r(39 + sweep, y + 18, 8, 3, GOLD)
         hand(39 + sweep * 0.3, y + 8)

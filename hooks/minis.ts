@@ -1,6 +1,6 @@
 import type { Look } from '../types'
 import { ACCESSORIES, CLOTHES, HATS, lineAround, lined, picture, sleeve, smallYearBand, YEAR } from './costumes'
-import { BLUE, CLAY, drawnBy, dressed, GOLD, LINE, onMini, paint, PAPER, put, r, RED, within } from './pixels'
+import { BLUE, drawnBy, dressed, fur, GOLD, LINE, onMini, paint, PAPER, put, r, RED, within } from './pixels'
 
 /**
  * How a mini wears his things. It is half his size, so they are drawn half as big, and what would be too fine to make out
@@ -173,8 +173,8 @@ export const worn = (look: Look = {}): Worn | undefined => {
 }
 /** Its legs, from its own left edge, some of them up as it takes a step. Drawn coarsely it has two, as wide as a character, or its eyes above them would be holes. */
 export const miniLegs = (x: number, stride = 0): void => {
-  if (paint.isCoarse) [1, 9].forEach((q, i) => r(x + q, 45, 4, stride === i + 1 ? 1 : 3, CLAY))
-  else [2, 4, 9, 11].forEach((q, i) => r(x + q, 45, 1, 3 - (stride > 0 && i % 2 === stride - 1 ? 1 : 0), CLAY))
+  if (paint.isCoarse) [1, 9].forEach((q, i) => fur(x + q, 45, 4, stride === i + 1 ? 1 : 3))
+  else [2, 4, 9, 11].forEach((q, i) => fur(x + q, 45, 1, 3 - (stride > 0 && i % 2 === stride - 1 ? 1 : 0)))
 }
 /** The little hat of one with nothing on, in the color of its bar. Drawn coarsely it comes down over its ears, or there would be nothing left of it. */
 export const ownHat = (x: number, top: number, color: string): void => {

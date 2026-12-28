@@ -3,7 +3,7 @@ import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
 import { miniLegs, ownHat } from './minis'
 import type { Worn } from './minis'
-import { ACCENT, BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
+import { ACCENT, BLUE, body, clicked, drawnBy, dressed, ease, eyes, fur, GOLD, GRAY, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, pupBody, put, r, RED, stub, times } from './pixels'
 import type { Look, Part } from './pixels'
 
 /**
@@ -192,16 +192,16 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     [0, top + 4 - 3 * shrug],
     [12, top + 4 - (isReaching ? 3 : 3 * shrug)],
   ].forEach(([x = 0, y = 0]) => {
-    r(x + nudge, y, 2, 2, CLAY)
+    fur(x + nudge, y, 2, 2)
     worn?.arm((x > 0 ? 13 : 0) + nudge, Math.round(y), x > 0)
     worn?.side((x > 0 ? 13 : 0) + nudge, Math.round(y) + 2, top + 5, x > 0)
   })
-  r(1 + nudge, top, 12, 46 - top, CLAY)
+  pupBody(1 + nudge, top, 46 - top)
   if (worn === undefined) ownHat(1 + nudge, top, hat)
   worn?.body(1 + nudge, top, 46)
   if (u < 11) {
     const [x, y] = isReaching ? [14, 38] : [13, 41]
-    r(x + nudge, y, 2, 2, HAND)
+    fur(x + nudge, y, 2, 2, 1)
     worn?.arm(x + nudge, y, true)
   }
   // At its laptop, and then at him.
@@ -341,8 +341,8 @@ const perched = (top: number, sit: number, air: number, look: Look, ex: number, 
     stub(8, 36 + down - arms)
     stub(35, 36 + down - arms, true)
     body(12, 28 + down, 20 - down)
-    r(14, 47, 5, 2, HAND)
-    r(29, 47, 5, 2, HAND)
+    fur(14, 47, 5, 2, 1)
+    fur(29, 47, 5, 2, 1)
     eyes(16 + ex, 32 + down + ey, look, 14)
   }
   paint.drop = drop

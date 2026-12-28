@@ -1,4 +1,4 @@
-import { body, dressed, ease, eyes, GRAY, GREEN, HAND, INK, legs, LINE, MINT, paint, PALE, PAPER, r, RED, stub, within } from './pixels'
+import { body, dressed, ease, eyes, fur, GRAY, GREEN, INK, legs, LINE, MINT, paint, PALE, PAPER, r, RED, stub, within } from './pixels'
 import type { Look } from './pixels'
 import { pickPlace } from './repertoire'
 import type { Chosen, Kind, Turn } from './repertoire'
@@ -47,7 +47,7 @@ const climbsUp = (t: number): void => {
       paint.drop -= down
     }
   }
-  if (grip > 0) [6, 37].forEach(x => r(x, 48 - grip, 5, 3, HAND))
+  if (grip > 0) [6, 37].forEach(x => fur(x, 48 - grip, 5, 3, 1))
 }
 
 const dropsIn = (t: number): void => {

@@ -1,4 +1,4 @@
-import { CLAY, HEIGHT, HELPER_WIDTH, INK, PALE, WIDTH } from './pixels'
+import { HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
 import type { Part } from './pixels'
 
 // How he is drawn in a terminal, which only has characters: his rectangles, at half their size, as rows of small blocks.
@@ -137,13 +137,14 @@ const groupsOf = (mask: number): number[] => {
  */
 const openBlock = (dots: readonly Dot[], hasEye: boolean): Run => {
   // An eye at the edge of his face would be gone, under the rim of a hat as well, or a dot of his thought, so they are left open.
-  const shown = hasEye || dots.includes(CLAY) || dots.includes(PALE) ? dots.map(dot => (dot === INK ? undefined : dot)) : dots
+  const shown = hasEye || dots.some(isCoat) || dots.includes(PALE) ? dots.map(dot => (dot === INK ? undefined : dot)) : dots
   const colorOf = (group: number): string | undefined => {
     const its = shown.map((dot, i) => (((group >> i) & 1) === 1 ? dot : undefined))
     const lit = its.map(dot => (dot === undefined || isDark(dot) ? undefined : dot))
     const top = lit.findIndex(dot => dot !== undefined) & ~1
-    const isUnder = lit.includes(CLAY) && !lit.slice(top, top + 2).includes(CLAY)
-    const all = lit.every(dot => dot === undefined) ? its : isUnder ? lit.filter(dot => dot !== CLAY) : lit.includes(CLAY) ? [CLAY] : lit
+    const his = lit.filter(isCoat)
+    const isUnder = his.length > 0 && !lit.slice(top, top + 2).some(isCoat)
+    const all = lit.every(dot => dot === undefined) ? its : isUnder ? lit.filter(dot => !isCoat(dot)) : his.length > 0 ? his : lit
 
     return nearest(all.filter(dot => dot !== undefined))
   }

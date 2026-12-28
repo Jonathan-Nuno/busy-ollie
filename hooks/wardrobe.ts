@@ -1,6 +1,6 @@
 import type { Everyone, Look } from '../types'
 import { ACCESSORIES, CLOTHES, HATS, lineAround, lined } from './costumes'
-import { CLAY, cutFor, drawnBy, dressed, edge, half, HEIGHT, LINE, paint, PAPER, put, r, RED, times, within } from './pixels'
+import { cutFor, drawnBy, dressed, edge, half, HEIGHT, LINE, paint, PAPER, put, r, RED, times, within } from './pixels'
 import type { Part, View } from './pixels'
 
 /**
@@ -269,7 +269,9 @@ export const sew = (): void => {
   const [high, left, right] = shoulders
   // From the last to the first, so that the others are still where they were.
   for (const [at, count] of sleeves.reverse()) {
-    const [x, y, w, h, color] = paint.parts[at] ?? [0, HEIGHT, 0, 0, CLAY]
+    const sleeve = paint.parts[at]
+    if (sleeve === undefined) continue
+    const [x, y, w, h, color] = sleeve
     const from = Math.max(x < left ? x : right, 0)
     const wide = (x < left ? left : x + w) - from
     const long = Math.min(HEIGHT, high) - (y + h)

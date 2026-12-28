@@ -1,5 +1,5 @@
 import type { Cut } from '../types'
-import { CLAY, INK, put, times, within } from './pixels'
+import { fur, INK, onMini, put, times, within } from './pixels'
 
 /**
  * The agents of an agent of his: a tiny Clawd each, a quarter of his size, who sits on the laptop of the mini it belongs to
@@ -34,15 +34,17 @@ export const tinyAt = ({ id, age, seat, drop = 0, leaving, cut, isBlinking }: Ti
   within(x - 1, 0, x + 7, EDGE, () => {
     put(x + 2, top - 2, 2, 1, color)
     put(x + 1, top - 1, 4, 1, color)
-    put(x, top, 6, 5, CLAY)
-    const arm = top + (isCut ? 1 : 2.5)
-    // Only half a pixel of each shows, or two next to each other would hold hands.
-    put(x - 0.5, arm, 0.5, 1, CLAY)
-    put(x + 6, arm, 0.5, 1, CLAY)
+    onMini(x, top, () => {
+      fur(0, 0, 12, 10)
+      const arm = isCut ? 2 : 5
+      // Only half a pixel of each shows, or two next to each other would hold hands.
+      fur(-1, arm, 1, 2)
+      fur(12, arm, 1, 2)
+    })
     ;[1, 4].forEach(q => (isBlinking === true || !isBusy ? put(x + q - 0.5, top + 2, 1.5, 0.5, INK) : put(x + q, top + 1.5, 1, 1.5, INK)))
   })
   // Its feet are in front of the laptop, one a little further up than the other as they swing.
   if (drop > 0) return
   const swings = isBusy ? Math.floor(t / 9) % 3 : 0
-  times(2, i => put(x + 1 + i * 3, Math.min(top + 5, EDGE), 1, 1.5 - (swings === i + 1 ? 0.5 : 0), CLAY))
+  onMini(x, Math.min(top + 5, EDGE), () => times(2, i => fur(2 + i * 6, 0, 2, swings === i + 1 ? 2 : 3)))
 }

@@ -4,7 +4,7 @@ import { IDLES } from './idles'
 import { FRAMES_PER_TICK, hasMoment, isAway, isNapping, timeOf, wake } from './motion'
 import type { Live } from './motion'
 import { LIES } from './nap'
-import { CLAY, clicked, dressed, eyes, HAND, HEIGHT, INK, LEFT, LINE, miniEyes, paint, put } from './pixels'
+import { clicked, eyes, HEIGHT, INK, miniEyes, paint, put } from './pixels'
 import { frame, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW } from './scenes'
 import type { Idle, Part, Scene } from './scenes'
 
@@ -67,14 +67,15 @@ const of = (live: Live): Clicks => {
 
 // ---- When someone is at rest ----
 
-/** How he is drawn at some moment of an idle, or standing: his own pieces, and where his eyes are, if they show. */
+/** How he is drawn at some moment of an idle, or standing: his own pieces and the tool in his hand, and where his eyes are, if they show. */
 const poseAt = (idle?: Idle): { pieces: Part[]; eyes?: string } => {
   const pose: { pieces: Part[]; eyes?: string } = { pieces: [] }
   clicked.him = (left, y) => {
     if (y + 4 + paint.drop <= HEIGHT) pose.eyes = `${left} ${y}`
     return false
   }
-  pose.pieces = frame('idle', 0, 0, undefined, { helpers: [], room: MOST_HELPERS }, 0, idle).filter(([, , , , color]) => color === CLAY || color === HAND)
+  frame('idle', 0, 0, undefined, { helpers: [], room: MOST_HELPERS }, 0, idle)
+  pose.pieces = paint.tool === undefined ? paint.fur : [...paint.fur, paint.tool]
   delete clicked.him
 
   return pose
@@ -98,7 +99,11 @@ const restInIdle = ({ which, free = 0 }: Idle, now: number): number => {
 }
 /** When a helper next has its key up: its highest, over the next few moments. */
 const restOfMini = (id: number, now: number): number => {
-  const top = (age: number): number => frame('idle', 0, 0, undefined, { helpers: [{ id, age, place: 0 }], room: 1 }).find(isMiniBody)?.[1] ?? 0
+  const top = (age: number): number => {
+    frame('idle', 0, 0, undefined, { helpers: [{ id, age, place: 0 }], room: 1 })
+
+    return paint.pup?.[1] ?? 0
+  }
   const highest = Math.min(...Array.from({ length: LONGEST_WAIT }, (_, i) => top(now + i / FRAMES_PER_TICK)))
 
   return soon(now, age => top(age) === highest) ?? now
@@ -106,7 +111,8 @@ const restOfMini = (id: number, now: number): number => {
 
 // ---- What a click does ----
 
-const greetHim = (live: Live, parts: readonly Part[], his: number): void => {
+/** He is clicked in the picture that was just drawn, with these `snores`. */
+const greetHim = (live: Live, snores: readonly Part[]): void => {
   const { him } = of(live)
   // Nor once there is something else for him to do: he is finishing off already, or about to shake his head.
   if (him.hello !== undefined || live.arriving !== undefined || live.swap !== undefined || live.finishing !== undefined || live.rung !== undefined || live.shake !== undefined || live.scene === 'done') return
@@ -128,8 +134,7 @@ const greetHim = (live: Live, parts: readonly Part[], his: number): void => {
   live.untilSilly = Math.max(live.untilSilly, WAVE)
   const at = idle === undefined ? now : restInIdle(idle, idle.t + live.part)
   him.hello = { age: 0, lasts: isStanding ? WAVE : SMILE, isWaving: isStanding, at, scene, computer, idle }
-  // They are all to the right of him. Nearer by, that color is the thin edge of his hat.
-  if (isAsleep) him.hello.zs = parts.filter(([x, , , , color]) => x >= his + LEFT + 42 && color === LINE).sort(([, a], [, b]) => a - b)
+  if (isAsleep) him.hello.zs = [...snores].sort(([, a], [, b]) => a - b)
 }
 const greetMini = (live: Live, helper: Live['helpers'][number]): void => {
   const { minis } = of(live)
@@ -153,7 +158,7 @@ export const press = (live: Live, room: number, event: ClientPointerEvent, draw:
   // Wherever he has wandered off to, no mini is there.
   const his = isAway(live) ? 0 : room * HELPER_WIDTH
   if (event.button === 'right') return x >= his ? open() : undefined
-  if (x >= his) return greetHim(live, parts, his)
+  if (x >= his) return greetHim(live, paint.snores)
   // The nearest to him comes first, wherever each has walked to.
   const helper = live.helpers.find(({ place, isHidden }) => isHidden !== true && x >= his - (place + 1) * HELPER_WIDTH)
   if (helper !== undefined) greetMini(live, helper)
@@ -245,16 +250,8 @@ export const typing = (live: Live): Live['helpers'] =>
 // ---- How it looks ----
 
 const half = (n: number): number => Math.round(n * 2) / 2
-const isMiniBody = ([, , w, , color]: Part): boolean => w === 12 && color === CLAY
-/** Lifts the last piece drawn of this size and color: the right arm, whoever's it is, and with it what he has on it, which comes next. */
-const lift = (w: number, h: number, color: string, by: number): void => {
-  const at = paint.parts.findLastIndex(part => part[2] === w && part[3] === h && part[4] === color)
-  if (at === -1) return
-  const has = 1 + (w === 5 ? (dressed.sleeve ?? 0) : 0)
-  paint.parts.slice(at, at + has).forEach(([x, y, ...rest], i) => (paint.parts[at + i] = [x, y - by, ...rest]))
-}
 
-/** Draws his eyes on the way round to whoever clicked, or smiling at them, and his arm if he waves. */
+/** Draws his eyes on the way round to whoever clicked, or smiling at them. */
 const drawHim = (hello: Hello, isStill: boolean, left: number, y: number, gap: number): boolean => {
   const { frames = -1, letGo, zs = [], age } = hello
   if (hello.isPeeking === true) {
@@ -269,14 +266,13 @@ const drawHim = (hello: Hello, isStill: boolean, left: number, y: number, gap: n
 
     return frames >= 0
   }
-  lift(5, 4, CLAY, Math.round(armOf(hello)))
   // What floated over him goes a row at a time from the top, rather than all at once.
   paint.parts.push(...zs.slice(age))
-  const body = paint.parts.findLast(([, , w, , color]) => w === 24 && color === CLAY)
+  const { torso } = paint
   const turn = turnOf(hello)
-  if (body === undefined || turn === 0) return false
+  if (torso === undefined || turn === 0) return false
   // Straight ahead is the same place on him wherever he is, and however he leans.
-  const to = { left: body[0] - paint.origin + 4, y: Math.round(body[1] - paint.drop) + 4, gap: 14 }
+  const to = { left: torso[0] - paint.origin + 4, y: Math.round(torso[1] - paint.drop) + 4, gap: 14 }
   const isThere = turn === 1 || (left === to.left && y === to.y)
   const mix = (from: number, end: number): number => from + (end - from) * turn
   eyes(mix(left, to.left), mix(y, to.y), isThere && letGo?.isAll !== true ? 'happy' : 'open', mix(gap, to.gap))
@@ -286,7 +282,7 @@ const drawHim = (hello: Hello, isStill: boolean, left: number, y: number, gap: n
 /** The same for a helper, half his size, with the arm it types with. */
 const drawMini = (hello: Hello, isStill: boolean): boolean => {
   const { frames = -1, letGo } = hello
-  const top = (paint.parts.findLast(isMiniBody)?.[1] ?? 0) - paint.drop
+  const top = (paint.pup?.[1] ?? 0) - paint.drop
   const turn = isStill ? 0 : turnOf(hello)
   const smile = (by: number): void =>
     miniEyes().forEach(eye => {
@@ -302,12 +298,7 @@ const drawMini = (hello: Hello, isStill: boolean): boolean => {
     smile(0)
   }
   if (isStill) return frames >= 0
-  const by = half(armOf(hello) / 2)
-  clicked.arm?.forEach(at => {
-    const piece = paint.parts[at]
-    if (piece !== undefined) paint.parts[at] = [piece[0], piece[1] - by, piece[2], piece[3], piece[4]]
-  })
-  clicked.sew?.(by)
+  clicked.lift?.(half(armOf(hello) / 2))
   // One that has just finished has its own smile.
   if (turn === 0 || letGo?.isAll === true) return false
   clicked.face?.(half(4 - turn), top + 2)
@@ -322,8 +313,11 @@ export const greet = (live: Live, isStill: boolean): void => {
   const { him, minis } = of(live)
   delete clicked.him
   delete clicked.mini
+  clicked.wave = 0
   if (!isGreeting(live)) return
   const { hello } = him
+  // Still, he only smiles, and with one eye open he does nothing else.
+  if (hello !== undefined && !isStill && hello.isPeeking !== true) clicked.wave = Math.round(armOf(hello))
   const his = (left: number, y: number, gap: number): boolean => {
     if (hello === undefined) return false
     // His smile is drawn with his own eyes, which would come straight back here.

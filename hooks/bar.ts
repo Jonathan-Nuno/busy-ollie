@@ -1,7 +1,7 @@
 import type { Look } from '../types'
 import { during, him, isIn } from './idles'
 import { ownHat, worn } from './minis'
-import { BLUE, CLAY, ease, edge, GOLD, GREEN, HAND, hand, INK, LINE, MINT, paint, PALE, PAPER, put, r, times } from './pixels'
+import { BLUE, ease, edge, fur, GOLD, GREEN, hand, INK, inCoat, LINE, MINT, paint, PALE, PAPER, pupBody, put, r, times } from './pixels'
 import { DIM, TIME_WIDE, timeAt } from './spent'
 import type { Clock, Moment } from './spent'
 
@@ -59,13 +59,13 @@ const guest = ({ x, look, hat, ex, isShut, isHappy, lift }: Guest): void => {
   const on = worn(look)
   const top = 33
   const hem = top + 9
-  ;[2, 4, 9, 11].forEach(q => r(x + q, hem - 1, 1, 3, CLAY))
+  ;[2, 4, 9, 11].forEach(q => fur(x + q, hem - 1, 1, 3))
   ;([[0, 0, 0], [12, 13, lift]] as const).forEach(([dx, sleeve, up]) => {
-    r(x + dx, top + 4 - up, 2, 2, CLAY)
+    fur(x + dx, top + 4 - up, 2, 2)
     on?.arm(x + sleeve, top + 4 - Math.round(up), dx > 0)
     on?.side(x + sleeve, top + 6 - Math.round(up), top + 5, dx > 0)
   })
-  r(x + 1, top, 12, hem - top, CLAY)
+  pupBody(x + 1, top, hem - top)
   if (on === undefined) ownHat(x + 1, top, hat)
   else on.body(x + 1, top, hem)
   on?.face(x + 3 + ex, top + 2)
@@ -85,7 +85,7 @@ const inRound = (t: number): number => (t < ALL_THERE ? -1 : (t - ALL_THERE) % R
 export const isAtDrinks = (t: number): boolean => t < ALL_THERE || inRound(t) < SIPS_END
 /** A moment at which nobody does, for a picture that never moves. */
 export const STILL_BAR = ALL_THERE + SIPS_END + 20
-/** He and two minis, with a tiny drink each. When there is usage again they have one last toast to it. */
+/** He and two minis, the first two looks there are, with a tiny drink each. When there is usage again they have one last toast to it. */
 export const atTheBar = (moment: Moment, [first, second]: readonly [Look, Look], shown?: Clock): void => {
   const { t, rung = 0, leaving = 0 } = moment
   const p = inRound(t)
@@ -106,7 +106,7 @@ export const atTheBar = (moment: Moment, [first, second]: readonly [Look, Look],
       // On a little crate, or it could not see over it.
       r(x + 1, 44, 12, 4, LIGHT_WOOD)
       r(x + 1, 45, 12, 1, WOOD)
-      guest({ x, look, hat, lift: Math.max(sips, 3 * cheers), isShut: sips > 0.6 || isIn(p, 20 + i * 27, 22 + i * 27), isHappy, ex: isIn(p, 10, 30) ? (i === 0 ? 1 : -1) : 0 })
+      inCoat(i, () => guest({ x, look, hat, lift: Math.max(sips, 3 * cheers), isShut: sips > 0.6 || isIn(p, 20 + i * 27, 22 + i * 27), isHappy, ex: isIn(p, 10, 30) ? (i === 0 ? 1 : -1) : 0 }))
     })
   })
   const up = upBy(moment, 2)
@@ -123,11 +123,11 @@ export const atTheBar = (moment: Moment, [first, second]: readonly [Look, Look],
     }, 39, 25, his, 1)
     glass((x, y) => {
       beer(x, y)
-      r(x + 1, y - 3, 2, 2, HAND)
+      inCoat(0, () => fur(x + 1, y - 3, 2, 2, 1))
     }, 5, -1, its, 0)
     glass((x, y) => {
       cocktail(BLUE, 5)(x, y)
-      r(x + 1, y - 2, 2, 2, HAND)
+      inCoat(1, () => fur(x + 1, y - 2, 2, 2, 1))
     }, 56, 50, other, 0)
   })
   if (shown !== undefined) board(shown, rung)

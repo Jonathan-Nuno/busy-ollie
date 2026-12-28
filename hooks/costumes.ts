@@ -1,4 +1,4 @@
-import { BLUE, CLAY, drawnBy, dressed, edge, GOLD, GRAY, GREEN, INK, isBack, LINE, MINT, paint, PALE, PAPER, put, r, RED, thin, times, within } from './pixels'
+import { BLUE, coat, drawnBy, dressed, edge, GOLD, GRAY, GREEN, INK, isBack, LINE, MINT, paint, PALE, PAPER, put, r, RED, thin, times, within } from './pixels'
 import type { View } from './pixels'
 
 /**
@@ -6,7 +6,7 @@ import type { View } from './pixels'
  * made of a few flat colors and is told by its outline, since one of his pixels is hardly more than one on the screen.
  */
 
-/** Every color there is, by the letter it has in a picture. */
+/** Every color there is, by the letter it has in a picture, but for `x`: there the coat of whoever wears it shows through. */
 const INKS: Readonly<Record<string, string>> = {
   r: RED,
   R: '#9c2430',
@@ -42,9 +42,8 @@ const INKS: Readonly<Record<string, string>> = {
   L: '#c3dc35',
   e: '#e8505a',
   f: '#45b4e0',
-  x: CLAY,
 }
-const ink = (letter: string): string => INKS[letter] ?? INK
+const ink = (letter: string): string => (letter === 'x' ? coat().fur : (INKS[letter] ?? INK))
 
 type Picture = (x: number, y: number) => void
 /**
@@ -1143,7 +1142,7 @@ export const CLOTHES: Record<string, Clothes> = {
     r(at - 24, top, 72, 20, ink('L'))
     ;[4, 18].forEach(x => r(at + x, top, 2, 20, GRAY))
     r(at - 24, top + 3, 72, 2, GRAY)
-    r(at + 8, top, 8, 1, CLAY)
+    r(at + 8, top, 8, 1, ink('x'))
     r(at + 11.5, top + 1, 1, 20, ink('k'))
   }),
   sheriff: clothes(
@@ -1152,7 +1151,7 @@ export const CLOTHES: Record<string, Clothes> = {
     'T',
     (at, top) => {
       r(at + 8, top, 8, 20, ink('h'))
-      r(at + 10, top, 4, 1, CLAY)
+      r(at + 10, top, 4, 1, ink('x'))
       r(at + 7, top, 1, 20, ink('d'))
       r(at + 16, top, 1, 20, ink('d'))
       STAR(at + 18, top + 1)
@@ -1285,7 +1284,7 @@ export const CLOTHES: Record<string, Clothes> = {
     'Y',
     (at, top) => {
       r(at + 4, top, 16, 2, ink('O'))
-      r(at + 9, top, 6, 1, CLAY)
+      r(at + 9, top, 6, 1, ink('x'))
       r(at + 11, top + 2, 2, 14, ink('O'))
       r(at + 2, top + 5, 6, 1, ink('O'))
       r(at + 16, top + 5, 6, 1, ink('O'))
@@ -1372,7 +1371,7 @@ export const CLOTHES: Record<string, Clothes> = {
     'v',
     (at, top) => {
       r(at + 4, top, 16, 2, ink('V'))
-      r(at + 8, top, 8, 1, CLAY)
+      r(at + 8, top, 8, 1, ink('x'))
       r(at + 9, top + 1, 1, 3, PAPER)
       r(at + 14, top + 1, 1, 3, PAPER)
       r(at + 6, top + 5, 12, 9, ink('V'))
@@ -1395,7 +1394,7 @@ export const CLOTHES: Record<string, Clothes> = {
     ['wwwxxxxwww', 'wwrrwwrrww', 'wwrrrrrrww', 'wwrrrrrrww', 'wwwrrrrwww', 'wwwwrrwwww', 'wwwwwwwwww'],
     'w',
     (at, top) => {
-      r(at + 8, top, 8, 1, CLAY)
+      r(at + 8, top, 8, 1, ink('x'))
       picture('.rr.rr.', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...')(at + 8.5, top + 1)
     },
     sleeve('w'),
@@ -1457,7 +1456,7 @@ export const CLOTHES: Record<string, Clothes> = {
     'u',
     (at, top) => {
       r(at + 7, top, 10, 1, PAPER)
-      r(at + 9, top, 6, 1, CLAY)
+      r(at + 9, top, 6, 1, ink('x'))
       TEN(at + 9, top + 2)
     },
     sleeve('u', 'w'),

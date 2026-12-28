@@ -16,6 +16,7 @@ export const INSET = 2
 export const MOST_HELPERS = 5
 export const HEIGHT = 48
 
+/** The two colors of the coats below, by the names the tests know them by. Nothing is drawn in them by name: that goes by `COATS`. */
 export const CLAY = '#d97757'
 export const HAND = '#bf5f3e'
 /** For what is set off on a screen, on his things or in the window, and is nobody's fur. */
@@ -30,6 +31,19 @@ export const RED = '#c8323c'
 export const BLUE = '#6aabf1'
 export const PALE = '#c9d6ce'
 export const GRAY = '#7f958a'
+
+/** A coat: its fur, and the shade of that on paws. */
+type Coat = { fur: string; shade: string }
+/** The coats there are, by the look of whoever wears it. They are read again for every piece. */
+export const COATS: [Coat, ...Coat[]] = [
+  { fur: CLAY, shade: HAND },
+  { fur: CLAY, shade: HAND },
+  { fur: CLAY, shade: HAND },
+  { fur: CLAY, shade: HAND },
+  { fur: CLAY, shade: HAND },
+]
+/** Whether it is the color of someone's fur. */
+export const isCoat = (color: string | undefined): boolean => COATS.some(({ fur }) => fur === color)
 
 /** Room to the left of the art, for the sparks when he hops. */
 export const LEFT = 12
@@ -47,8 +61,13 @@ type Window = { left: number; top: number; right: number; bottom: number }
  * on a mini, half as big: where on it his own left side and the top of his head come. `isCoarse` is for a drawing
  * with no room for anything finer than two of his pixels, and `isCoarsest` for one with no room for anything lower than four.
  * `wider` is how much wider he is than he stands, as he lies there: his clothes are cut for 24 pixels, and go along.
+ * `coat` is whose of the `COATS` is being laid: 0 for him, and a helper's `look` while it is drawn.
+ *
+ * The rest is what has been laid of whom, as it is among the `parts`: every piece of `fur`, his `torso`, which is the main box
+ * of his body, the body of the last `pup`, which is anyone half his size, the letters of his `snores`, and the `tool` in his hand
+ * that he puts away before he has a moment for anyone. There is none of what is out of sight.
  */
-export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: boolean; window?: Window | undefined; into: number; lean: number; shrug: number; raised: readonly [left: number, right: number]; dip: number; turned: number; head: readonly [number, number]; lid?: number | undefined; fit?: readonly [number, number] | undefined; isCoarse: boolean; isCoarsest: boolean; wider: number } = {
+export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: boolean; window?: Window | undefined; into: number; lean: number; shrug: number; raised: readonly [left: number, right: number]; dip: number; turned: number; head: readonly [number, number]; lid?: number | undefined; fit?: readonly [number, number] | undefined; isCoarse: boolean; isCoarsest: boolean; wider: number; coat: number; fur: Part[]; torso?: Part | undefined; pup?: Part | undefined; snores: Part[]; tool?: Part | undefined } = {
   parts: [],
   origin: LEFT,
   drop: 0,
@@ -63,15 +82,20 @@ export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: b
   isCoarse: false,
   isCoarsest: false,
   wider: 0,
+  coat: 0,
+  fur: [],
+  snores: [],
 }
+/** For `paint`, as a new picture begins: nothing is there yet, and nothing is known of anyone. */
+export const anew = (): Pick<typeof paint, 'parts' | 'fur' | 'torso' | 'pup' | 'snores' | 'tool'> => ({ parts: [], fur: [], torso: undefined, pup: undefined, snores: [], tool: undefined })
 /** Whether he has his back to us, and nothing on his front shows. */
 export const isBack = (): boolean => Math.abs(paint.turned) > 12
 /**
- * Set by `clicks.ts` before a frame in which someone answers a click: each draws a face its own way, his or a helper's, and
- * answers whether it did. `arm` has the pieces of the arm a helper would wave with, `sew` draws the rest of its sleeve once
- * that is so much higher, and `face` what is on its face, by its left eye.
+ * Set by `clicks.ts` before a frame in which someone answers a click: `him` and `mini` each draw a face their own way, his or a
+ * helper's, and answer whether they did. `wave` is how far up his right arm is for it. A helper sets the others as it is drawn:
+ * `lift` raises the arm it would wave with, sleeve and all, and `face` draws what is on its face, by its left eye.
  */
-export const clicked: { him?: (left: number, y: number, gap: number) => boolean; mini?: (id: number) => boolean; arm?: readonly number[]; sew?: ((by: number) => void) | undefined; face?: ((eye: number, y: number) => void) | undefined } = {}
+export const clicked: { him?: (left: number, y: number, gap: number) => boolean; wave?: number; mini?: (id: number) => boolean; lift?: (by: number) => void; face?: ((eye: number, y: number) => void) | undefined } = {}
 /** On the move, art may stop halfway between two of his pixels: still a whole one on a sharp screen. */
 export const half = (n: number): number => Math.round(n * 2) / 2
 
@@ -137,13 +161,20 @@ export const fitting = (parts: readonly Part[]): readonly Part[] => {
 
   return seen.reverse().filter(part => kept.has(part))
 }
-/** What something draws, on its own and where it stands before it is moved. */
+/** Draws something, and answers the pieces it has in the picture: none if all of it is out of sight. */
+export const laid = (draw: () => void): Part[] => {
+  const { length } = paint.parts
+  draw()
+
+  return paint.parts.slice(length)
+}
+/** What something draws, on its own and where it stands before it is moved. Nobody is known to be there by it. */
 export const drawnBy = (draw: () => void): Part[] => {
-  const { parts, origin, drop, window, fit } = paint
-  Object.assign(paint, { parts: [], origin: 0, drop: 0, window: undefined, fit: undefined })
+  const { parts, fur: known, torso, pup, snores, tool, origin, drop, window, fit } = paint
+  Object.assign(paint, { ...anew(), origin: 0, drop: 0, window: undefined, fit: undefined })
   draw()
   const drawn = paint.parts
-  Object.assign(paint, { parts, origin, drop, window, fit })
+  Object.assign(paint, { parts, fur: known, torso, pup, snores, tool, origin, drop, window, fit })
 
   return drawn
 }
@@ -192,6 +223,27 @@ export const stamp = (x: number, y: number, rows: readonly string[], inks: Reado
 /** Where a helper's eyes are, from its own left edge. Drawn coarsely they are a little nearer to each other, or one would be on the very edge of its face. */
 export const miniEyes = (): readonly [number, number] => (paint.isCoarse ? [3, 9] : [4, 11])
 
+// ---- Fur ----
+
+/** The coat that is being laid. */
+export const coat = (): Coat => pick(COATS, paint.coat)
+/** Draws someone in that coat, and has the one before go on after it. */
+export const inCoat = (which: number, draw: () => void): void => {
+  const { coat: before } = paint
+  paint.coat = which
+  draw()
+  paint.coat = before
+}
+/** Lays one piece of anyone, on whole pixels, or on halves of them for someone drawn half as big: fur, or with a `tone` of 1 the shade of it. */
+export const fur = (x: number, y: number, w: number, h: number, tone: 0 | 1 = 0): void => {
+  const { fur: plain, shade } = coat()
+  paint.fur.push(...laid(() => r(x, y, w, h, tone === 1 ? shade : plain)))
+}
+/** The body of someone half his size, 12 across. */
+export const pupBody = (x: number, y: number, h: number): void => {
+  ;[paint.pup] = laid(() => fur(x, y, 12, h))
+}
+
 // ---- Clawd's own pieces ----
 
 /** With `peek` only his right eye is open, and with `stir` it is on its way there. */
@@ -202,8 +254,8 @@ export type Look = 'open' | 'shut' | 'happy' | 'peek' | 'stir'
  * `over` is what goes in front of everything on his head as well. `view` is where his eyes stay: how far from his left side
  * to either side, and how far under the top of his head at the lowest and the highest. The rest is a hood, a collar or a
  * brim. `mouth` is how far down there his mouth reaches, if not as far as it does with nothing on. It is `isCovered` if it
- * doesn't show even when it is open, and `isSealed` if nothing gets out of it. `sleeve` is how many pieces the arm drawn
- * last has on, and `isTied` is for his clothes: there is something around his neck, so they leave out a tie of their own.
+ * doesn't show even when it is open, and `isSealed` if nothing gets out of it. `isTied` is for his clothes: there is
+ * something around his neck, so they leave out a tie of their own.
  * With `hasNightcap` the hat he picked is his nightcap already. `hang` draws the sleeve on an arm that hangs straight down
  * from there, and `beard` is how far what is on his face reaches down from the top of his eyes.
  */
@@ -217,7 +269,6 @@ export const dressed: {
   mouth?: number
   isCovered?: boolean
   isSealed?: boolean
-  sleeve?: number
   beard?: number
   isTied?: boolean
   hasNightcap?: boolean
@@ -232,20 +283,17 @@ export type View = readonly [left: number, right: number, low: number, high?: nu
 export type Worn = { x: number; y: number; draw: (x: number, y: number) => void; tall: number; over: (from: number, to: number) => number; isOnEars: boolean }
 export const body = (x: number, y: number, h = 16): void => {
   const dip = Math.round(paint.dip)
-  r(x + paint.lean, y + dip, 24, h - dip, CLAY)
+  ;[paint.torso] = laid(() => fur(x + paint.lean, y + dip, 24, h - dip))
   paint.head = [Math.round(x + paint.lean), Math.round(y + dip)]
   dressed.body?.(Math.round(x + paint.lean), Math.round(y + dip), Math.round(h - dip))
 }
 export const stub = (x: number, y: number, isRight = false): void => {
-  const up = paint.shrug + paint.raised[isRight ? 1 : 0]
-  r(x + paint.lean, y - up, 5, 4, CLAY)
-  if (dressed.arm === undefined) return
-  const { length } = paint.parts
-  dressed.arm(Math.round(x + paint.lean), Math.round(y - up), isRight)
-  dressed.sleeve = paint.parts.length - length
+  const up = paint.shrug + paint.raised[isRight ? 1 : 0] + (isRight ? (clicked.wave ?? 0) : 0)
+  fur(x + paint.lean, y - up, 5, 4)
+  dressed.arm?.(Math.round(x + paint.lean), Math.round(y - up), isRight)
 }
-export const legs = (x: number, y: number): void => [2, 6, 16, 20].forEach(q => r(x + q, y - 1, 2, 5, CLAY))
-export const hand = (x: number, y: number): void => r(x, y - paint.shrug, 4, 4, HAND)
+export const legs = (x: number, y: number): void => [2, 6, 16, 20].forEach(q => fur(x + q, y - 1, 2, 5))
+export const hand = (x: number, y: number): void => fur(x, y - paint.shrug, 4, 4, 1)
 export const keys = (x: number, y: number, n: number, gap: number): void => times(n, i => r(x + i * gap, y, gap > 3 ? 2 : 1, 1, GRAY))
 /** How far each eye reaches from where it is counted from, to its left and its right. */
 const REACH = { open: [0, 2], shut: [1, 3], happy: [2, 4], peek: [1, 3], stir: [1, 3] } as const
