@@ -370,6 +370,8 @@ const seated = (pose: Pose, x: number, y: number, h: number, onKeys: readonly [P
   const at = (i: 0 | 1): Paws[number] => {
     const [spot, hold] = [onKeys[i], held[i]]
     if (hold !== undefined) return hold
+    // The one he lifts comes off the keys and goes up beside him, as it does when he waves.
+    if (i === 0 && lift >= 0.5) return 'down'
 
     return spot === undefined || spot === 'down' ? 'down' : [spot[0], spot[1] + low[i]]
   }
