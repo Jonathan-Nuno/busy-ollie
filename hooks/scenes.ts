@@ -489,14 +489,14 @@ const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
       })
     },
   ),
-  // Behind it, both paws on the keys in front of him, glancing across at the monitor.
+  // Behind it, a paw on the keys to either side of him, glancing across at the monitor.
   computer(
     {
       id: 'big',
       name: 'Big keyboard',
       head: 23,
       front: 16,
-      place: { glass: [48, 6, 32, 26], middle: 24, eyes: 27, stub: [8, 32], side: [37, 20], pass: [35, 22], hands: [[13, 38], [29.5, 38]] },
+      place: { glass: [48, 6, 32, 26], middle: 24, eyes: 27, stub: [8, 32], side: [37, 20], pass: [35, 22], hands: [[7, 38], [35.5, 38]] },
       desk: {
         behind: monitor,
         keys: () => {
@@ -511,7 +511,7 @@ const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
       const tap = tapOf(pose)
       const down = tap === 1 ? 1 : 0
       desk.behind(pose.screen)
-      seated(pose, 12, 23 + down, TALL + 5 - down, [[13, tap === 0 ? 40 : 38], [29.5, tap === 1 ? 40 : 38]], () => {
+      seated(pose, 12, 23 + down, TALL + 5 - down, [[7, tap === 0 ? 40 : 38], [35.5, tap === 1 ? 40 : 38]], () => {
         watch(19, 27 + down, pose)
         desk.keys()
         pose.front?.()

@@ -205,12 +205,12 @@ export const ON_BIG: Bed = {
   clock: 58,
   perch: 40,
   ground: 48,
-  // Both are on the keys in front of him, and slip out to either side of his head.
+  // Both are on the keys to either side of him, and slip a little further out as he comes down.
   paws: (p, [x, , w]) => {
-    const out = 5 * Math.max(0, Math.min(1, (p - FLOPS / 2) / (FLOPS / 2)))
+    const out = 2 * Math.max(0, Math.min(1, (p - FLOPS / 2) / (FLOPS / 2)))
     const y = at(38, 40, Math.max(0, p))
 
-    return [[x + 1 - out, y], [x + w - 6.5 + out, y]]
+    return [[x - 5 - out, y], [x + w - 0.5 + out, y]]
   },
 }
 export const ON_SMALL: Bed = {

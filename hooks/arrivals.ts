@@ -13,8 +13,8 @@ import { dress } from './wardrobe'
 const arc = (t: number, from: number, to: number): number => (t <= from || t >= to ? 0 : Math.sin(((t - from) / (to - from)) * Math.PI))
 const along = (t: number, from: number, to: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)))
 const tallest = (): number => dressed.hat?.tall ?? 0
-/** Far enough down for nothing of him to show, whatever he has on his head. */
-const hidden = (): number => 20 + tallest()
+/** Far enough down for nothing of him to show, the tufts on his head neither, whatever he has on it. */
+const hidden = (): number => TALL + 3 + tallest()
 
 /** `arms` is how far both his front legs are up, `wave` how much further the right one is, and `paws` where they are, if not on the ground. */
 type How = { down?: number; squash?: number; arms?: number; wave?: number; look?: Look; ex?: number; ey?: number; paws?: Paws }
