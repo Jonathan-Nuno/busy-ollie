@@ -3,7 +3,7 @@ import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
 import { miniLegs, ownHat } from './minis'
 import type { Worn } from './minis'
-import { BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
+import { ACCENT, BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
 import type { Look, Part } from './pixels'
 
 /**
@@ -389,7 +389,7 @@ const batches = ({ n, p, isLast }: Press, line: BatchLine): void => {
   const gone = isLast === true ? 0 : ease(p, ...SLIDES)
   const settled = ease(p, ...SPRINGS)
   const [long, thick] = [mix(room, 14, settled), mix(6, 2, settled)]
-  belt(() => put(half(from + (room - long) / 2), middle - thick / 2, half(long), thick, CLAY), -across * gone)
+  belt(() => put(half(from + (room - long) / 2), middle - thick / 2, half(long), thick, ACCENT), -across * gone)
   if (gone > 0) belt(batch(n + 1, 0), across * (1 - gone))
 }
 /**

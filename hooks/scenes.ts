@@ -9,7 +9,7 @@ import type { Known, Place, Plane, Reading, Show, Staged } from './mail'
 import { miniLegs, ownHat, worn } from './minis'
 import { flopped, FULL_PAGE, napping, ON_BIG, ON_LAPTOP, ON_SMALL, onGiant, OVER_LID, zeds } from './nap'
 import type { Bed, Desk } from './nap'
-import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, miniEyes, MINT, MOST_HELPERS, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
+import { ACCENT, BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, miniEyes, MINT, MOST_HELPERS, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
 import type { Look as Eyes, Part } from './pixels'
 import type { Kind, Turn } from './repertoire'
 import { SILLIES, thought } from './thoughts'
@@ -139,7 +139,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
       const isNow = j === rows - 1
       const length = pick([0.5, 1, 0.9, 1, 0.6], i) * (w - 5)
       const typed = isNow ? Math.min(length, ((p + 1) * length) / 9) : length
-      r(x + 2, y + 2 + j * 4, typed, 2, i % 5 === 0 ? CLAY : LINE)
+      r(x + 2, y + 2 + j * 4, typed, 2, i % 5 === 0 ? ACCENT : LINE)
       if (isNow && (pause === undefined || isLit(pause))) r(x + 3 + typed, y + 2 + j * 4, 1, 2, INK)
     })
   },
@@ -217,7 +217,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
     })
     r(x, y, w, 4, PALE)
     r(x + 2, y + 1, w - 4, 2, PAPER)
-    if (p < 30) r(x, y + 4, (w * p) / 30, 1, CLAY)
+    if (p < 30) r(x, y + 4, (w * p) / 30, 1, ACCENT)
   },
   /** A bar for every agent, those that aren't beside him too. In a very narrow window, a call with up to two instead. */
   team(x, y, w, h, t, crew) {
@@ -280,7 +280,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
         r(middle + 3, top + 2, 1, 2, INK)
       }
       r(middle - 5, desk, 10, 5, PALE)
-      r(middle - 1, desk + 2, 2, 1, CLAY)
+      r(middle - 1, desk + 2, 2, 1, ACCENT)
       r(middle - 7, desk + 5, 14, 1, GRAY)
       r(middle - 7, desk + (tap === 0 ? 3 : 2), 2, 2, HAND)
       r(middle + 5, desk + (tap === 1 ? 3 : 2), 2, 2, HAND)
@@ -553,10 +553,10 @@ const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
         },
         keys: () => {
           r(6, 32, 32, 14, PALE)
-          if (paint.isCoarse) r(20, 36, 4, 4, CLAY)
+          if (paint.isCoarse) r(20, 36, 4, 4, ACCENT)
           else {
-            put(20, 36, 4.5, 5.5, CLAY)
-            put(19.5, 36.5, 5.5, 4.5, CLAY)
+            put(20, 36, 4.5, 5.5, ACCENT)
+            put(19.5, 36.5, 5.5, 4.5, ACCENT)
             stamp(20, 36.5, SPARK, { '#': PAPER })
           }
           r(2, 45, 40, 3, GRAY)
@@ -669,7 +669,7 @@ const littleScreen = (x: number, y: number, kind: number, t: number, frame: stri
   }
   r(x, y, 14, 11, back)
   lines(4, (i, j, indent, long) => {
-    const color = kind === 0 ? TERM_GREEN : kind === 1 ? (i % 4 === 0 ? CLAY : LINE) : pick([BLUE, PALE, GOLD, MINT, PALE], i)
+    const color = kind === 0 ? TERM_GREEN : kind === 1 ? (i % 4 === 0 ? ACCENT : LINE) : pick([BLUE, PALE, GOLD, MINT, PALE], i)
     if (kind === 0 && i % 3 === 0) r(x + 1, y + 1 + j * 2.5, 1, 1, GOLD)
     r(x + 1 + indent, y + 1 + j * 2.5, long, 1, color)
   })

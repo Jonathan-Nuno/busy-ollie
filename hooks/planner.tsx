@@ -3,7 +3,7 @@ import type { Elements, EngineInterface } from 'claude-code'
 
 import type { Draft, Entry, Everyone, When } from '../types'
 import { CREWS } from './crews'
-import { CLAY } from './pixels'
+import { ACCENT } from './pixels'
 import { clockOf, dateAt, DAY_END, DAYS, fromText, HOURS, laterFrom, laterTo, MONTHS, MOST_ENTRIES, movedDates, untilText, WEEK, WEEKDAYS, weekdayOf, whenText, HERE } from './schedule'
 import { terminal } from './terminal'
 import { plan, planEntry, scheduleNow, skip } from './timetable'
@@ -419,7 +419,7 @@ const CLEAR = '#00000000'
 const faded = ({ source, ...size }: Picture): Picture => ({ source: source.replace('<svg ', '<svg opacity="0.4" '), ...size })
 /** A small switch, to one side or the other. */
 const switchAt = (isOn: boolean): Picture => ({
-  source: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 20"><rect width="34" height="20" rx="10" fill="${isOn ? CLAY : '#8a8780'}"/><circle cx="${isOn ? 24 : 10}" cy="10" r="7" fill="#ffffff"/></svg>`,
+  source: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 20"><rect width="34" height="20" rx="10" fill="${isOn ? ACCENT : '#8a8780'}"/><circle cx="${isOn ? 24 : 10}" cy="10" r="7" fill="#ffffff"/></svg>`,
   width: 34,
   height: 20,
 })

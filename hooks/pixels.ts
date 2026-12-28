@@ -18,6 +18,8 @@ export const HEIGHT = 48
 
 export const CLAY = '#d97757'
 export const HAND = '#bf5f3e'
+/** For what is set off on a screen, on his things or in the window, and is nobody's fur. */
+export const ACCENT = '#d97757'
 export const INK = '#1f1e1d'
 export const PAPER = '#f4f1ea'
 export const LINE = '#9aa8a0'

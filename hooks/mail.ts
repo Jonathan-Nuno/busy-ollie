@@ -1,6 +1,6 @@
 import { ownHat } from './minis'
 import type { Worn } from './minis'
-import { CLAY, ease, edge, GRAY, hand, HAND, HEIGHT, HELPER_WIDTH, INK, INSET, LEFT, LINE, paint, PALE, PAPER, put, r, times, WIDTH, within } from './pixels'
+import { ACCENT, CLAY, ease, edge, GRAY, hand, HAND, HEIGHT, HELPER_WIDTH, INK, INSET, LEFT, LINE, paint, PALE, PAPER, put, r, times, WIDTH, within } from './pixels'
 import type { Look } from './pixels'
 import type { Kind, Turn } from './repertoire'
 
@@ -217,9 +217,9 @@ const OUT_OF_SIGHT = HEIGHT
 
 // ---- A letter ----
 
-const REAL: Inks = { '#': PAPER, '-': LINE, l: CLAY }
+const REAL: Inks = { '#': PAPER, '-': LINE, l: ACCENT }
 /** The same, as a picture behind the glass. */
-const SEEN: Inks = { '#': '#a3b8ad', '-': '#5d766a', l: HAND }
+const SEEN: Inks = { '#': '#a3b8ad', '-': '#5d766a', l: '#bf5f3e' }
 /** Nearer and nearer: the first are only ever behind the glass, and the last is as big as his own. */
 const LETTERS = [
   ['#########', '#-#####-#', '##-lll-##', '###lll###', '#########', '---------'],
@@ -253,7 +253,7 @@ const page = (x: number, y: number, wide: number, high: number): void => {
   put(left, top, across, tall, PAPER)
   put(left, top + tall - 1, across, 1, LINE)
   times(Math.floor((tall - 4) / 3), i => put(left + 2, top + 2 + i * 3, across - (i % 2 === 0 ? 6 : 8), 1, LINE))
-  if (tall > 9) put(left + across - 6, top + tall - 5, 3, 3, CLAY)
+  if (tall > 9) put(left + across - 6, top + tall - 5, 3, 3, ACCENT)
 }
 
 // ---- The other Clawd, on the screen ----
@@ -673,7 +673,7 @@ const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }
       if (wide < 2) return
       r(left + 1, y + 2, wide, 8, PAPER)
       r(left + 1, y + 10, 2, 2, PAPER)
-      r(left + 3, y + 4, Math.min(wide - 4, u * 2), 2, CLAY)
+      r(left + 3, y + 4, Math.min(wide - 4, u * 2), 2, ACCENT)
       r(left + 3, y + 7, Math.min(wide - 7, Math.max(0, u - 5) * 2.4), 1, LINE)
     },
   }

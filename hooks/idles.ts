@@ -72,6 +72,8 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, squash
   }
   if (look !== 'none') eyes(16 + at + ex * into, top + 4 - Math.round(2 * lies) + ey * into, into < 0.5 ? 'open' : look, 14)
 }
+/** The brown of what is wood, and of the middle of a flower. */
+const RUSSET = '#bf5f3e'
 /** Something he has with him, which goes down behind the message box as he puts it away, or off over the top. */
 const thing = (draw: () => void, away = 24): void => {
   const { drop } = paint
@@ -489,7 +491,7 @@ export const IDLES: readonly Pastime[] = [
       if (tall > 5) r(44, 48 - tall + 4, 2, 1, GREEN)
       if (tall > 7) {
         r(45, 47 - tall, 3, 3, GOLD)
-        r(46, 48 - tall, 1, 1, HAND)
+        r(46, 48 - tall, 1, 1, RUSSET)
       }
     },
   },
@@ -599,7 +601,7 @@ export const IDLES: readonly Pastime[] = [
       const isAt = isIn(t, 2, 76)
       him({ ex: isAt ? 3 : 0, ey: isAt ? 2 : 0, right: has })
       thing(() => {
-        r(42 + sweep * 0.4, y, 1, 16, HAND)
+        r(42 + sweep * 0.4, y, 1, 16, RUSSET)
         r(40 + sweep, y + 16, 6, 2, GRAY)
         r(39 + sweep, y + 18, 8, 3, GOLD)
         hand(39 + sweep * 0.3, y + 8)
