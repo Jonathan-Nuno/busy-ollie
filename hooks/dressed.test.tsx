@@ -269,7 +269,7 @@ const look = (): Found => {
           was.delete(what)
           continue
         }
-        const now = [leftOf(rest) - body[0], rightOf(rest) - body[0], (outfit.hat === undefined ? topOf(rest) : lowOf(rest)) - body[1]]
+        const now = [leftOf(rest) - body[0], rightOf(rest) - body[0] - body[2], (outfit.hat === undefined ? topOf(rest) : lowOf(rest)) - body[1]]
         const then = was.get(what)
         if (then !== undefined && now.some((n, i) => Math.abs(n - (then[i] ?? n)) > 1)) jumps.add(`${say} ${then} ${now}`)
         was.set(what, now)

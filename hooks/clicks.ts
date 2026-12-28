@@ -49,7 +49,7 @@ type Hello = {
   idle?: Idle
   /** If he was asleep, what was still floating over him, the highest first. */
   zs?: readonly Part[]
-  /** Something else has begun: how high the arm was and how far the eyes had come, and the frames since. Only the arm, or everything. */
+  /** Something else has begun: how far up the arm was, as in `wayUp`, and how far the eyes had come, and the frames since. Only the arm, or everything. */
   letGo?: { arm: number; turn: number; since: number; isAll: boolean }
 }
 /** `rested` is how far behind clicks have put a helper's typing, in tenths of a second. His own hands really stop, in `motion.ts`. */
@@ -166,7 +166,6 @@ export const press = (live: Live, room: number, event: ClientPointerEvent, draw:
 
 // ---- How it goes ----
 
-const ease = (p: number): number => (1 - Math.cos(Math.max(0, Math.min(1, p)) * Math.PI)) / 2
 /** How much is left of an arm or a look that was let go. */
 const fading = (since: number): number => Math.max(0, 1 - since / LET_GO)
 /** For how many frames his leg has been on its way up, or how many it still needs to get down. */
@@ -178,8 +177,8 @@ const wayUp = ({ frames = -1, lasts, isWaving, letGo }: Hello): number =>
  */
 const armOf = (hello: Hello): number => {
   const { frames = -1, letGo } = hello
-  const [way, turns] = [wayUp(hello), RAISE / 2]
-  const up = way < turns ? (3 * way) / turns : 3 + (2 * (way - turns)) / turns
+  const [way, out] = [wayUp(hello), RAISE / 2]
+  const up = way < out ? (3 * way) / out : 3 + (2 * (way - out)) / out
   if (letGo !== undefined || frames < RAISE) return up
 
   return Math.min(up, 7 + 2 * Math.sin(((frames - RAISE) / SWING) * Math.PI * 2))

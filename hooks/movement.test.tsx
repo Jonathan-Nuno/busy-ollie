@@ -262,7 +262,12 @@ const bodyAt = (live: Live, i: number, isStill: boolean): readonly [number, numb
   move(live, 0, isStill)
   const parts = frame(live.scene, isStill ? 18 : timeOf(live), live.computer, live.shown, { helpers: [], room: 0 }, dropOf(live), isStill ? undefined : idleOf(live), false, isStill ? stillOf(live) : betweenOf(live))
   // The first there is of his body has his head on it, also as he leans off his feet.
-  const [x = 0, y = 0] = parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur) ?? []
+  const [x, y] = parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur) ?? []
+  // Right down out of sight there are only his tufts to see, which say where the rest of him is.
+  if (x === undefined || y === undefined) {
+    const tufts = DOG.fluff.flatMap(([q, up, w]) => parts.filter(part => part[2] === w && part[4] === DOG.coat.fur).map(part => [part[0] - q, part[1] + up] as const))
+    return tufts[0] ?? [0, 0]
+  }
 
   return [x, y]
 }

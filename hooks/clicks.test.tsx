@@ -59,7 +59,8 @@ const actor = (live: Live, room = 0, isStill = false): Actor => {
       return now()
     },
     click,
-    clickHim: () => clickBody(bodyOf(now())),
+    // Right down out of sight there are only his tufts to see.
+    clickHim: () => clickBody((parts => bodyOf(parts) ?? parts.find(([, , , , color]) => color === DOG.coat.fur))(now())),
     clickMini: id => {
       const left = (room - 1 - (live.helpers.find(helper => helper.id === id)?.place ?? 0)) * HELPER_WIDTH
       clickBody(now().find(([x, , w, , color]) => w === 12 && isCoat(color) && x > left && x < left + 2 + INSET))

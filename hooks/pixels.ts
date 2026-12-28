@@ -18,9 +18,6 @@ export const INSET = 2
 export const MOST_HELPERS = 5
 export const HEIGHT = 48
 
-/** His fur and the shade of it, by the names the tests know them by. Nothing is drawn in them by name: that goes by `COATS`. */
-export const CLAY: string = DOG.coat.fur
-export const HAND: string = DOG.coat.shade
 /** For what is set off on a screen, on his things or in the window, and is nobody's fur: the blue of his collar. */
 export const ACCENT: string = DOG.collar
 export const INK = '#1f1e1d'
