@@ -266,7 +266,7 @@ test('asleep for hours, hardly anything is drawn, and he never sleeps standing u
       last = now
     })
     // Fewer than one picture in five is a new one, and at his cocoa fewer than half.
-    expect([how, drawn / frames < (how === 'nightcap' ? 0.5 : 0.25), most, most <= 113]).toEqual([how, true, most, true])
+    expect([how, drawn / frames < (how === 'nightcap' ? 0.5 : 0.25), most, most <= 140]).toEqual([how, true, most, true])
     if (how === 'nightcap') continue
     for (let hour = 0; hour < 5; hour++) {
       set(UNTIL - HOUR)

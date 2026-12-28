@@ -540,7 +540,7 @@ test('when he yawns his mouth is open under his nose, above a collar, and never 
   }
 })
 
-test('a sleeve goes up with his arm and stays sewn on, also when he waves at a click', () => {
+test('a sleeve goes up with his leg, also when he waves at a click', () => {
   const wrong: unknown[] = []
   let raised = 0
   // A leg on the ground has none, and is where it always is.

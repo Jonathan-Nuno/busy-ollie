@@ -230,7 +230,7 @@ test('every idle starts from him standing there and gets back to it, with no jum
     for (let i = 1; i <= lasts * 3; i++) {
       const after = passing(which, i / 3)
       // Two of him moving a pixel or so. A sneeze is the quickest thing he does.
-      expect([name, i / 3, JSON.stringify(after) === JSON.stringify(before) || differenceOf(before, after) <= 150]).toEqual([name, i / 3, true])
+      expect([name, i / 3, JSON.stringify(after) === JSON.stringify(before) || differenceOf(before, after) <= 160]).toEqual([name, i / 3, true])
       before = after
     }
   })

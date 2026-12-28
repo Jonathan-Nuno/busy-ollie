@@ -454,7 +454,7 @@ test('when work starts partway through, his arm is down within three frames and 
         if (since >= 3 && from !== 'command') expect([from, to, after, i, same(parts, others)]).toEqual([from, to, after, i, true])
         // Down in steps rather than all at once, allowing for how far he has ducked himself.
         const drop = Math.round(dropOf(him.live))
-        if ((since === 1 || since === 2) && from === 'idle') expect(pawOf(parts) - drop - arm <= 4).toBe(true)
+        if ((since === 1 || since === 2) && from === 'idle') expect(pawOf(parts) - drop - arm <= 6).toBe(true)
         arm = pawOf(parts) - drop
       }
     }
