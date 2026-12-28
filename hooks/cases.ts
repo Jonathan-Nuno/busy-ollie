@@ -196,13 +196,14 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     if (v > 0 && v < 1) r(27 + i * 2 + Math.sin(v * 5) * 1.5, 30 - v * 9, size, size, LINE)
   })
   // Its right paw is on the keys, then at the side of its laptop, and then both are up as it shrugs.
-  const paw: Paw = u >= 11 ? 'down' : isReaching ? [14.5 + nudge, 38.5] : [13.5 + nudge, 42]
+  // It shrugs with them out to its sides, as far as there is room beside it: past that is another's laptop, or the edge.
+  const shrugs = (x: number): Paw => (shrug < 0.1 ? 'down' : [x, 46 - 4.5 * shrug])
+  const paw: Paw = u >= 11 ? shrugs(10 + 2.5 * shrug) : isReaching ? [14.5 + nudge, 38.5] : [13.5 + nudge, 42]
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
   pup(1 + nudge, top, 48, {
     collar: collarWith(worn, hat),
-    paws: ['down', paw],
-    raised: [4 * shrug, u < 11 ? 0 : 4 * shrug],
+    paws: [shrugs(1 - 2.5 * shrug), paw],
     looks: ex,
     clothes: worn && (() => worn.body(1 + nudge, top, 46)),
     sleeve: worn && ((x, y, isRight) => {

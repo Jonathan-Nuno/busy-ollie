@@ -1,4 +1,5 @@
-import { ACCENT, CLAY, HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
+import { DOG } from './dog'
+import { ACCENT, HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
 import type { Part } from './pixels'
 
 // How he is drawn in a terminal, which only has characters: his rectangles, at half their size, as rows of small blocks.
@@ -201,7 +202,7 @@ const writingIn = (parts: readonly Part[]): Map<Part, boolean> => {
   return new Map(thin.filter(one => hasOther(one, 3, 5) && !hasOther(one, 1, 3)).map(one => [one, rowOf(one) % 2 === 0]))
 }
 /** A shut eye is much thinner than `quarters` are high. As dark as an open one it would look wide awake, so it is halfway to his fur. */
-const LID = `#${rgb(CLAY)
+const LID = `#${rgb(DOG.coat.fur)
   .map((part, i) => Math.round((part + (rgb(INK)[i] ?? 0)) / 2).toString(16).padStart(2, '0'))
   .join('')}`
 

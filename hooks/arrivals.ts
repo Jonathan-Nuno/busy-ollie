@@ -61,7 +61,8 @@ const switchesOn = (t: number): void => {
     return r(24 - wide / 2, 36, wide, 1, PAPER)
   }
   const open = ease(t, 8, 14)
-  const [top, low] = [36 - (8 + tallest()) * open, 37 + 11 * open]
+  // Up to his tufts, and what he has on over them.
+  const [top, low] = [36 - (11 + tallest()) * open, 37 + 11 * open]
   within(-12, top, 84, low, () => him({ look: t < 21 || (t >= 25 && t < 27) ? 'shut' : 'open' }))
   if (open < 1) [top, low - 1].forEach(y => r(8, y, 32, 1, PAPER))
 }

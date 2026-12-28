@@ -4,14 +4,16 @@ import type { Engine } from 'claude-code/testing'
 
 import type { Act, Cut, Doing, Shell } from '../types'
 import { ROUND } from './cases'
+import { DOG } from './dog'
 import { begin, betweenOf, dropOf, FINISH, hear, idleOf, isMoving, isSittingStill, move, PAUSE_FOR, stillOf, tick, timeOf } from './motion'
 import type { Live } from './motion'
 import { test } from './patient'
+import { COATS } from './pixels'
 import { register } from './register'
 import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './scenes'
 import type { Helper, Part, Scene } from './scenes'
 
-const [CLAY, RED, BLUE, GRAY, GREEN, GOLD, LINE, DARK] = ['#fdf8ea', '#c8323c', '#6aabf1', '#7f958a', '#5fd38a', '#f2bd4b', '#9aa8a0', '#1f1e1d'] as const
+const [RED, BLUE, GRAY, GREEN, GOLD, LINE, DARK] = ['#c8323c', '#6aabf1', '#7f958a', '#5fd38a', '#f2bd4b', '#9aa8a0', '#1f1e1d'] as const
 
 // ---- What he looks like ----
 
@@ -40,13 +42,24 @@ const film = (doing: Doing, room = 0): { live: Live; tell: (now: Doing) => void;
   }
 }
 const isInside = (parts: readonly Part[], width: number): boolean => parts.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= width && y + h <= HEIGHT)
+/**
+ * What each of them is made of, by whose fur it is. Everybody counts as one shape, he with his collar and his tongue, or
+ * every line of him that goes along with him would count again.
+ */
+const own = new Map<string, string>([
+  ...COATS.flatMap(({ fur, shade, rim, muzzle }) => [shade, rim, muzzle, fur].map((color): [string, string] => [color, fur])),
+  ...[DOG.collar, DOG.tag, DOG.tongue].map((color): [string, string] => [color, DOG.coat.fur]),
+])
+/** His nose and the line of his mouth, which go along with him as well. His eyes count: they also move by themselves. */
+const isSnout = ([, , w, h, color]: Part): boolean => color === DARK && [DOG.nose, DOG.mouth].some(([, , wide, high]) => w === wide && h === high)
 /** Two frames, by how many of his pixels differ. */
 const differenceOf = (a: readonly Part[], b: readonly Part[], width: number): number => {
   if (JSON.stringify(a) === JSON.stringify(b)) return 0
   const dots = (parts: readonly Part[]): string[] => {
     const all = Array.from({ length: width * HEIGHT }, () => '')
-    for (const [x, y, w, h, color] of parts) {
-      for (let j = Math.round(y); j < Math.round(y + h); j++) all.fill(color, j * width + Math.round(x), j * width + Math.round(x + w))
+    for (const part of parts) {
+      const [x, y, w, h, color] = part
+      for (let j = Math.round(y); j < Math.round(y + h); j++) all.fill(isSnout(part) ? DOG.coat.fur : (own.get(color) ?? color), j * width + Math.round(x), j * width + Math.round(x + w))
     }
     return all
   }
@@ -161,8 +174,9 @@ test('he tries, leans in and shrugs, and sits still once he has given up, until 
   const arms = new Set<number>()
   const lit = new Set<number>()
   play(140, parts => {
-    parts.filter(([, , w, , color]) => w === 24 && color === CLAY).forEach(([x]) => bodies.add(x))
-    parts.filter(([, , w, h, color]) => w === 5 && h === 4 && color === CLAY).forEach(([, y]) => arms.add(y))
+    // His head, and whatever is a paw of his: his ears are the same color, and far longer.
+    bodies.add(parts.find(([, , w, , color]) => w === 24 && color === DOG.coat.fur)?.[0] ?? 0)
+    parts.filter(([, , , h, color]) => h <= 4 && color === DOG.coat.shade).forEach(([, y]) => arms.add(y))
     lit.add(count(parts, BLUE))
     expect(hasCross(parts)).toBe(true)
   })
@@ -245,7 +259,7 @@ test('his nightcap and cocoa come and go in small steps, and his screen comes ba
   }
 })
 
-const HAT = GOLD
+const COLLAR = GOLD
 const SMALL_CROSS = 18
 test('a helper whose work comes to nothing taps, shrugs, shuts its laptop and ducks, with no hop, sparks or happy eyes', () => {
   for (const how of ['failed', 'stopped', undefined] as const) {
@@ -253,8 +267,13 @@ test('a helper whose work comes to nothing taps, shrugs, shuts its laptop and du
     play(300)
     const bar = (parts: readonly Part[]): Part | undefined => parts.filter(([x, , w, h]) => x > 2 * HELPER_WIDTH + 40 && h === 3 && w > 3 && w < 27).find(([, , , , color]) => color !== '#3a4742')
     const was = bar(play(1))
-    tell(at('team', { helpers: [1], ...(how !== undefined && { cut: [{ id: 0, how }] }) }))
     const mine = (parts: readonly Part[]): Part[] => parts.filter(([x]) => x >= HELPER_WIDTH && x < 2 * HELPER_WIDTH)
+    /** How far up its collar is, which goes wherever it goes. */
+    const collarOf = (parts: readonly Part[]): number => Math.min(...mine(parts).filter(([, , w, , color]) => color === COLLAR && w === 12).map(([, y]) => y))
+    // It goes down a little with every key it presses.
+    let stood = Infinity
+    play(5, parts => void (stood = Math.min(stood, collarOf(parts))))
+    tell(at('team', { helpers: [1], ...(how !== undefined && { cut: [{ id: 0, how }] }) }))
     let frames = 0
     let [crosses, smoke, sparks, highest, lids, looks] = [0, 0, 0, 99, 0, 0]
     play(35, parts => {
@@ -263,14 +282,14 @@ test('a helper whose work comes to nothing taps, shrugs, shuts its laptop and du
       if (count(its, RED) === SMALL_CROSS) crosses += 1
       smoke += its.filter(([, , , , color]) => color === LINE).filter(([, y]) => y < 32).length
       sparks += its.filter(([, , w, , color]) => color === GOLD && w <= 1).length
-      its.filter(([, , w, , color]) => color === HAT && w === 4).forEach(([, y]) => void (highest = Math.min(highest, y)))
+      highest = Math.min(highest, collarOf(parts))
       if (its.some(([, y, w]) => y === 45 && w === 20) && its.some(([, , w, h, color]) => color === GRAY && w === 16 && h < 8)) lids += 1
       // He looks over at it, off straight ahead to his left.
       if (parts.some(([x, , w, h, color]) => color === DARK && w === 2 && h === 4 && x === 2 * HELPER_WIDTH + 12 + 16)) looks += 1
       if (how !== undefined && live.helpers.length === 2) expect([bar(parts)?.[2], bar(parts)?.[4]]).toEqual([was?.[2], GRAY])
     })
     const isCut = how !== undefined
-    expect([how, crosses > 40, smoke > 20, sparks > 0, highest >= 31, lids > 0, looks > 30 || !isCut]).toEqual([how, how === 'failed', how === 'failed', !isCut, isCut, isCut, true])
+    expect([how, crosses > 40, smoke > 20, sparks > 0, highest >= stood - 1, lids > 0, looks > 30 || !isCut]).toEqual([how, how === 'failed', how === 'failed', !isCut, isCut, isCut, true])
     // About 2.7 seconds in all, and as quick as ever when it finished.
     expect([how, isCut ? frames >= 74 && frames <= 84 : frames <= 50]).toEqual([how, true])
     expect(live.helpers.map(({ id, place }) => [id, place])).toEqual([[1, 0]])
@@ -311,7 +330,7 @@ test('in a narrow window the call with a helper drops instead', () => {
   const helpers = (leaving: number): Helper[] => [{ id: 0, age: 60, place: 0, cut: 'failed', leaving }, { id: 1, age: 60, place: 1 }]
   const shown = (leaving: number): Part[] => frame('team', 60, 2, undefined, { helpers: helpers(leaving), room: 0 })
   expect([count(shown(-1), RED), count(shown(3), RED) > 10]).toEqual([0, true])
-  expect(count(shown(3), CLAY) < count(shown(-1), CLAY)).toBe(true)
+  expect(count(shown(3), DOG.coat.fur) < count(shown(-1), DOG.coat.fur)).toBe(true)
 })
 
 test('a command still running keeps a little terminal on beside him, once he has left his desk and until it is over', () => {

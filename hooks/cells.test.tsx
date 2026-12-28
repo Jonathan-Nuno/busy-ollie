@@ -5,9 +5,10 @@ import { ARRIVALS } from './arrivals'
 import { ACROSS, BLOCKS, cells, columnsFor, ROWS, styleFor, STYLES } from './cells'
 import type { Run, Style } from './cells'
 import { CREWS } from './crews'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { test } from './patient'
-import { CLAY, drawnBy, GOLD, GRAY, INK, LINE, paint, PAPER, RED } from './pixels'
+import { BLUE, COATS, drawnBy, GOLD, GRAY, GREEN, INK, LINE, paint, PAPER, RED } from './pixels'
 import { COMPUTERS, frame, HELPER_WIDTH, WIDTH } from './scenes'
 import type { Helper, Part, Scene } from './scenes'
 import { SILLIES } from './thoughts'
@@ -15,6 +16,7 @@ import { WARDROBE } from './wardrobe'
 
 // How he comes out as characters, in a terminal.
 
+const FUR: string = DOG.coat.fur
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team', 'stuck'] as const
 const SCENES: Scene[] = ['idle', 'ponder', 'think', 'pause', 'done', 'sleep', 'spent', 'compact', ...WORK]
 
@@ -85,11 +87,11 @@ test('he looks the same with a mini beside him as without', () => {
 /** Which columns his face is in, and his eyes: whatever isn't his own color in there. */
 const faceOf = (rows: readonly Run[][]): { face: number[]; eyes: number[] } => {
   const dots = dotsOf(rows)
-  const face = dots.map(row => row.flatMap((color, i) => (color === CLAY ? [i] : []))).reduce((most, row) => (row.length > most.length ? row : most), [])
+  const face = dots.map(row => row.flatMap((color, i) => (color === FUR ? [i] : []))).reduce((most, row) => (row.length > most.length ? row : most), [])
   const eyes = new Set<number>()
   dots.forEach(row => {
-    const [from = 0, to = 0] = [row.indexOf(CLAY), row.lastIndexOf(CLAY)]
-    row.forEach((color, i) => i > from && i < to && color !== CLAY && eyes.add(i))
+    const [from = 0, to = 0] = [row.indexOf(FUR), row.lastIndexOf(FUR)]
+    row.forEach((color, i) => i > from && i < to && color !== FUR && eyes.add(i))
   })
 
   return { face, eyes: [...eyes].sort((a, b) => a - b) }
@@ -99,7 +101,7 @@ test('both his eyes stay in his face wherever he looks', () => {
   coarsely(() => {
     for (const glance of [-3, -2, -1, 0, 1, 2, 3]) {
       const parts: Part[] = [
-        [24, 28, 24, 16, CLAY],
+        [24, 28, 24, 16, FUR],
         [28 + glance, 32, 2, 4, INK],
         [42 + glance, 32, 2, 4, INK],
       ]
@@ -114,13 +116,13 @@ test('both his eyes stay in his face wherever he looks', () => {
 test('an eye that is shut can still be seen', () => {
   coarsely(() => {
     for (const style of ['blocks', 'quarters'] as const) {
-      for (let y = 28; y < 40; y++) expect([style, y, faceOf(cells([[24, 24, 24, 20, CLAY], [28, y, 4, 1, INK]], 0, style)).eyes.length]).toEqual([style, y, 2])
+      for (let y = 28; y < 40; y++) expect([style, y, faceOf(cells([[24, 24, 24, 20, FUR], [28, y, 4, 1, INK]], 0, style)).eyes.length]).toEqual([style, y, 2])
     }
   })
 })
 
 test('in quarters a shut eye is not as dark as an open one, or he would sleep with his eyes wide open', () => {
-  const colorsWith = (...eye: Part): boolean => dotsOf(cells([[24, 24, 24, 20, CLAY], eye], 0, 'quarters')).flat().includes(INK)
+  const colorsWith = (...eye: Part): boolean => dotsOf(cells([[24, 24, 24, 20, FUR], eye], 0, 'quarters')).flat().includes(INK)
   expect([colorsWith(28, 32, 2, 4, INK), colorsWith(27, 34, 4, 1, INK)]).toEqual([true, false])
 })
 
@@ -155,19 +157,20 @@ test('a screen has its frame on every side, wherever it stands', () => {
 })
 
 test('something on his head keeps its color, and something over it is not painted in his', () => {
-  const head: Part = [0, 4, 4, 4, CLAY]
+  const head: Part = [0, 4, 4, 4, FUR]
   // A leaf that has landed, and one still on its way down.
   expect(only([0, 2, 4, 2, GOLD], head)).toEqual({ text: BLOCKS[0b11111100], color: GOLD })
-  expect(only([0, 0, 2, 2, GOLD], head)).toEqual({ text: '▄', color: CLAY })
+  expect(only([0, 0, 2, 2, GOLD], head)).toEqual({ text: '▄', color: FUR })
   expect(only([0, 0, 2, 2, GOLD])).toEqual({ text: '▘', color: GOLD })
 })
 
 test('a character with nothing behind it keeps the two colors that say the most', () => {
   expect(only([0, 0, 4, 8, PAPER])).toEqual({ text: ' ', backgroundColor: PAPER })
   expect(only([0, 0, 4, 8, PAPER], [0, 2, 4, 2, GRAY])).toEqual({ text: BLOCKS[0b1100], color: GRAY, backgroundColor: PAPER })
-  // His own color is worth more than another shade of gray.
-  const both = only([0, 0, 4, 8, PAPER], [0, 0, 4, 2, '#e0ddd6'], [0, 6, 4, 2, CLAY])
-  expect([both?.color, both?.backgroundColor]).toEqual([CLAY, PAPER])
+  // Somebody's own color is worth more than another shade of gray, unless it is a shade of the page itself.
+  const [, brown] = COATS
+  const both = only([0, 0, 4, 8, PAPER], [0, 0, 4, 2, '#e0ddd6'], [0, 6, 4, 2, brown?.fur ?? ''])
+  expect([both?.color, both?.backgroundColor]).toEqual([brown?.fur, PAPER])
 })
 
 test('all he does to pass the time can be seen, in every style', () => {
@@ -282,13 +285,15 @@ test('a mini shows its hat, and the color of its clothes, and always both its ey
 })
 
 test('a mini at work has a laptop with an edge on every side, whatever is on it', () => {
+  // There is no room for a collar on it, so its laptop has the color of its bar.
+  const bars = [GOLD, GREEN, BLUE]
   for (const style of ['blocks', 'quarters'] as const) {
     for (const id of [0, 1, 2]) {
       for (let age = 14; age < 60; age += 3) {
         const dots = dotsOf(miniIn(style, undefined, age, { id }))
-        const [top, bottom] = [dots.findIndex(row => row[13] === GRAY), 23]
+        const [top, bottom] = [dots.findIndex(row => row[13] === bars[id]), 23]
         const edge = [10, 17].flatMap(x => dots.slice(top, bottom + 1).map(row => row[x])).concat(...[top, bottom].map(y => (dots[y] ?? []).slice(10, 18)))
-        expect([style, id, age, new Set(edge)]).toEqual([style, id, age, new Set([GRAY])])
+        expect([style, id, age, new Set(edge)]).toEqual([style, id, age, new Set([bars[id]])])
       }
     }
   }
@@ -345,10 +350,14 @@ test('as he shakes his head both his eyes go to either side of his face, and sta
       for (const [scene, computer] of [['idle', 0], ['pause', 2], ['pause', 4]] as const) {
         const places = [-1, -0.6, 0, 0.6, 1].map(shake => {
           const dots = dotsOf(cells(frame(scene, 5, computer, undefined, undefined, 0, undefined, false, { shake }), 0, style))
-          // With some of his face on either side of each.
-          const eyes = new Set(dots.flatMap(row => row.flatMap((color, i) => (color === INK && i > row.indexOf(CLAY) && i < row.lastIndexOf(CLAY) && row.includes(CLAY) ? [i] : []))))
-          expect([style, scene, computer, shake, eyes.size]).toEqual([style, scene, computer, shake, 2])
-          return Math.min(...eyes)
+          // With some of his face on either side of each, or of an ear that hangs over his cheek. His nose is between them, nearer to either than they are to each other.
+          const dark = dots.flatMap(row => {
+            const his = row.flatMap((color, i) => (color === FUR || color === DOG.coat.shade ? [i] : []))
+            return row.flatMap((color, i) => (color === INK && his.some(at => at < i) && his.some(at => at > i) ? [i] : []))
+          })
+          const [left, right] = [Math.min(...dark), Math.max(...dark)]
+          expect([style, scene, computer, shake, right - left >= 5]).toEqual([style, scene, computer, shake, true])
+          return left
         })
         expect([style, scene, computer, new Set(places).size > 1]).toEqual([style, scene, computer, true])
       }

@@ -639,13 +639,15 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
 /** What someone is told by on a screen: the color of its bar, its coat, and what it has on. */
 export type Known = { color: string; coat: number; worn: Worn | undefined }
 /** Someone's picture on a screen. */
-const portrait = (x: number, floor: number, { color, coat, worn }: Known, isShut: boolean): void =>
+const portrait = (x: number, low: number, { color, coat, worn }: Known, isShut: boolean): void => {
+  const floor = half(low)
   inCoat(coat, () =>
     pup(x - 6, floor - 8, floor, {
       collar: collarWith(worn, color),
       clothes: worn && (() => worn.body(x - 6, floor - 8, floor)),
       front: () => pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open', 0, 0, () => worn?.face(x - 4, floor - 6)),
     }))
+}
 /** The helper is on, or the one before still on its way out, and what he types to it fills a bubble that then goes off to the left. */
 const calls = ({ to = 0, was, isSeen }: Show, u: number, away: number, { glass }: Place, known: (id: number) => Known): Staged => {
   const { leaves } = goesAway(away)
