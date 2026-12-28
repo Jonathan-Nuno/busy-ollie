@@ -46,7 +46,8 @@ git -C "$from" archive HEAD -- . ':(exclude)tools/new-pup.sh' ':(exclude)BUSY-PU
 cd "$new"
 # Both ways to write it at once, or the second would find itself in what the first has put there, as for a Mollie.
 find . -type f ! -name '*.png' -exec env Name="$Name" name="$name" perl -pi -e 's/(ollie)/$1 eq "ollie" ? $ENV{name} : $ENV{Name}/gie; s/"maltipoo", //; s/Maltipoo/dog/g' {} +
-perl -0pi -e 's/\n[^\n]*BUSY-PUP\.md[^\n]*\n//' README.md
+# Neither is the new dog on GitHub, so its README starts with how to load it from a folder.
+perl -0pi -e 's/\n[^\n]*BUSY-PUP\.md[^\n]*\n//; s/## Install him\n.*?(?=## )//s' README.md
 named=$(find . -name '*ollie*')
 while IFS= read -r old; do last=${old##*/}; mv "$old" "${old%/*}/${last/ollie/$name}"; done <<<"$named"
 git init -q -b main

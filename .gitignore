@@ -1,0 +1,3 @@
+# Claude Code writes these into the folder of a mod it has loaded.
+.claude/
+.claude-plugin/types/
