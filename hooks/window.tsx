@@ -15,7 +15,7 @@ import { frame } from './scenes'
 import { settingsNow } from './settings'
 import { styleHere, terminal } from './terminal'
 import { dressOver, scheduledNow } from './timetable'
-import { dress, sew, WARDROBE } from './wardrobe'
+import { dress, WARDROBE } from './wardrobe'
 
 /**
  * His wardrobe, a pane beside the chat. It has two sides. One is what they wear: the whole team as it is now, and under that
@@ -95,7 +95,6 @@ const standing = (look: Look): readonly Part[] => {
   Object.assign(paint, { ...anew(), coat: 0, origin: LEFT, drop: 0, isBlinking: false, window: undefined, into: 1, lean: 0, shrug: 0, turned: 0 })
   dress(look)
   body(12, 28, undefined, undefined, () => eyes(16, 32, 'open', 14))
-  sew()
   dress()
 
   return paint.parts

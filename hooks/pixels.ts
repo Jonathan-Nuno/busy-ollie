@@ -359,7 +359,7 @@ const standing = (x: number, ground: number, isRight: boolean, up: number, { foo
 export type Look = 'open' | 'shut' | 'happy' | 'peek' | 'stir'
 /**
  * Set by `wardrobe.ts` before a frame in which he has something on. `body` and `arm` go over that part of him as soon as it
- * is drawn, and `face` comes just before his eyes, with where they really are, so that they are always in front of it.
+ * is drawn, `top` is his hat, which goes over his ears as well, and `face` comes just before his eyes, with where they really are, so that they are always in front of it.
  * `over` is what goes in front of everything on his head as well. `view` is where his eyes stay: how far from his left side
  * to either side, and how far under the top of his head at the lowest and the highest. The rest is a hood, a collar or a
  * brim. `mouth` is how far down there his mouth reaches, if not as far as it does with nothing on. It is `isCovered` if it
@@ -370,6 +370,7 @@ export type Look = 'open' | 'shut' | 'happy' | 'peek' | 'stir'
  */
 export const dressed: {
   body?: (x: number, y: number, h: number) => void
+  top?: () => void
   arm?: (x: number, y: number, isRight: boolean) => void
   hang?: (x: number, y: number, isRight: boolean) => void
   face?: (left: number, y: number, gap: number) => void
@@ -445,9 +446,10 @@ export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND,
   const ways = paws.map((paw, i) => wayOf(paw, ups[i] ?? 0, [feet + (i === 1 ? wide - HIS.wide : 0), shoulder], ground, i === 1, HIS))
   if (ground - top > 6 && !paint.isCoarse) ways.forEach((way, i) => (way === undefined ? standing(feet + (i === 1 ? wide - HIS.foot : 0), ground, i === 1, 0, HIS, ground - neck) : undefined))
   dressed.body?.(left, top, ground - top - (paint.wider > 0 ? 0 : UNDER))
-  // His ears hang over his cheeks.
+  // His ears hang over his cheeks and over his clothes, but a hat goes over them.
   const lobe = paint.isCoarse ? (band ?? ground) - top : HEIGHT
   ;[false, true].forEach(isRight => shape(ear.pieces.flatMap(([e, down, w, v]): Box[] => (down >= lobe ? [] : [[isRight ? left + wide + ear.out - e - w : left - ear.out + e, top + down, w, Math.min(v, lobe - down)]])), 1))
+  dressed.top?.()
   front?.()
   ways.forEach((way, i) => {
     if (way === undefined) return

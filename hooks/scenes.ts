@@ -18,7 +18,7 @@ import { tinyAt } from './tiny'
 import type { Tiny } from './tiny'
 import { clock } from './spent'
 import type { Clock } from './spent'
-import { dress, sew } from './wardrobe'
+import { dress } from './wardrobe'
 
 export { HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './pixels'
 export type { Part } from './pixels'
@@ -979,7 +979,6 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   paint.lean = 0
   // Over a letter that takes him long.
   if (staged?.thought !== undefined) thoughtAt(hisBeat ?? 0, staged.thought.t, staged.thought.size)
-  sew()
   if (between.leftOn !== undefined) leftOn(between.leftOn)
   // In front of the little terminal, as it is of his monitor. At his computer and at the bar it is drawn with the rest.
   if (between.clock !== undefined && (scene === 'flop' || scene === 'spent' || scene === 'sleep')) clock(between.clock)

@@ -23,6 +23,8 @@ const PINK = '#ee8fb4'
 export const during = (t: number, from: number, to: number, soft = 4): number => ease(t, from, from + soft) - ease(t, to - soft, to)
 const wave = (t: number, period: number): number => Math.sin((t / period) * Math.PI * 2)
 export const isIn = (t: number, from: number, to: number): boolean => t >= from && t < to
+/** How high there is something over the top of his head from here to there, by his left side: his hat, or else his tufts with their rim. */
+const overHead = (from: number, to: number): number => Math.max(dressed.hat?.over(from, to) ?? 0, ...DOG.fluff.map(([q, up, w]) => (q < to && q + w > from ? Math.ceil(up) : 0)))
 
 type Pose = {
   look?: Look | 'none'
@@ -392,7 +394,7 @@ export const IDLES: readonly Pastime[] = [
       const go = ease(t, 66, 98)
       // It comes in over the top, rests on his head or his hat, and goes out over the top again.
       const flutter = 2 * (1 - during(t, 30, 70))
-      const tall = dressed.hat?.over(9, 14) ?? 0
+      const tall = overHead(9, 14)
       const x = 66 - come * 43 - go * 26 + wave(t, 13) * flutter
       const y = -7 + come * (31 - tall) - go * (33 - tall) + wave(t, 9) * flutter
       const isResting = come >= 1 && go <= 0 && paint.into === 1
@@ -528,7 +530,7 @@ export const IDLES: readonly Pastime[] = [
       const slip = Math.max(ease(t, 58, 72), 1 - paint.into)
       const isDown = fall >= 1
       // On a hat it lies higher, and slips off on the other side, where there may be less of it.
-      const tall = dressed.hat?.over(11, 15) ?? 0
+      const tall = overHead(11, 15)
       const side = dressed.hat === undefined ? 1 : -1
       him({ ey: isIn(t, 1, 34) ? -2 : 0, ex: t < 34 ? Math.round(wave(t, 18) * 2) : isIn(t, 58, 80) ? 3 * side : 0, lean: isIn(t, 52, 60) ? wave(t, 4) : 0, look: isIn(t, 37, 40) ? 'shut' : 'open' })
       const x = 23 + slip * (side > 0 ? 18 : -20) + (isDown ? 0 : wave(t, 18) * 6 * (1 - slip))
@@ -545,7 +547,7 @@ export const IDLES: readonly Pastime[] = [
     still: 36,
     draw: t => {
       // Right down out of sight, then up just far enough to see over the edge.
-      const tall = dressed.hat?.tall ?? 0
+      const tall = Math.max(dressed.hat?.tall ?? 0, overHead(0, 24))
       const under = ((19 + tall) * during(t, 2, 56, 6) - (9 + tall) * during(t, 14, 46, 6)) * paint.into
       paint.drop += under
       him({ ex: isIn(t, 18, 28) ? -3 : isIn(t, 31, 42) ? 3 : 0, look: isIn(t, 28, 31) ? 'shut' : 'open' })

@@ -178,14 +178,9 @@ const fitOf = (hasHat: boolean) =>
   })
 const [hatted, hatless] = [fitOf(true), fitOf(false)]
 
-/** Where his sleeves are among the pieces drawn, how many each takes, and his shoulders on the screen: their height, and his left and right side. */
-let sleeves: [number, number][] = []
-let shoulders: readonly [number, number, number] | undefined
 /** Has him wear something from the next piece of him on. His nightcap, `cap` from 0 to 1, takes the place of any other hat, unless it is what he has on. */
 export const dress = (look: Look = NOTHING, cap = 0): void => {
   for (const key in dressed) delete dressed[key as keyof typeof dressed]
-  sleeves = []
-  shoulders = undefined
   if (isSameLook(look, NOTHING)) return
   // A hat goes as the nightcap comes, and is gone before that lands.
   const hasNightcap = look.hat === 'nightcap'
@@ -196,10 +191,8 @@ export const dress = (look: Look = NOTHING, cap = 0): void => {
   /** Where something on his shoulder stands: on his arm, or on the laptop he sits behind. */
   let floor: number | undefined
   dressed.arm = (x, y, isRight) => {
-    const { length } = paint.parts
     if (!isRight) floor = y
     garment?.arm?.(x, y, isRight)
-    if (paint.parts.length > length) sleeves.push([length, paint.parts.length - length])
   }
   // The same turned a quarter: what is next to him is at the top then, and it is as wide as an arm is long.
   dressed.hang = (x, y, isRight) =>
@@ -227,42 +220,15 @@ export const dress = (look: Look = NOTHING, cap = 0): void => {
   if (top !== undefined) dressed.hat = { x: 0, y: 0, draw, ...top }
   // From back to front: his clothes, what is around his neck, his hat, and what is on his shoulder. What is on his face comes with his eyes.
   dressed.body = (x, y, h) => {
-    const left = x + half(paint.origin)
-    shoulders = [y + COLLAR + half(paint.drop), left, left + 24 + paint.wider]
     if (paint.lid !== undefined) floor = paint.lid
     if (garment !== undefined) cutFor(x, () => garment.body(x, y, h))
     if (extra?.body !== undefined) cutFor(x, () => lined(() => extra.body?.(x, y, h), line))
     // A hat keeps its size, in the middle of his head.
     const on = x + Math.round(paint.wider / 2)
     if (dressed.hat !== undefined) Object.assign(dressed.hat, { x: on, y })
-    draw(on, y)
-    dressed.over?.()
-  }
-}
-/** Once he is drawn, and his arms are where they are to be: a sleeve on a raised arm goes on down his side to his shoulder. */
-export const sew = (): void => {
-  if (shoulders === undefined) return
-  const [high, left, right] = shoulders
-  // From the last to the first, so that the others are still where they were.
-  for (const [at, count] of sleeves.reverse()) {
-    const sleeve = paint.parts[at]
-    if (sleeve === undefined) continue
-    const [x, y, w, h, color] = sleeve
-    const from = Math.max(x < left ? x : right, 0)
-    const wide = (x < left ? left : x + w) - from
-    const long = Math.min(HEIGHT, high) - (y + h)
-    if (long <= 0 || wide <= 0) continue
-    const more: Part[] = [[from, y + h, wide, long, color]]
-    // One that is white has its thin edge first, and that goes on along the outside only.
-    const white = paint.parts.slice(at, at + count).find(part => part[4] === PAPER)
-    if (color === LINE && white !== undefined) more.push([from + (x < left ? 0.5 : 0), y + h - 0.5, wide - 0.5, long + 0.5, PAPER])
-    // Stripes go on as well.
-    const [stripe, next] = paint.parts.slice(at, at + count).filter(part => part[2] === w && part[3] === 1)
-    if (stripe !== undefined && next !== undefined) {
-      const apart = next[1] - stripe[1]
-      for (let row = next[1] + apart; row < y + h + long; row += apart) if (row >= y + h) more.push([from, row, wide, 1, stripe[4]])
+    dressed.top = () => {
+      draw(on, y)
+      dressed.over?.()
     }
-    paint.parts.splice(at + count, 0, ...more)
   }
-  sleeves = []
 }

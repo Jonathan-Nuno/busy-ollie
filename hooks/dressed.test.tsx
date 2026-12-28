@@ -3,6 +3,7 @@ import { expect } from 'claude-code/testing'
 import type { Doing, Look as Outfit } from '../types'
 import { greet, press, step, typing } from './clicks'
 import { CREWS } from './crews'
+import { DOG } from './dog'
 import { IDLES } from './idles'
 import { begin, betweenOf, dropOf, hear, idleOf, move, tick, timeOf } from './motion'
 import type { Live } from './motion'
@@ -13,7 +14,9 @@ import type { Part, Scene } from './scenes'
 import { SILLIES } from './thoughts'
 import { everyoneFrom, THERE_IS, WARDROBE } from './wardrobe'
 
-const [CLAY, INK, PALE, PAPER, LINE] = ['#fdf8ea', '#1f1e1d', '#c9d6ce', '#f4f1ea', '#9aa8a0'] as const
+const [INK, PALE, PAPER, LINE] = ['#1f1e1d', '#c9d6ce', '#f4f1ea', '#9aa8a0'] as const
+/** All that his fur is drawn in. */
+const FUR: readonly (string | undefined)[] = Object.values(DOG.coat)
 const COLLAR = 10
 
 // Whatever there is to wear is right on him wherever he is, and whatever he is doing. Each of these runs over all of it.
@@ -102,9 +105,13 @@ const GOES_BY_IT = ['Listens to music', 'Meets a butterfly', 'Catches a leaf on 
 
 // There are millions of parts to look at, and taking one apart by name is slow where these run. So the busiest of these go by its places: x, y, width, height, color.
 
-const isBody = (part: Part): boolean => part[2] === 24 && part[4] === CLAY
-const bodyOf = (parts: readonly Part[]): Part | undefined => parts.findLast(isBody)
-const isArm = (part: Part): boolean => part[2] === 5 && part[3] === 4 && part[4] === CLAY
+/** His body, or first his head where he leans off his feet. Lying down he is wider. */
+const isBody = (part: Part): boolean => part[2] >= 24 && part[4] === DOG.coat.fur
+const bodyOf = (parts: readonly Part[]): Part | undefined => parts.find(isBody)
+/** Where what is on his head goes by: the top left of it, in the middle of him where he lies and is wider. */
+const headOf = (parts: readonly Part[]): readonly [left: number, top: number] | undefined => (body => body && [body[0] + Math.round((body[2] - 24) / 2), body[1]])(bodyOf(parts))
+/** The end of a leg of his that is off the ground: its paw has another color at the tip, right after the rest of it. */
+const isPaw = (part: Part, next: Part | undefined): boolean => part[4] === DOG.coat.fur && next?.[4] === DOG.coat.shade && next[3] <= 4 && next[0] >= part[0] && next[0] + next[2] <= part[0] + part[2] && next[1] >= part[1] && next[1] + next[3] <= part[1] + part[3]
 const isSame = (a: Part, b: Part | undefined): boolean => b !== undefined && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && a[4] === b[4]
 const areSame = (some: readonly Part[], others: readonly Part[]): boolean => some.length === others.length && some.every((part, i) => isSame(part, others[i]))
 /** The color of the last of them at a place, up to a certain one. */
@@ -115,17 +122,27 @@ const colorAt = (parts: readonly Part[], x: number, y: number, before = parts.le
   }
   return undefined
 }
-/** The dots under a thought make way for a hat, his eyes stay out of a hood, and his mouth is above a collar. */
+/** The dots under a thought make way for a hat, his eyes stay out of a hood, and his mouth is above a collar, with his tongue. */
 const isDot = (part: Part): boolean => part[4] === PALE && part[2] === part[3] && part[2] <= 3
-const isEye = (part: Part): boolean => part[4] === INK && (part[2] === 2 || part[2] === 4) && part[3] <= 4
-const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || (part[4] === INK && part[2] === part[3])
+const isEye = (part: Part): boolean => part[4] === INK && (part[2] === 2 || part[2] === 4) && part[3] <= 4 && !isSnout(part)
+const isSnout = (part: Part): boolean => part[4] === INK && [DOG.nose, DOG.mouth].some(([, , w, h]) => part[2] === w && part[3] === h)
+const isTongue = (part: Part): boolean => part[4] === DOG.tongue && part[2] <= 4 && part[3] <= 4
+const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 8 && part[3] <= 6)
 /** The pieces of his sleeves, which go with his arms. */
 const sleevesIn = (parts: readonly Part[]): Part[] =>
-  parts.flatMap((arm, i) => {
-    if (!isArm(arm)) return []
-    const end = parts.findIndex(([x, y, w, , color], n) => n > i && (color === CLAY || x < arm[0] || x + w > arm[0] + arm[2] || y < arm[1]))
-    return parts.slice(i + 1, end)
+  parts.flatMap((paw, i) => {
+    if (!isPaw(paw, parts[i + 1])) return []
+    const end = parts.findIndex(([x, y, w, , color], n) => n > i + 1 && (FUR.includes(color) || x < paw[0] - 0.5 || x + w > paw[0] + paw[2] + 0.5 || y < paw[1]))
+    return parts.slice(i + 2, end < 0 ? parts.length : end)
   })
+/** Without the legs he has off the ground, which are in front of all of him: each is as many pieces of fur in a row, up to its paw. */
+const withoutLegs = (parts: readonly Part[]): Part[] => {
+  const legs = new Set<number>()
+  parts.forEach((part, i) => {
+    if (isPaw(part, parts[i + 1])) for (let n = i + 1; FUR.includes(parts[n]?.[4]); n--) legs.add(n)
+  })
+  return parts.filter((_, i) => !legs.has(i))
+}
 const overlaps = (a: Part, b: Part, by = 0): boolean => a[0] < b[0] + b[2] - by && a[0] + a[2] > b[0] + by && a[1] < b[1] + b[3] - by && a[1] + a[3] > b[1] + by
 /** What he wears, out of all that is drawn: the rest is what there is without it, in the same order. */
 const wornIn = (dressed: readonly Part[], bare: readonly Part[]): { worn: Part[]; isAllThere: boolean } => {
@@ -187,10 +204,10 @@ const ON_HIS_FACE = new Set(
 )
 /** Whether his eyes are on his face, and not on what is around it. */
 const hasClearEyes = (parts: readonly Part[]): boolean => {
-  const body = parts.findLastIndex(isBody)
+  const body = parts.findIndex(isBody)
   const left = parts[body]?.[0] ?? 0
   const top = parts[body]?.[1] ?? 0
-  const isClear = (x: number, y: number, i: number): boolean => (color => color === CLAY || color === INK)(colorAt(parts, x, y, i))
+  const isClear = (x: number, y: number, i: number): boolean => (color => FUR.includes(color) || color === INK)(colorAt(parts, x, y, i))
 
   return (
     body < 0 ||
@@ -239,7 +256,7 @@ const look = (): Found => {
         const { accessory } = outfit
         if (accessory !== undefined && outfit.hat === undefined && outfit.clothes === undefined) {
           const [before = 0, after = 0] = past.get(accessory) ?? []
-          if (leftOf(worn) < body[0] - before || rightOf(worn) > body[0] + 24 + after) slipsOff.add(say)
+          if (leftOf(worn) < body[0] - before || rightOf(worn) > body[0] + body[2] + after) slipsOff.add(say)
         }
         // Sleeves go with his arms, and what is on his face with his eyes. Behind the message box, and as his nightcap comes, there is less and less of the rest.
         if (Object.keys(outfit).length > 1 || ON_HIS_FACE.has(accessory ?? '')) continue
@@ -285,12 +302,12 @@ test('nothing is drawn over a hat while he thinks or passes the time, and nothin
       if (((name.startsWith('Catches') || name.startsWith('Meets')) && (t < 36 || t >= 52)) || (name === 'Turns round' && t > 6 && t < 48)) return
       for (const { hat, outfit, pieces } of worn) {
         const parts = moment(outfit)
-        const [left = 0, top = 0] = bodyOf(parts) ?? []
-        if (bodyOf(parts) === undefined || top + lowOf(pieces) >= HEIGHT) continue
+        const [left = 0, top = 0] = headOf(parts) ?? []
+        if (headOf(parts) === undefined || top + lowOf(pieces) >= HEIGHT) continue
         const its = pieces.map(([x, y, w, h, color]): Part => [x + left, y + top, w, h, color])
         const at = parts.findLastIndex((_, i) => its.every((piece, n) => isSame(piece, parts[i + n])))
         // What he holds or gives off is in front of him.
-        const after = IN_FRONT.includes(name) ? [] : parts.slice(at + its.length)
+        const after = IN_FRONT.includes(name) ? [] : withoutLegs(parts.slice(at + its.length))
         if (at < 0 || after.some(part => its.some(piece => overlaps(part, piece, 0.5)))) wrong.add(`${hat}: ${name}`)
       }
     })
@@ -306,7 +323,8 @@ test('his thought rises past whatever is on his head: both its dots show', () =>
       const [, top = 0] = bodyOf(parts) ?? []
       const dots = parts.filter(part => isDot(part) && part[1] < top)
       const isClear = dots.every(([x, y, w, h]) => [0, w - 0.5].every(dx => [0, h - 0.5].every(dy => colorAt(parts, x + dx, y + dy) === PALE)))
-      const others = parts.filter(part => !isDot(part) && part[4] !== PALE)
+      // They may come out of his hair.
+      const others = parts.filter(part => !isDot(part) && part[4] !== PALE && !FUR.includes(part[4]))
       const isOver = dots.some(dot => others.some(part => overlaps(dot, part, 0.5)))
       if (dots.length !== 2 || !isClear || isOver) wrong.push([what, computer, dots.length])
     }
@@ -363,7 +381,7 @@ test('with the nightcap from his wardrobe on he never has two, and it stays put 
   const caps = new Set<number>()
   const see = (moment: Moment, { cap, swap, scene }: Live, i: number): void => {
     const parts = moment(outfit)
-    const [left, top = 0] = bodyOf(parts) ?? []
+    const [left, top = 0] = headOf(parts) ?? []
     // Down behind the message box there is less of it.
     if (swap !== undefined || left === undefined) return
     caps.add(cap)
@@ -499,7 +517,7 @@ test('when he yawns his mouth is open under his nose, above a collar, and never 
       const [x = 0, y = 0, w = 0, h = 0] = parts[at] ?? []
       if (at < 0) continue
       if (y < top + 4 || y + h > HEIGHT) wrong.push([what, t, 'out of his face'])
-      const isOver = [[x, y], [x + w - 0.5, y], [x, y + h - 1], [x + w - 0.5, y + h - 1]].some(([a = 0, b = 0]) => ![CLAY, INK].includes(colorAt(parts, a, b, at) as typeof CLAY))
+      const isOver = [[x, y], [x + w - 0.5, y], [x, y + h - 1], [x + w - 0.5, y + h - 1]].some(([a = 0, b = 0]) => ![...FUR, INK].includes(colorAt(parts, a, b, at)))
       if (isOver) wrong.push([what, t])
     }
   }
@@ -525,14 +543,9 @@ test('when he yawns his mouth is open under his nose, above a collar, and never 
 test('a sleeve goes up with his arm and stays sewn on, also when he waves at a click', () => {
   const wrong: unknown[] = []
   let raised = 0
-  const sleeveOf = (parts: readonly Part[]): Part[] => {
-    const at = parts.findLastIndex(isArm)
-    const [x = 0, y = 0, w = 0, h = 0] = parts[at] ?? []
-    const after = parts.slice(at + 1)
-    const end = after.findIndex(([a, b, c, d]) => a < x || a + c > x + w || b < y || b + d > y + h)
-    return after.slice(0, end < 0 ? undefined : end)
-  }
-  const sleeved = CLOTHES.filter(([, outfit]) => sleeveOf(standing(outfit)).length > 0)
+  // A leg on the ground has none, and is where it always is.
+  expect(CLOTHES.filter(([, outfit]) => sleevesIn(standing(outfit)).length > 0)).toEqual([])
+  const sleeved = CLOTHES.filter(([, outfit]) => sleevesIn(passing('Waves', 16, outfit)).length > 0)
   // Only his snow jumper has none.
   expect(sleeved.map(([name]) => name).sort()).toEqual(CLOTHES.map(([name]) => name).filter(name => name !== 'fleece').sort())
   const stories: [string, Story][] = [['a click', { click: 3, frames: 60 }], ...PASTIMES.filter(([name]) => ['Waves', 'Stretches', 'Scratches his head'].includes(name))]
@@ -540,19 +553,14 @@ test('a sleeve goes up with his arm and stays sewn on, also when he waves at a c
     play(story, (moment, _, i) => {
       for (const [what, outfit] of shared(sleeved, index + i, 3)) {
         const parts = moment(outfit)
-        const [left = 0, top = 0, wide = 0] = bodyOf(parts) ?? []
-        const arm = parts.findLast(isArm)
-        const [first] = sleeveOf(parts)
-        if (arm === undefined || first === undefined) return void wrong.push([what, name, i, 'no sleeve'])
-        if (first[1] !== arm[1]) wrong.push([what, name, i, 'left behind'])
-        if (arm[1] + 4 >= top + COLLAR) continue
-        raised++
-        // Right beside him, all the way from his arm down to his shoulder, in the color it has there.
-        const color = first[4] === LINE && sleeveOf(standing(outfit)).some(part => part[4] === PAPER) ? PAPER : first[4]
-        for (let y = arm[1] + 4; y < top + COLLAR; y += 0.5) {
-          const its = colorAt(parts, left + wide + 0.5, y)
-          if (its !== color && !(what === 'breton' && its === '#3f4c6b')) return void wrong.push([what, name, i, 'comes off', its])
-        }
+        // Each leg that is up has its own, at its paw, and what is drawn first of it is as high as that, on whole pixels.
+        parts.forEach((paw, n) => {
+          if (!isPaw(paw, parts[n + 1])) return
+          raised++
+          const [first] = sleevesIn(parts.slice(n))
+          if (first === undefined) return void wrong.push([what, name, i, 'no sleeve'])
+          if (Math.abs(first[1] - paw[1]) > 0.5) wrong.push([what, name, i, 'left behind'])
+        })
       }
     })
   }
@@ -580,9 +588,10 @@ test('woken by a click, he keeps what is on his head and his nightcap as they ar
   for (const [what, outfit, cap] of [...shared(ALL, 0, 4).map(([name, one]) => [name, one, 0] as const), ['his nightcap', {}, 1] as const]) {
     let was: string | undefined
     play({ set: { scene: 'sleep', wanted: 'sleep', since: 60, aloft: 6, cap }, click: 10, frames: 30, wears: outfit }, (moment, _, i) => {
-      // All of him from the top down to his eyes, which open.
+      // All there is on his head from the top down to his eyes, which open. He gets up, and it comes up with him.
       const parts = moment(outfit)
-      const now = shows(parts, 0, 0, 48, 31).map(n => parts[n]?.[4]).join()
+      const [left = 0, top = 0] = headOf(parts) ?? []
+      const now = shows(parts, left, top - 14, left + 24, top + 3).map(n => (FUR.includes(parts[n]?.[4]) ? undefined : parts[n]?.[4])).join()
       if (i > 0 && now !== was) wrong.push([what, i])
       was ??= now
     })
