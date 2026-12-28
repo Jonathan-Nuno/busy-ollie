@@ -338,7 +338,10 @@ export const curled = (t: number, down: number, isWoken: boolean): readonly [top
   const isWaving = (clicked.wave ?? 0) > 0
   paint.wider = wider
   if (p > 0.5) tail(x + wide, y)
-  body(x, y, 48 - y, tucked < 0.5 ? undefined : [[x + tucked, 44], isWaving ? 'down' : [x + wide - 5.5 - tucked, 44]], () => eyes(x + 4 + Math.round(wider / 2), y + 4 + at(0, 2, p), isWoken ? 'open' : 'shut', 14))
+  // Drawn coarsely his face stays a little higher, more so where a dot is four pixels high, or his shut eyes would be on the
+  // row of his paws as he breathes, and under them.
+  const low = paint.isCoarsest ? 0 : paint.isCoarse ? 1 : 2
+  body(x, y, 48 - y, tucked < 0.5 ? undefined : [[x + tucked, 44], isWaving ? 'down' : [x + wide - 5.5 - tucked, 44]], () => eyes(x + 4 + Math.round(wider / 2), y + 4 + at(0, low, p), isWoken ? 'open' : 'shut', 14))
   paint.wider = 0
 
   return [y, x]

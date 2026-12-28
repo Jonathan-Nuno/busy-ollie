@@ -1,4 +1,4 @@
-import { HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
+import { ACCENT, CLAY, HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
 import type { Part } from './pixels'
 
 // How he is drawn in a terminal, which only has characters: his rectangles, at half their size, as rows of small blocks.
@@ -135,7 +135,10 @@ const groupsOf = (mask: number): number[] => {
  * whatever is on top gives its own, such as a leaf on his head: there is plenty of him to see. Anything small that floats by
  * is better left out than in the wrong color.
  */
-const openBlock = (dots: readonly Dot[], hasEye: boolean): Run => {
+const openBlock = (given: readonly Dot[], hasEye: boolean): Run => {
+  // His collar is no hat: at the edge of him it gives way to his fur, or the whole character would be a block of it down his side.
+  const fur = given.find(isCoat)
+  const dots = fur === undefined ? given : given.map(dot => (dot === ACCENT ? fur : dot))
   // An eye at the edge of his face would be gone, under the rim of a hat as well, or a dot of his thought, so they are left open.
   const shown = hasEye || dots.some(isCoat) || dots.includes(PALE) ? dots.map(dot => (dot === INK ? undefined : dot)) : dots
   const colorOf = (group: number): string | undefined => {
@@ -197,8 +200,10 @@ const writingIn = (parts: readonly Part[]): Map<Part, boolean> => {
 
   return new Map(thin.filter(one => hasOther(one, 3, 5) && !hasOther(one, 1, 3)).map(one => [one, rowOf(one) % 2 === 0]))
 }
-/** A shut eye is much thinner than `quarters` are high. As dark as an open one it would look wide awake. */
-const LID = '#7c4b3a'
+/** A shut eye is much thinner than `quarters` are high. As dark as an open one it would look wide awake, so it is halfway to his fur. */
+const LID = `#${rgb(CLAY)
+  .map((part, i) => Math.round((part + (rgb(INK)[i] ?? 0)) / 2).toString(16).padStart(2, '0'))
+  .join('')}`
 
 /**
  * How far to the right everything is drawn, in his pixels: up against that side, so that he fills the same characters

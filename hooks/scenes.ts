@@ -511,7 +511,9 @@ const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
       const tap = tapOf(pose)
       const down = tap === 1 ? 1 : 0
       desk.behind(pose.screen)
-      seated(pose, 12, 23 + down, TALL + 5 - down, [[7, tap === 0 ? 40 : 38], [35.5, tap === 1 ? 40 : 38]], () => {
+      // Drawn coarsely his legs have no line around them, and out at his sides they made a tent of him. There they are in front of him.
+      const [left, right] = paint.isCoarse ? [13, 29.5] : [7, 35.5]
+      seated(pose, 12, 23 + down, TALL + 5 - down, [[left, tap === 0 ? 40 : 38], [right, tap === 1 ? 40 : 38]], () => {
         watch(19, 27 + down, pose)
         desk.keys()
         pose.front?.()

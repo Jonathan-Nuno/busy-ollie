@@ -466,7 +466,14 @@ export const snout = (left: number, y: number, gap: number, look: Look): void =>
     const low = Math.round(y) + DOG.nose[1]
     const isOnCollar = paint.isCoarsest && band !== undefined && Math.round((low + moved) / 4) * 4 - moved >= band
 
-    return r(Math.round((mid + DOG.nose[0]) / 2) * 2, isOnCollar ? Math.round(y) : low, DOG.nose[2], DOG.nose[3], INK)
+    // And while he smiles it is left out there: beside the ends of his eyes, which come down to it, it made a row of teeth.
+    if (paint.isCoarsest && look === 'happy') return
+
+    // There anything two pixels high near another is taken for a line of writing, and every other line is left out. A pixel
+    // higher it is the same dot, and stays.
+    const high = paint.isCoarsest ? DOG.nose[3] + 1 : DOG.nose[3]
+
+    return r(Math.round((mid + DOG.nose[0]) / 2) * 2, isOnCollar ? Math.round(y) : low, DOG.nose[2], high, INK)
   }
   if ((look === 'open' || look === 'happy') && dressed.isCovered !== true) piece(DOG.tongueOut[look === 'happy' ? 'smiling' : 'resting'], DOG.tongue)
   if (look !== 'shut') piece(DOG.mouth, INK)
