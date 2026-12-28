@@ -26,6 +26,14 @@ node tools/draw-icon.mjs
 
 This needs Node 22.18 or later (`node --version` tells). Without it the icon keeps showing Ollie, and everything else works.
 
+The GIFs in its `README.md` show Ollie too, until you draw them anew:
+
+```
+bash tools/gifs.sh
+```
+
+That also needs Python with [Pillow](https://pillow.readthedocs.io) 10.1 or later (`python3 -m pip install pillow`), and takes about half a minute.
+
 To see the dog move, type `claude --plugin-dir ../busy-biscuit`, and then `/tui fullscreen`. `claude plugin validate --strict ../busy-biscuit` says which line is wrong if you lost a comma or a bracket.
 
 ## 4. Keep it

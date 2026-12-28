@@ -45,7 +45,7 @@ mkdir "$new"
 git -C "$from" archive HEAD -- . ':(exclude)tools/new-pup.sh' ':(exclude)BUSY-PUP.md' | tar -xf - -C "$new"
 cd "$new"
 # Both ways to write it at once, or the second would find itself in what the first has put there, as for a Mollie.
-find . -type f ! -name '*.png' -exec env Name="$Name" name="$name" perl -pi -e 's/(ollie)/$1 eq "ollie" ? $ENV{name} : $ENV{Name}/gie; s/"maltipoo", //; s/Maltipoo/dog/g' {} +
+find . -type f ! -name '*.png' ! -name '*.gif' -exec env Name="$Name" name="$name" perl -pi -e 's/(ollie)/$1 eq "ollie" ? $ENV{name} : $ENV{Name}/gie; s/"maltipoo", //; s/Maltipoo/dog/g' {} +
 # Neither is the new dog on GitHub, so its README starts with how to load it from a folder.
 perl -0pi -e 's/\n[^\n]*BUSY-PUP\.md[^\n]*\n//; s/## Install him\n.*?(?=## )//s' README.md
 named=$(find . -name '*ollie*')
@@ -62,5 +62,6 @@ cat <<END
 Busy $Name is in $to
 He still looks like the dog he was made from. Change that in $to/hooks/dog.ts
 Then draw his icon: node "$to/tools/draw-icon.mjs"
+And the pictures in his README, which still show Ollie: bash "$to/tools/gifs.sh"
 And have a look at him: claude --plugin-dir "$to"
 END

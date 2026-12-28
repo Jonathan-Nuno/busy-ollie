@@ -1,3 +1,4 @@
 # The scripts in tools/ only run with Unix line ends, also when Git on Windows would change them.
 * text=auto eol=lf
 *.png binary
+*.gif binary
