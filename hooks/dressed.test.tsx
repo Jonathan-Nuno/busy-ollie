@@ -33,9 +33,9 @@ const ALL: readonly Wears[] = [...ONES, ...MIXED, ...Object.entries(CREWS).map((
 /**
  * There is too much to wear to have it all on in every story, so each story gets one in so many, and the next story the
  * next: everything is worn, and every story has something of everything. With each `TURN` from 0 up to `SHARE` in its place
- * it has all been on in all of them, which takes some minutes.
+ * it has all been on in all of them, which takes a minute or two.
  */
-const SHARE = 32
+const SHARE = 5
 const TURN = 0
 const shared = <T,>(all: readonly T[], story: number, share = SHARE): T[] => all.filter((_, i) => (i + story + TURN) % share === 0)
 
@@ -278,7 +278,7 @@ test('nothing is drawn over a hat while he thinks or passes the time, and nothin
   const TRIP = 'Trips over nothing'
   stories.push(...PASTIMES.filter(([name]) => name === TRIP).map(([name, story]): [string, Story] => [name, { ...story, room: 5, free: 5 * HELPER_WIDTH }]))
   for (const [index, [name, story]] of stories.entries()) {
-    const worn = shared(HATS, index, name === TRIP ? 1 : 12).map(([hat, outfit]) => ({ hat, outfit, pieces: piecesOf(outfit) }))
+    const worn = shared(HATS, index, name === TRIP ? 1 : 3).map(([hat, outfit]) => ({ hat, outfit, pieces: piecesOf(outfit) }))
     play(story, (moment, { idle }) => {
       // A leaf and a butterfly come past it on their way, but lie on top of it. From behind some of them are another picture.
       const t = idle?.t ?? 0
