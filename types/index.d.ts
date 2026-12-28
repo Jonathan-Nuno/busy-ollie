@@ -1,3 +1,18 @@
+/** What makes the big dog himself, in `hooks/dog.ts`: his colors, and the pieces he has besides his body, each with its place and its size. */
+export type Dog = {
+  coat: { fur: string; shade: string; rim: string; muzzle: string }
+  collar: string
+  tag: string
+  tongue: string
+  fluff: readonly (readonly [across: number, up: number, wide: number])[]
+  ear: { out: number; pieces: readonly DogPiece[] }
+  nose: DogPiece
+  mouth: DogPiece
+  tongueOut: { resting: DogPiece; smiling: DogPiece }
+  tail: readonly DogPiece[]
+}
+/** One piece of him: where it is, and how wide and high. */
+export type DogPiece = readonly [across: number, down: number, wide: number, high: number]
 /** The kinds of work he does himself. */
 export type OwnWork = 'command' | 'reply' | 'code' | 'read' | 'web'
 /** What his screen can show: his own work, how his agents are getting on while he has none, or that he can't get through. */

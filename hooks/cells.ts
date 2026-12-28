@@ -1,5 +1,5 @@
 import { DOG } from './dog'
-import { ACCENT, HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
+import { ACCENT, COATS, HEIGHT, HELPER_WIDTH, INK, isCoat, PALE, WIDTH } from './pixels'
 import type { Part } from './pixels'
 
 // How he is drawn in a terminal, which only has characters: his rectangles, at half their size, as rows of small blocks.
@@ -75,8 +75,8 @@ const apart = (one: string, other: string): number => {
 
   return lighter ** 2 + 3 * ((a[0] - b[0] - lighter) ** 2 + (a[2] - b[2] - lighter) ** 2)
 }
-/** As dark as his eyes, or the screen of a terminal. */
-const isDark = (color: string): boolean => light(color) < 60
+/** As dark as his eyes, or the screen of a terminal. A dark coat of his isn't: all of him is to be seen. */
+const isDark = (color: string): boolean => light(color) < 60 && color !== DOG.coat.fur && color !== DOG.coat.shade
 
 /** The color that stands in best for all of these, and how far off it is. */
 const nearest = (colors: readonly string[]): string | undefined => {
@@ -159,12 +159,24 @@ const openBlock = (given: readonly Dot[], hasEye: boolean): Run => {
 
   return { text: BLOCKS[mask] ?? ' ', color }
 }
+/**
+ * The two colors that stand for these. On a coat that isn't pale, something on his nose would go for his fur beside the
+ * black of it, such as a red nose on a brown dog: there it comes before the black.
+ */
+const twoOf = (colors: readonly string[]): readonly [string, string] | undefined => {
+  const two = nearestTwo(colors)
+  const fur = two?.find(isCoat)
+  if (fur === undefined || light(fur) > 235 || two?.includes(INK) !== true) return two
+  const lost = nearest(colors.filter(one => one !== INK && !COATS.some(({ fur: plain, shade }) => one === plain || one === shade) && apart(one, fur) < apart(one, INK)))
+
+  return lost === undefined ? two : [fur, lost]
+}
 /** One character, which has two colors at most. An open eye in it is always one of them, whatever he has on his face. */
 const blockOf = (dots: readonly Dot[], hasEye: boolean): Run => {
   if (dots.includes(undefined)) return openBlock(dots, hasEye)
   const filled = dots as string[]
   const around = hasEye ? nearest(filled.filter(color => color !== INK)) : undefined
-  const two = around === undefined ? nearestTwo(filled) : ([around, INK] as const)
+  const two = around === undefined ? twoOf(filled) : ([around, INK] as const)
   // Nothing but background has no seams, whatever the font.
   if (two === undefined) return { text: ' ', backgroundColor: filled[0] ?? '' }
   const [back, color] = two

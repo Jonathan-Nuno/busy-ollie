@@ -494,9 +494,26 @@ export const body = (x: number, y: number, h = TALL, paws: Paws = ON_THE_GROUND,
 /** His tail, which shows behind him while he lies down: over his back, by his right side and the top of it. */
 export const tail = (x: number, y: number): void => shape(DOG.tail.map(([back, up, w, h]): Box => [x - back, y - up, w, h]))
 export const keys = (x: number, y: number, n: number, gap: number): void => times(n, i => r(x + i * gap, y, gap > 3 ? 2 : 1, 1, GRAY))
+/**
+ * The lighter fur round his eyes and his nose, wherever they are now. It is part of his coat, so it goes right over his head,
+ * under his collar and whatever he has on. In a coat that is as light there as everywhere, there is nothing to draw, and
+ * drawn coarsely there is no room for it.
+ */
+const patches = (left: number, mid: number, y: number, gap: number, look: Look): void => {
+  const { parts, torso } = paint
+  if (paint.isCoarse || torso === undefined || !parts.includes(torso) || coat().muzzle === coat().fur) return
+  const { length } = parts
+  // A smiling eye is wider than an open one.
+  const by = look === 'happy' ? 2 : 1
+  const top = Math.round(y)
+  ;[left, left + gap].forEach(eye => soft(Math.round(eye) - by, top - 1, 2 + by * 2, 6, 3))
+  soft(mid - 5, top + 1, 10, 6, 3)
+  parts.splice(parts.indexOf(torso) + 1, 0, ...parts.splice(length))
+}
 /** His nose, the line of his mouth and his tongue, between his eyes. Drawn coarsely it is only his nose, on whole dots, or it would be a smear. */
 export const snout = (left: number, y: number, gap: number, look: Look): void => {
   const mid = Math.round(left + gap / 2) + 1
+  patches(left, mid, y, gap, look)
   const piece = ([across, down, w, h]: readonly [number, number, number, number], color: string): void => r(mid + across, y + down, w, h, color)
   if (paint.isCoarse) {
     // Where the dots are four pixels high it would land on his collar from some places. There it is level with his eyes.
