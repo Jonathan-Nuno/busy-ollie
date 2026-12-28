@@ -84,6 +84,17 @@ test('whatever a mini wears stays in its own space and sharp, whatever it does',
   expect(wrong).toEqual([])
 })
 
+test('what they have on goes with them onto his screen and to the bar', () => {
+  /** In a call, as there is no room beside him, and as one of the two he has a drink with. */
+  const places = {
+    call: (wears: Look) => frame('team', 0, 0, undefined, { helpers: [{ id: 0, age: 0, place: 0, isHidden: true, wears }], room: 0 }),
+    bar: (wears: Look) => frame('bar', 100, 0, undefined, undefined, 0, undefined, false, { guests: [wears, {}] }),
+  }
+  for (const [where, draw] of Object.entries(places)) expect([where, ITEMS.filter(([, look]) => same(draw(look), draw({}))).map(([name]) => name)]).toEqual([where, []])
+  // It types there, with sleeves on both its legs.
+  expect(SLOTS.clothes.filter(clothes => sleevesIn(places.call({ clothes })).length < 2)).toEqual([])
+})
+
 test('clothes are only added to a mini, which does everything as it did', () => {
   const wrong = ALL.flatMap(([name, look]) => DOES.filter(does => added(mini(look, does), does) === undefined).map(does => [name, does]))
   expect(wrong).toEqual([])

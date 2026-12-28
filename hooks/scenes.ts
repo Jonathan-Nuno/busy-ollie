@@ -277,7 +277,12 @@ const SCREENS: Record<ScreenAct, Screen> = {
         pup(middle - 6, top, desk + 5, {
           collar: color,
           paws: [[middle - 6, desk + (tap === 0 ? 2.5 : 1.5)], [middle + 3, desk + (tap === 1 ? 2.5 : 1.5)]],
-          clothes: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.body(middle - 6, top, desk + 5))),
+          clothes: on && (() => {
+            let boots: ReturnType<typeof on.body>
+            within(left, y + 1, left + tile, desk + 5, () => void (boots = on.body(middle - 6, top, desk + 5)))
+            return boots
+          }),
+          sleeve: on?.arm,
           hat: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.hat(middle - 6, top))),
           front: () => {
             pupFace(middle - 6, top, isBlinking === true ? 'shut' : 'open', 0, 0, () => on?.face(middle - 4, top + 2))

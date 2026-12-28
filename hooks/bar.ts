@@ -67,6 +67,7 @@ const guest = ({ x, look, hat, ex, isShut, isHappy, paw }: Guest): void => {
     paws: ['down', paw],
     looks: ex,
     clothes: on && (() => on.body(x + 1, top, CRATE - 1)),
+    hat: on && (() => on.hat(x + 1, top)),
     sleeve: on?.arm,
     front: () => {
       pupFace(x + 1, top, isHappy ? 'happy' : isShut ? 'shut' : 'open', ex, 0, () => on?.face(x + 3 + ex, top + 2))
