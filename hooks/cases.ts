@@ -206,6 +206,7 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     paws: [shrugs(1 - 2.5 * shrug), paw],
     looks: ex,
     clothes: worn && (() => worn.body(1 + nudge, top, 46)),
+    hat: worn && (() => worn.hat(1 + nudge, top)),
     sleeve: worn && ((x, y, isRight) => {
       worn.arm(x, y, isRight)
       worn.side(x, y + 2, top + 5, isRight)

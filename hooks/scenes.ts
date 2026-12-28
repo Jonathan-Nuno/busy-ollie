@@ -278,6 +278,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
           collar: collarWith(on, color),
           paws: [[middle - 6, desk + (tap === 0 ? 2.5 : 1.5)], [middle + 3, desk + (tap === 1 ? 2.5 : 1.5)]],
           clothes: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.body(middle - 6, top, desk + 5))),
+          hat: on && (() => within(left, y + 1, left + tile, desk + 5, () => on.hat(middle - 6, top))),
           front: () => {
             pupFace(middle - 6, top, isBlinking === true ? 'shut' : 'open', 0, 0, () => on?.face(middle - 4, top + 2))
             r(middle - 5, desk, 10, 5, PALE)
@@ -762,6 +763,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
     step: stride,
     looks: turn,
     clothes: on && (() => on.body(1, top, 46)),
+    hat: on && (() => on.hat(1, top)),
     sleeve: on && ((x, y, isRight) => {
       on.arm(x, y, isRight)
       on.side(x, y + 2, top + 5, isRight)

@@ -564,16 +564,16 @@ export const pupFace = (x: number, top: number, how: PupLook = 'open', ex = 0, e
 /**
  * What there is to a pup besides its coat: the color of its `collar`, where its front `paws` are, how far each is `raised`
  * as his are, which of them is up as it takes a `step` (1 the left, 2 the right), how far to one side it `looks`, its
- * `clothes`, which go on right over its body, the `sleeve` on a lifted leg, and what is in `front` of it but behind such
+ * `clothes`, which go on right over its body, the `hat`, which goes over its ears, the `sleeve` on a lifted leg, and what is in `front` of it but behind such
  * a leg.
  */
-export type Pup = { collar?: string | undefined; paws?: Paws; raised?: readonly [number, number]; step?: number; looks?: number; clothes?: (() => void) | undefined; sleeve?: ((x: number, y: number, isRight: boolean) => void) | undefined; front?: (() => void) | undefined }
+export type Pup = { collar?: string | undefined; paws?: Paws; raised?: readonly [number, number]; step?: number; looks?: number; clothes?: (() => void) | undefined; hat?: (() => void) | undefined; sleeve?: ((x: number, y: number, isRight: boolean) => void) | undefined; front?: (() => void) | undefined }
 /**
  * A pup, half his size and built like him, in the coat that is being laid: by its left side, the top of its head and the
  * ground it stands on, down to which its body goes. Its ears, the tufts on its head and its two front legs are its own.
  * Drawn coarsely it is its body and its ears, with a paw wherever one is lifted to.
  */
-export const pup = (x: number, top: number, ground: number, { collar, paws = ON_THE_GROUND, raised = [0, 0], step = 0, looks = 0, clothes, sleeve, front }: Pup = {}): void => {
+export const pup = (x: number, top: number, ground: number, { collar, paws = ON_THE_GROUND, raised = [0, 0], step = 0, looks = 0, clothes, hat, sleeve, front }: Pup = {}): void => {
   const { ears, top: tufts } = coat()
   const all: Box = [x, top, 12, ground - top]
   const leg = A_PUPS
@@ -604,6 +604,7 @@ export const pup = (x: number, top: number, ground: number, { collar, paws = ON_
     soft(x + q, top, 3, ears + 1, 2)
     soft(x + q, top + 0.5, 3, ears, 1)
   })
+  hat?.()
   front?.()
   ways.forEach((way, i) => {
     if (way === undefined) return

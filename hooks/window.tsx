@@ -166,6 +166,7 @@ const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
     pup(1, 37, 48, {
       collar: collarWith(has, pick([GOLD, GREEN, BLUE, RED, '#ee8fb4'], who - 1)),
       clothes: has && (() => has.body(1, 37, 46)),
+      hat: has && (() => has.hat(1, 37)),
       front: () => pupFace(1, 37, 'open', 0, 0, () => has?.face(3, 39)),
     }))
 

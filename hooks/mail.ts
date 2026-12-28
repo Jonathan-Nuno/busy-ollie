@@ -645,6 +645,7 @@ const portrait = (x: number, low: number, { color, coat, worn }: Known, isShut: 
     pup(x - 6, floor - 8, floor, {
       collar: collarWith(worn, color),
       clothes: worn && (() => worn.body(x - 6, floor - 8, floor)),
+      hat: worn && (() => worn.hat(x - 6, floor - 8)),
       front: () => pupFace(x - 6, floor - 8, isShut ? 'shut' : 'open', 0, 0, () => worn?.face(x - 4, floor - 6)),
     }))
 }

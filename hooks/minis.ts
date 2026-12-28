@@ -15,8 +15,10 @@ export type Worn = {
   arm: (x: number, y: number, isRight: boolean) => void
   /** The rest of that sleeve if the arm is up: from under it down to its shoulder. */
   side: (x: number, from: number, shoulder: number, isRight: boolean) => void
-  /** All that is on its body and its head, by its left side, the top of its head and its hem. */
+  /** All that is on its body, by its left side, the top of its head and its hem. Drawn coarsely its hat comes with it. */
   body: (x: number, top: number, hem: number) => void
+  /** What is on its head, by its left side and the top of that. It goes over its ears. */
+  hat: (x: number, top: number) => void
   /** What is on its face, by the left one of its eyes, just before they go over it. */
   face: (eye: number, y: number) => void
   /** Whether it has clothes on, which are over its collar. */
@@ -144,6 +146,9 @@ export const worn = (look: Look = {}): Worn | undefined => {
       dressed.isTied = isTied
       if (smallThing !== undefined) smallThing.body?.(x, top)
       else onMini(x, top, () => lined(() => thing?.body?.(0, 0, tall), line))
+    },
+    hat: (x, top) => {
+      if (paint.isCoarse) return
       if (smallHat !== undefined) smallHat(x, top)
       else onMini(x, top, () => hatOf?.draw(0, 0, 0))
       onMini(x, top, () => thing?.over?.(0, 0, 8))
