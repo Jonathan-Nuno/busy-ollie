@@ -41,11 +41,12 @@ trap 'code=$?; rm -rf "$work"; [ $code -eq 0 ] || echo "That went wrong, and wha
 trap 'exit 1' HUP INT TERM
 new=$work/new
 mkdir "$new"
-# This script and its guide stay here. In a copy there would be a word like "max" to replace, and code is full of those.
+# This script and its guide stay here, and so does the line about them in the README. In a copy there would be a word like "max" to replace, and code is full of those.
 git -C "$from" archive HEAD -- . ':(exclude)tools/new-pup.sh' ':(exclude)BUSY-PUP.md' | tar -xf - -C "$new"
 cd "$new"
 # Both ways to write it at once, or the second would find itself in what the first has put there, as for a Mollie.
 find . -type f ! -name '*.png' -exec env Name="$Name" name="$name" perl -pi -e 's/(ollie)/$1 eq "ollie" ? $ENV{name} : $ENV{Name}/gie; s/"maltipoo", //; s/Maltipoo/dog/g' {} +
+perl -0pi -e 's/\n[^\n]*BUSY-PUP\.md[^\n]*\n//' README.md
 named=$(find . -name '*ollie*')
 while IFS= read -r old; do last=${old##*/}; mv "$old" "${old%/*}/${last/ollie/$name}"; done <<<"$named"
 git init -q -b main

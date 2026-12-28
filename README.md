@@ -27,6 +27,8 @@ To remove him: `claude plugin uninstall busy-ollie`.
 
 Type `/ollie`, or right-click him, to open his wardrobe: outfit sets for him and his pups, single pieces to mix, favourites and a schedule.
 
+To make the same mod for another dog, see `BUSY-PUP.md`.
+
 ## Where he shows
 
 In the Claude desktop app, and in a terminal in the fullscreen layout.
