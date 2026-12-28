@@ -1,3 +1,4 @@
+import { DOG } from './dog'
 import { BLUE, body, clicked, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, INK, laid, LINE, paint, PALE, PAPER, pick, put, r, RED, snout, tail, times, within } from './pixels'
 import type { Look, Paw, Paws } from './pixels'
 import type { Kind, Turn } from './repertoire'
@@ -46,7 +47,7 @@ type Pose = {
   shoe?: (x: number, up: number) => void
   /** How flat on his face he lies, from 0 to 1: lower, and longer out behind him to the right. */
   flat?: number
-  /** How far his mouth is open. It is under his nose, and stays clear of his collar. */
+  /** How wide open his mouth is. It is under his nose, and stays clear of his collar. */
   mouth?: number
 }
 /** How far up a paw is that only steps: the place it has then, by the left of it. */
@@ -69,9 +70,12 @@ export const him = ({ look = 'open', ex = 0, ey = 0, left = 0, right = 0, holds 
   body(x, top, 48 - top, [paws[0] ?? 'down', paws[1] ?? 'down'], () => {
     const at = x + lean * into
     // It is under whatever is on his face.
-    if (mouth !== undefined && dressed.isCovered !== true) {
+    if (mouth !== undefined && mouth > 0 && dressed.isCovered !== true) {
       const high = Math.min(mouth, 3)
-      r(at + 12 - mouth / 2, top + Math.min(11, dressed.mouth ?? 11) - high, mouth, high, INK)
+      const from = top + Math.min(11, dressed.mouth ?? 11) - high
+      r(at + 12 - mouth / 2, from, mouth, high, INK)
+      // His tongue lies in it, or it would be one dark patch with his nose.
+      if (high > 1) r(at + 13 - mouth / 2, from + 1, mouth - 2, high - 1, DOG.tongue)
     }
     if (look !== 'none') eyes(at + 4 + Math.round(paint.wider / 2) + ex * into, top + 4 + Math.round(lies) + ey * into, into < 0.5 ? 'open' : look, 14)
     front?.()
@@ -314,7 +318,7 @@ export const IDLES: readonly Pastime[] = [
     lasts: 34,
     draw: t => {
       const open = during(t, 4, 26, 7)
-      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, mouth: Math.round(open * paint.into * 5) })
+      him({ look: open > 0.25 ? 'shut' : 'open', squash: -1.6 * open, mouth: Math.round(open * paint.into * 3) * 2 })
     },
   },
   {
