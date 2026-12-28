@@ -1,6 +1,6 @@
 #!/bin/bash
 # tests.sh <mod folder> <log folder> [seconds per file] [at a time] [name pattern]: each test file in a folder of its own, all time-limited
-M=$(cd "$1" && pwd); L=$2; T=${3:-50}; N=${4:-5}; P=${5:-.}; TOOLS=$(cd "$(dirname "$0")" && pwd); rm -rf "$L"; mkdir -p "$L"
+M=$(cd "$1" && pwd); L=$2; T=${3:-50}; N=${4:-5}; P=${5:-.}; TOOLS=$(cd "$(dirname "$0")" && pwd); mkdir -p "$L"
 W=$(mktemp -d "${TMPDIR:-/tmp}/ollie-tests.XXXXXX"); trap 'rm -rf "$W"' EXIT; export M L T W TOOLS
 one() { b=$(basename "$1" .test.tsx); d=$W/$b; mkdir -p "$d/hooks"; cp -R "$M/.claude-plugin" "$M/types" "$M/tsconfig.json" "$d/"
   find "$M/hooks" -maxdepth 1 -type f ! -name '*.test.tsx' -exec cp {} "$d/hooks/" \; ; cp "$1" "$d/hooks/"
