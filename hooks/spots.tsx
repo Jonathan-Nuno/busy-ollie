@@ -19,12 +19,15 @@ import { FROM_RIGHT, roomInClassic, roomInTerminal, styleHere, terminal } from '
  * room there is and what his drawing is given. `ollie.tsx` draws him.
  */
 
-/** Columns kept free at the message box's left end, where the app says `5 subagents working`. */
+/** Columns at the message box's left end, over which the app says `5 subagents working`. */
 const WORDS = 30
-/** How many helpers fit to his left without coming near those words. */
-const roomFor = (floatColumns: number, gutter: number): number => {
+/**
+ * How many helpers fit to his left. They are low enough to stand under those words. What goes higher, which is he himself and
+ * the planes he throws, has to stay `clear` of them.
+ */
+const roomFor = (floatColumns: number, gutter: number, clear = 0): number => {
   const messageBox = floatColumns - 2 * gutter - 3
-  const free = messageBox - WORDS - WIDTH / PER_COLUMN - 2
+  const free = messageBox - clear - WIDTH / PER_COLUMN - 2
 
   return Math.max(0, Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / PER_COLUMN))))
 }
@@ -39,6 +42,7 @@ export async function besidePrompt($: EngineInterface, e: RenderInput<'BesidePro
   const isTerminal = e.surface === 'terminal'
   const { floatColumns, floatRows, maxColumns } = e.props
   const room = isTerminal ? roomInTerminal(floatColumns) : roomFor(floatColumns, maxColumns)
+  const clear = isTerminal ? room : roomFor(floatColumns, maxColumns, WORDS)
   const rows = isTerminal ? rowsFor(floatRows) : HEIGHT / PER_ROW
   if (room === undefined || rows === undefined) return undefined
   const doing = await doingNow($)
@@ -53,7 +57,7 @@ export async function besidePrompt($: EngineInterface, e: RenderInput<'BesidePro
   return (
     <Box width={0} height={0}>
       <Box position="absolute" anchor="above" right={FROM_RIGHT} bottom={isTerminal ? -LOWER : 0} width={columns} height={rows}>
-        <Client key={nameOf(now)} module="./ollie.tsx" width={columns} height={rows} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
+        <Client key={nameOf(now)} module="./ollie.tsx" width={columns} height={rows} props={{ ...doing, room, ...(clear !== room && { clear }), most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
       </Box>
     </Box>
   )

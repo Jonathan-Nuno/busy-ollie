@@ -17,8 +17,8 @@ import type { Part } from './scenes'
 import { TINY_HOPS } from './tiny'
 import { everyoneFrom } from './wardrobe'
 
-/** How many helpers there is room for, in a terminal what he is made of there, whether that has no colors, how many rows he has to go up and down in, and, where he only comes by, whether he is to be there, and whether he moves whatever was asked for. */
-type View = { room: number; style?: Style | undefined; isPlain?: boolean | undefined; rows?: number | undefined; isUp?: boolean | undefined; moves?: boolean | undefined }
+/** How many helpers there is room for, how many of those places have nothing over them if that is not all, in a terminal what he is made of there, whether that has no colors, how many rows he has to go up and down in, and, where he only comes by, whether he is to be there, and whether he moves whatever was asked for. */
+type View = { room: number; clear?: number | undefined; style?: Style | undefined; isPlain?: boolean | undefined; rows?: number | undefined; isUp?: boolean | undefined; moves?: boolean | undefined }
 /** Whether he is to hold still, because less motion was asked for and nobody picked that he moves all the same. */
 const holdsStill = ({ isMotionReduced }: { readonly isMotionReduced: boolean }, { moves }: View): boolean => isMotionReduced && moves !== true
 type Props = Doing & View & { most?: number; everyone?: Everyone; arrives?: number; chosen?: Chosen }
@@ -65,13 +65,13 @@ const lengthOf = (from: number, to: number, hair: number): number => short(short
 /** What was last drawn, and how it was looked at then. */
 type Drawn = { parts: Part[]; view: View }
 
-const Ollie: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
+const Ollie: ClientModule<Props, Drawn> = ({ room, clear, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
   const { Box, Text } = surface.elements
   const everyone = everyoneFrom(kept)
   let mine = lives.get(surface)
 
   if (mine === undefined) {
-    const fresh: Life = { live: begin(doing, everyone, arrives, most, chosen, Date.now()), view: { room, style, isPlain, rows, isUp, moves }, low: 0 }
+    const fresh: Life = { live: begin(doing, everyone, arrives, most, chosen, Date.now()), view: { room, clear, style, isPlain, rows, isUp, moves }, low: 0 }
     if (isUp === true && !holdsStill(surface, fresh.view)) fresh.low = HEIGHT
     const { live } = fresh
     mine = fresh
@@ -91,8 +91,9 @@ const Ollie: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
       live.now = Date.now()
       const isStill = holdsStill(surface, fresh.view)
       // He only passes the time while there is someone to see it, and motion is welcome.
-      if (frames === 0) tick(live, surface.isWindowFocused && !isStill, fresh.view.room)
-      deliver(live, fresh.view.room, isStill)
+      const { room: places, clear: open = places } = fresh.view
+      if (frames === 0) tick(live, surface.isWindowFocused && !isStill, open)
+      deliver(live, places, isStill, open)
       move(live, fresh.view.room, isStill)
       step(live, isStill)
       const { low } = fresh
@@ -133,7 +134,7 @@ const Ollie: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
   }
 
   // A resize moves his own left edge, so what was drawn for the old width is no use.
-  mine.view = { room, style, isPlain, rows, isUp, moves }
+  mine.view = { room, clear, style, isPlain, rows, isUp, moves }
   const last = surface.state
   const parts = last?.view.room === room && last.view.style === style ? last.parts : lower(draw(mine.live, mine.view, holdsStill(surface, mine.view)), mine.low)
 

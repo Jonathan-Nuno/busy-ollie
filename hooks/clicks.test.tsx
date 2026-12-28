@@ -738,11 +738,11 @@ const onto = ([x, y, w, h]: Part, button?: ClientPointerEvent['button']): Client
 test('a real press on him gets a smile, and the right button, hovering, letting go or empty space gets nothing', async ($, on) => {
   const engineSeen = engine(on)
   // He turns up first, once in a session.
-  const first = await $.ui.mount(beside(80))
+  const first = await $.ui.mount(beside(50))
   await engineSeen.clock.advance(2_500)
   await first.unmount()
   // With room for minis but none there, and in a window with no room for any.
-  for (const [floatColumns, room] of [[150, MOST_HELPERS], [80, 0]] as const) {
+  for (const [floatColumns, room] of [[150, MOST_HELPERS], [50, 0]] as const) {
     const ui = await $.ui.mount(beside(floatColumns))
     const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
     const smilesAfter = async (event: ClientPointerEvent): Promise<boolean> => {
@@ -773,10 +773,10 @@ test('a real press on him gets a smile, and the right button, hovering, letting 
 test('a press is felt without the fraction of a cell too', async ($, on) => {
   const { clock } = engine(on)
   // He turns up first, once in a session.
-  const first = await $.ui.mount(beside(80))
+  const first = await $.ui.mount(beside(50))
   await clock.advance(2_500)
   await first.unmount()
-  const ui = await $.ui.mount(beside(80))
+  const ui = await $.ui.mount(beside(50))
   await ui.advance(100)
   await ui.pointer({ type: 'down', x: 6, y: 3, button: 'left' })
   await ui.advance(200)

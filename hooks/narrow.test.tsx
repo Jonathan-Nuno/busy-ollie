@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock } from 'claude-code/testing'
 
-import type { Doing, Mail, Tiny } from '../types'
+import type { Doing, Mail } from '../types'
 import { test } from './patient'
 import { HEIGHT, HELPER_WIDTH, PER_COLUMN, PER_ROW } from './scenes'
 import type { Part } from './scenes'
@@ -18,7 +18,7 @@ const beside = (columns: number) =>
  */
 const UNDER_THE_WORDS = 30
 
-type Added = { mail?: readonly Mail[]; tiny?: readonly Tiny[] }
+type Added = { mail?: readonly Mail[]; tiny?: Doing['tiny'] }
 /** Stands in for the rest of the engine. What is in `added` he is told of as well. */
 const engine = (on: On, added: { now?: (helpers: readonly number[]) => Added } = {}): void => {
   mock.clock(on, { now: 1_000_000 })
