@@ -52,6 +52,23 @@ const added = (parts: readonly Part[], does: Partial<Helper>): Part[] | undefine
   return next === bare.length ? rest : undefined
 }
 
+/**
+ * The pieces of its sleeves: what is laid right after a leg it has off the ground, piece by piece on the fur of that leg. Such
+ * a leg is as many pieces of fur in a row, and ends in a paw with a tip in the other color of its coat.
+ */
+const sleevesIn = (parts: readonly Part[]): Part[] =>
+  parts.flatMap((paw, n) => {
+    const tip = parts[n + 1]
+    const its = COATS.find(({ fur }) => fur === paw[4])
+    if (its === undefined || tip === undefined || tip[4] !== its.shade || tip[3] > 2 || tip[0] < paw[0] || tip[0] + tip[2] > paw[0] + paw[2] || tip[1] < paw[1] || tip[1] + tip[3] > paw[1] + paw[3]) return []
+    let first = n
+    while (parts[first - 1]?.[4] === its.fur) first--
+    const leg = parts.slice(first, n + 1)
+    const isOnIt = ([x, y, w, h]: Part): boolean => leg.some(([left, top, wide, high]) => x >= left && y >= top && x + w <= left + wide && y + h <= top + high)
+    const end = parts.findIndex((part, i) => i > n + 1 && ([its.fur, its.shade, its.rim, its.muzzle].includes(part[4]) || !isOnIt(part)))
+    return parts.slice(n + 2, end < 0 ? parts.length : end)
+  })
+
 test('crews only wear what there is', () => {
   const keys = (look: Look): string[] => Object.entries(look).map(([slot, key]) => `${slot} ${key}`)
   const there = new Set(ITEMS.map(([name]) => name))
@@ -90,13 +107,14 @@ test('with nothing on it has its own collar, and dressed its laptop has the colo
 test('what is on its head, its face and its body goes with it, and never jumps against it', () => {
   const wrong: unknown[] = []
   for (const [name, look] of ITEMS) {
-    /** What it wears, dot by dot and by where that is on its body. Clothes are longer the higher it is, and sleeves go with its arms. */
-    const [from, to, low] = look.clothes === undefined ? [-20, 40, 40] : [1, 11, 7]
+    /** What it wears, dot by dot and by where that is on its body. Clothes begin under its collar and are longer the higher it is, and sleeves go with its arms. */
+    const [from, to, low] = look.clothes === undefined ? [-20, 40, 40] : [1, 11, 9]
     const worn = (does: Partial<Helper>): string[] => {
       const parts = mini(look, does)
       const [left = 0, top = 0] = parts.find(isBody) ?? []
+      const sleeves = sleevesIn(parts)
       const dots = new Map<string, string>()
-      for (const [x, y, w, h, color] of added(parts, does) ?? []) {
+      for (const [x, y, w, h, color] of (added(parts, does) ?? []).filter(part => !sleeves.includes(part))) {
         for (let i = Math.max(from, x - left); i < Math.min(to, x - left + w); i += 0.5) for (let j = y - top; j < Math.min(low, y - top + h); j += 0.5) dots.set(`${i} ${j}`, color)
       }
       return [...dots].map(([at, color]) => `${at} ${color}`).sort()

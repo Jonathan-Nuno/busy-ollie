@@ -205,12 +205,9 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     collar: collarWith(worn, hat),
     paws: [shrugs(1 - 2.5 * shrug), paw],
     looks: ex,
-    clothes: worn && (() => worn.body(1 + nudge, top, 46)),
+    clothes: worn && (() => worn.body(1 + nudge, top, 47)),
     hat: worn && (() => worn.hat(1 + nudge, top)),
-    sleeve: worn && ((x, y, isRight) => {
-      worn.arm(x, y, isRight)
-      worn.side(x, y + 2, top + 5, isRight)
-    }),
+    sleeve: worn?.arm,
     front: () => {
       pupFace(1 + nudge, top, shrug > 0.5 || isBlinking ? 'shut' : 'open', ex, 0, () => worn?.face(3 + ex + nudge, top + 2))
     },

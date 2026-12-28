@@ -1,100 +1,67 @@
 import type { Look } from '../types'
-import { ACCESSORIES, CLOTHES, HATS, lineAround, lined, picture } from './costumes'
-import { BLUE, drawnBy, dressed, LINE, onMini, paint, PAPER, put, r, within } from './pixels'
+import { ACCESSORIES, CLOTHES, lineAround, lined, NIGHTCAP } from './costumes'
+import { drawnBy, onMini, paint, PAPER, put, r, RED } from './pixels'
+import { WARDROBE } from './wardrobe'
 
 /**
  * How a mini wears his things. It is half his size, so they are drawn half as big, and what would be too fine to make out
- * then has a simpler picture here, a letter for each of a mini's own pixels.
+ * then has a simpler picture here.
  */
 
-/** How far under the top of its head its collar is. */
-const COLLAR = 5
+/** How far under the top of its head its collar ends, and its clothes begin. Drawn coarsely it has none, and they begin higher. */
+const COLLAR = 7.5
+const COARSE_COLLAR = 5
 /** What it is wearing, a piece at a time, each right after the part of it that goes under. */
 export type Worn = {
-  /** A sleeve on what shows of an arm, a pixel wide, from `x` on. */
+  /** The cloth for the sleeve of a leg that is off the ground, around its paw: the leg takes what lies on it. */
   arm: (x: number, y: number, isRight: boolean) => void
-  /** The rest of that sleeve if the arm is up: from under it down to its shoulder. */
-  side: (x: number, from: number, shoulder: number, isRight: boolean) => void
-  /** All that is on its body, by its left side, the top of its head and its hem. Drawn coarsely its hat comes with it. */
-  body: (x: number, top: number, hem: number) => void
+  /**
+   * All that is on its body, by its left side, the top of its head and its hem. Drawn coarsely its hat comes with it.
+   * Answers what is on each of its paws with that, if anything: a boot.
+   */
+  body: (x: number, top: number, hem: number) => ((x: number, y: number, w: number, h: number) => void) | undefined
   /** What is on its head, by its left side and the top of that. It goes over its ears. */
   hat: (x: number, top: number) => void
   /** What is on its face, by the left one of its eyes, just before they go over it. */
   face: (eye: number, y: number) => void
-  /** Whether it has clothes on, which are over its collar. */
-  isClothed: boolean
 }
-/** The color of the collar that shows on someone in that: none under clothes. */
-export const collarWith = (on: Worn | undefined, color: string): string | undefined => (on?.isClothed === true ? undefined : color)
+/** The color of the collar that shows on someone in that. Its clothes begin under it, so it is always the one it has. */
+export const collarWith = (_on: Worn | undefined, color: string): string | undefined => color
 
 // ---- Its own pictures ----
 
 type Small = (x: number, y: number) => void
-/** A hat, 14 across with the middle of the head in the middle. Its last `low` rows are over the forehead or down the sides. */
-const hat = (low: number, ...rows: readonly string[]): Small => {
-  const draw = picture(...rows)
-
-  return (x, top) => draw(x - 1, top + low - rows.length)
-}
-/** Clothes, 12 across, from its collar down. The last two rows only show as it stretches up to shrug. */
-const clothes = (...rows: readonly string[]): Small => {
-  const draw = picture(...rows)
-
-  return (x, top) => draw(x, top + COLLAR)
-}
-
-const SMALL_HATS: Readonly<Record<string, Small>> = {
-  santa: hat(1, '.......rrr....', '.....rrrrrr...', '....rrrrr.ww..', '....rrrrr.ww..', '..wwwwwwwwww..'),
-  // The bobble has to stay closer to it than his.
-  nightcap: hat(2, '...bbbbbb.....', '..bbbbbbbbb...', '.bbbbbbbbbbb..', 'bbbbbbbbbbbb..', 'bbWWWWWWWWWWWW', 'ww............', 'ww............'),
-}
-const SMALL_CLOTHES: Readonly<Record<string, Small>> = {
-  breton: clothes('WWWWWWWWWWWW', 'nnnnnnnnnnnn', 'WWWWWWWWWWWW', 'nnnnnnnnnnnn', 'WWWWWWWWWWWW', 'nnnnnnnnnnnn'),
-  christmas: clothes('rrrrrrrrrrrr', 'WrWrWrWrWrWr', 'rrrrrrrrrrrr', 'gggggggggggg', 'rrrrrrrrrrrr', 'rrrrrrrrrrrr'),
-  football: clothes('uuuuxxxxuuuu', 'uuuWuWWWuuuu', 'uuuWuWuWuuuu', 'uuuWuWWWuuuu', 'uuuuuuuuuuuu', 'uuuuuuuuuuuu'),
-  pyjamas: clothes(...Array<string>(6).fill('bpbpbppbpbpb')),
-}
-/** Drawn coarsely it is three characters wide, and those with more to them than that have a picture of their own again. */
+const ANTLER = '#8f5d3b'
+/** Drawn coarsely it is three characters wide, and those with more to them than that have a picture of their own. */
 const COARSE_HATS: Readonly<Record<string, Small>> = {
   nightcap: (x, top) => {
-    r(x + 2, top - 9, 8, 4, BLUE)
-    r(x, top - 5, 12, 4, BLUE)
-    r(x - 2, top - 5, 2, 8, BLUE)
+    r(x + 2, top - 9, 8, 4, NIGHTCAP)
+    r(x, top - 5, 12, 4, NIGHTCAP)
+    r(x - 2, top - 5, 2, 8, NIGHTCAP)
     r(x - 2, top + 3, 2, 4, PAPER)
     r(x, top - 1, 12, 4, PAPER)
   },
+  // One prong over each ear, with a tine on it: at half their size the real ones are thinner than a character.
+  antlers: (x, top) =>
+    [0, 8].forEach(q => {
+      r(x + q, top - 4, 4, 2, ANTLER)
+      r(x + (q === 0 ? 0 : 10), top - 6, 2, 2, ANTLER)
+    }),
 }
 type SmallThing = { body?: Small; face?: Small }
-/** Wings at its sides, spelled out as the left one is, in halves of a pixel: there is only room for 3 between it and its laptop. */
-const wings = (...rows: readonly string[]): Small => {
-  const [left, right] = [picture(...rows), picture(...rows.map(row => [...row].reverse().join('')))]
-
-  return (x, top) =>
-    onMini(x, top, () => {
-      left(-(rows[0]?.length ?? 0), 0)
-      right(24, 0)
-    })
-}
-/** Something in the middle of its face, by its left eye. */
-const nose = (...rows: readonly string[]): Small => {
-  const draw = picture(...rows)
-
-  return (eye, y) => draw(eye + 4 - (rows[0]?.length ?? 0) / 2, y + 1)
-}
 const SMALL_ACCESSORIES: Readonly<Record<string, SmallThing>> = {
-  redNose: { face: nose('rr', 'rr') },
+  // On its own nose, by its left eye, and a little larger than that.
+  redNose: { face: (eye, y) => put(eye + 1.5, y + 1, 3, 2, RED) },
 }
 
-/** The color there is most of in something, the next after that, and whether it comes up over the head, which is far enough down for all of that to show. */
-const HEAD = 24
-const gistOf = (draw: () => void): { color: string; other: string; isHood: boolean } => {
-  const pieces = drawnBy(() => onMini(0, HEAD, draw))
+/** A darker shade of a color. */
+const darker = (color: string): string => `#${[1, 3, 5].map(i => Math.round(Number.parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')}`
+/** The color there is most of in something. */
+const gistOf = (draw: () => void): string => {
   const areas = new Map<string, number>()
-  pieces.forEach(([, , w, h, color]) => areas.set(color, (areas.get(color) ?? 0) + w * h))
+  drawnBy(() => onMini(0, 24, draw)).forEach(([, , w, h, color]) => areas.set(color, (areas.get(color) ?? 0) + w * h))
 
-  const [color = PAPER, other = color] = [...areas].sort(([, a], [, b]) => b - a).map(([one]) => one)
-
-  return { color, other, isHood: pieces.some(([, y]) => y < HEAD) }
+  return [...areas].sort(([, a], [, b]) => b - a)[0]?.[0] ?? PAPER
 }
 
 // ---- Wearing it ----
@@ -103,54 +70,37 @@ const gistOf = (draw: () => void): { color: string; other: string; isHood: boole
 const find = <T,>(list: Readonly<Record<string, T>>, key: string | undefined): T | undefined => (key !== undefined && Object.hasOwn(list, key) ? list[key] : undefined)
 /** What a mini wears for a look, or nothing at all if there is nothing in it. */
 export const worn = (look: Look = {}): Worn | undefined => {
-  const [hatOf, smallHat] = [find(HATS, look.hat), find(SMALL_HATS, look.hat)]
-  const [clothesOf, smallClothes] = [find(CLOTHES, look.clothes), find(SMALL_CLOTHES, look.clothes)]
+  const hatOf = find(WARDROBE.hat, look.hat)
+  const clothesOf = find(CLOTHES, look.clothes)
   const [thing, smallThing] = [find(ACCESSORIES, look.accessory), find(SMALL_ACCESSORIES, look.accessory)]
-  if ([hatOf, smallHat, clothesOf, smallClothes, thing, smallThing].every(one => one === undefined)) return undefined
-  const arm = clothesOf?.arm
+  if ([hatOf, clothesOf, thing, smallThing].every(one => one === undefined)) return undefined
+  const { arm, boot } = clothesOf ?? {}
   const line = lineAround(look.accessory, look.clothes, look.hat)
 
   return {
-    isClothed: clothesOf !== undefined || smallClothes !== undefined,
     arm: (x, y, isRight) => onMini(isRight ? x - 0.5 : x - 1, y, () => arm?.(0, 0, isRight)),
-    side: (x, from, shoulder, isRight) => {
-      if (arm === undefined || from >= shoulder) return
-      // The color most of it has, and the thin edge of white on the outside.
-      const [, , , , color = LINE] = drawnBy(() => arm(0, 0, isRight)).findLast(([, , w, h]) => w === 3 && h >= 3) ?? []
-      const long = shoulder - from
-      put(x, from, 1, long, color === PAPER ? LINE : color)
-      if (color === PAPER) put(isRight ? x : x + 0.5, from - 0.5, 0.5, long + 0.5, PAPER)
-    },
     body: (x, top, hem) => {
       const tall = (hem - top) * 2
       if (paint.isCoarse) {
         // Between its eyes and its feet there is only room for the color of its clothes, all the way down its front.
-        const gist = clothesOf === undefined && smallClothes === undefined ? undefined : gistOf(() => (smallClothes === undefined ? clothesOf?.body(0, 0, 18) : smallClothes(0, 0)))
-        if (gist?.isHood === true) {
-          // With ears, as most of them have, and the front of it in its other color.
-          r(x, top - 3, 12, 5, gist.color)
-          ;[0, 8].forEach(q => r(x + q, top - 5, 4, 2, gist.color))
-        }
-        if (gist !== undefined) r(x + 4, top + COLLAR, 4, 48 - top - COLLAR, gist.isHood ? gist.other : gist.color)
+        const gist = clothesOf && gistOf(() => clothesOf.body(0, 0, 18, COARSE_COLLAR * 2))
+        if (gist !== undefined) r(x + 4, top + COARSE_COLLAR, 4, 48 - top - COARSE_COLLAR, gist)
         smallThing?.body?.(x, top)
-        const coarseHat = find(COARSE_HATS, look.hat) ?? smallHat
+        const coarseHat = find(COARSE_HATS, look.hat)
         if (coarseHat !== undefined) coarseHat(x, top)
-        else onMini(x, top, () => hatOf?.draw(0, 0, 0))
-        return
+        else onMini(x, top, () => hatOf?.draw(0, 0))
+        return undefined
       }
-      // It may be a picture on his screen, and he has a neck of his own.
-      const { isTied = false } = dressed
-      dressed.isTied = thing?.isTied === true
-      if (smallClothes !== undefined) within(x, top, x + 12, hem, () => smallClothes(x, top))
-      else onMini(x, top, () => clothesOf?.body(0, 0, tall))
-      dressed.isTied = isTied
+      onMini(x, top, () => clothesOf?.body(0, 0, tall, COLLAR * 2))
+      // On its clothes, what is tied round its neck has a thin line around it, in a darker shade: it may well be the color they are.
       if (smallThing !== undefined) smallThing.body?.(x, top)
-      else onMini(x, top, () => lined(() => thing?.body?.(0, 0, tall), line))
+      else onMini(x, top, () => lined(() => thing?.body?.(0, 0, tall), clothesOf !== undefined && paint.bar !== undefined ? darker(paint.bar) : line))
+
+      return boot === undefined ? undefined : (left, y, w, h) => put(left, y, w, h, boot)
     },
     hat: (x, top) => {
       if (paint.isCoarse) return
-      if (smallHat !== undefined) smallHat(x, top)
-      else onMini(x, top, () => hatOf?.draw(0, 0, 0))
+      onMini(x, top, () => hatOf?.draw(0, 0))
       onMini(x, top, () => thing?.over?.(0, 0, 8))
     },
     face: (eye, y) => {

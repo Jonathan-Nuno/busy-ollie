@@ -14,6 +14,8 @@ import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, MOST_HELPERS, WIDTH } from './s
 import type { Helper, Part, Scene } from './scenes'
 
 const [RED, BLUE, GRAY, GREEN, GOLD, LINE, DARK] = ['#c8323c', '#6aabf1', '#7f958a', '#5fd38a', '#f2bd4b', '#9aa8a0', '#1f1e1d'] as const
+/** The blue of his nightcap. */
+const NIGHTCAP = '#6f8fe0'
 
 // ---- What he looks like ----
 
@@ -1247,7 +1249,7 @@ test('all of it is really drawn on the message box, moving or not', async ($, on
     const how = last()?.spent?.how
     ways.add(how)
     const isCapped = how === 'nightcap'
-    expect([isReduced, how, now.filter(color => color === BLUE).length, now.includes(GREEN), now.filter(color => color === DARK).length > 20]).toEqual([isReduced, how, isCapped ? 4 : 0, isCapped, !isCapped])
+    expect([isReduced, how, now.filter(color => color === NIGHTCAP).length, now.includes(GREEN), now.filter(color => color === DARK).length > 20]).toEqual([isReduced, how, isCapped ? 4 : 0, isCapped, !isCapped])
     await clock.advance(60_000)
   }
   expect([...ways].sort()).toEqual(['nightcap', 'slump'])

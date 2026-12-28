@@ -128,13 +128,23 @@ const isEye = (part: Part): boolean => part[4] === INK && (part[2] === 2 || part
 const isSnout = (part: Part): boolean => part[4] === INK && [DOG.nose, DOG.mouth].some(([, , w, h]) => part[2] === w && part[3] === h)
 const isTongue = (part: Part): boolean => part[4] === DOG.tongue && part[2] <= 4 && part[3] <= 4
 const makesWay = (part: Part): boolean => isDot(part) || isEye(part) || isTongue(part) || isSnout(part) || (part[4] === INK && part[2] <= 6 && part[3] <= 6)
+/** Whether one piece lies all on another. */
+const isOn = (a: Part, b: Part): boolean => a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3]
+/** The fur of the leg whose paw is at `n`: as many pieces of it in a row, from his shoulder to that paw. */
+const legAt = (parts: readonly Part[], n: number): Part[] => {
+  let from = n
+  while (parts[from - 1]?.[4] === DOG.coat.fur) from--
+  return parts.slice(from, n + 1)
+}
+/** The sleeve of the leg whose paw is at `n`: what is laid right after it, piece by piece on that leg. A boot on its paw comes last. */
+const sleeveAt = (parts: readonly Part[], n: number): Part[] => {
+  if (!isPaw(parts[n] ?? [0, 0, 0, 0, ''], parts[n + 1])) return []
+  const leg = legAt(parts, n)
+  const end = parts.findIndex((part, i) => i > n + 1 && (FUR.includes(part[4]) || !leg.some(piece => isOn(part, piece))))
+  return parts.slice(n + 2, end < 0 ? parts.length : end)
+}
 /** The pieces of his sleeves, which go with his arms. */
-const sleevesIn = (parts: readonly Part[]): Part[] =>
-  parts.flatMap((paw, i) => {
-    if (!isPaw(paw, parts[i + 1])) return []
-    const end = parts.findIndex(([x, y, w, , color], n) => n > i + 1 && (FUR.includes(color) || x < paw[0] - 0.5 || x + w > paw[0] + paw[2] + 0.5 || y < paw[1]))
-    return parts.slice(i + 2, end < 0 ? parts.length : end)
-  })
+const sleevesIn = (parts: readonly Part[]): Part[] => parts.flatMap((_, n) => sleeveAt(parts, n))
 /** Without the legs he has off the ground, which are in front of all of him: each is as many pieces of fur in a row, up to its paw. */
 const withoutLegs = (parts: readonly Part[]): Part[] => {
   const legs = new Set<number>()
@@ -418,8 +428,8 @@ test('in the sleepover they wear one nightcap each at most, whichever way he sle
     // All of it is there, on his head.
     const isWhole = his.every(([x, y, w, h, color]) => parts.some(part => isSame(part, [left + 1 + x, top + 2 + y, w, h, color])))
     expect([scene, brims.length, isWhole]).toEqual([scene, 1, true])
-    // And so are his pyjamas.
-    expect([scene, parts.some(([, , w, , color]) => color === '#6aabf1' && w <= 5)]).toEqual([scene, true])
+    // And so are his pyjamas, by their pale stripes.
+    expect([scene, parts.some(([, , w, , color]) => color === '#dfe7fb' && w <= 5)]).toEqual([scene, true])
   }
 })
 
@@ -546,20 +556,29 @@ test('a sleeve goes up with his leg, also when he waves at a click', () => {
   // A leg on the ground has none, and is where it always is.
   expect(CLOTHES.filter(([, outfit]) => sleevesIn(standing(outfit)).length > 0)).toEqual([])
   const sleeved = CLOTHES.filter(([, outfit]) => sleevesIn(passing('Waves', 16, outfit)).length > 0)
-  // Only his snow jumper has none.
-  expect(sleeved.map(([name]) => name).sort()).toEqual(CLOTHES.map(([name]) => name).filter(name => name !== 'fleece').sort())
+  // All he has to put on has them.
+  expect(sleeved.map(([name]) => name).sort()).toEqual(CLOTHES.map(([name]) => name).sort())
   const stories: [string, Story][] = [['a click', { click: 3, frames: 60 }], ...PASTIMES.filter(([name]) => ['Waves', 'Stretches', 'Scratches his head'].includes(name))]
   for (const [index, [name, story]] of stories.entries()) {
     play(story, (moment, _, i) => {
       for (const [what, outfit] of shared(sleeved, index + i, 3)) {
         const parts = moment(outfit)
-        // Each leg that is up has its own, at its paw, and what is drawn first of it is as high as that, on whole pixels.
+        // Each leg that is up has its own, all along it from his shoulder: its fur shows nowhere but at the end where its paw is.
         parts.forEach((paw, n) => {
-          if (!isPaw(paw, parts[n + 1])) return
+          const tip = parts[n + 1]
+          if (tip === undefined || !isPaw(paw, tip)) return
           raised++
-          const [first] = sleevesIn(parts.slice(n))
-          if (first === undefined) return void wrong.push([what, name, i, 'no sleeve'])
-          if (Math.abs(first[1] - paw[1]) > 0.5) wrong.push([what, name, i, 'left behind'])
+          const sleeve = sleeveAt(parts, n)
+          if (sleeve.length === 0) return void wrong.push([what, name, i, 'no sleeve'])
+          // The tip of its paw is bare, or all of it is in a boot.
+          if (sleeve.some(piece => overlaps(piece, tip) && !isSame([...piece.slice(0, 4), tip[4]] as unknown as Part, tip))) wrong.push([what, name, i, 'over its paw'])
+          // The end of it is as far along it as the tip of its paw is long, or as far up it as that is high.
+          const isAtTheEnd = (x: number, y: number): boolean => (tip[2] === paw[2] ? y >= tip[1] && y < tip[1] + tip[3] : x >= tip[0] && x < tip[0] + tip[2])
+          const isBare = legAt(parts, n).some(([left, top, w, h]) => {
+            for (let y = top + 0.25; y < top + h; y += 0.5) for (let x = left + 0.25; x < left + w; x += 0.5) if (!isAtTheEnd(x, y) && !sleeve.some(piece => overlaps(piece, [x, y, 0, 0, '']))) return true
+            return false
+          })
+          if (isBare) wrong.push([what, name, i, 'left behind'])
         })
       }
     })

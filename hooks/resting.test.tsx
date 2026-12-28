@@ -53,7 +53,7 @@ const film = async (ui: Mounted, frames: number): Promise<Set<string>> => {
 }
 const toldOf = async (ui: Mounted): Promise<{ act?: string; spent?: Spent }> => ((await ui.find({ type: 'Client' }))?.props.props ?? {}) as { act?: string; spent?: Spent }
 /** What there is to see him at, by something that only that has: the wood of the bar, the blue of his nightcap, or his page. */
-const seenAt = (picture: string): string => (picture.includes('#8f5d3b') ? 'bar' : picture.includes('#6aabf1') ? 'nightcap' : 'slump')
+const seenAt = (picture: string): string => (picture.includes('#8f5d3b') ? 'bar' : picture.includes('#6f8fe0') ? 'nightcap' : 'slump')
 /** Turned up already, at work, and then turned away for want of usage. */
 const runsOut = async ($: Engine, clock: { advance: (ms: number) => Promise<unknown> }, surface: Surface): Promise<void> => {
   await $.session.start({ cwd: '/', surface, isInteractive: true })

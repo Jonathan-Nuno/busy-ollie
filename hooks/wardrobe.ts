@@ -1,6 +1,6 @@
 import type { Everyone, Look } from '../types'
-import { ACCESSORIES, CLOTHES, HATS, lineAround, lined } from './costumes'
-import { cutFor, drawnBy, dressed, edge, half, HEIGHT, LINE, paint, PAPER, put, r, RED, within } from './pixels'
+import { ACCESSORIES, CLOTHES, HATS, lineAround, lined, outlined } from './costumes'
+import { cutFor, drawnBy, dressed, half, HEIGHT, paint, put, r, RED, within } from './pixels'
 import type { Part, View } from './pixels'
 
 /**
@@ -17,7 +17,20 @@ const COLLAR = 10
 type Hat = (x: number, y: number) => void
 /** Its fur in a terminal, where there is no edge around it: white as paper it would be gone on a white background. */
 const FUR = '#d8ded8'
-/** A little Santa hat, on the side of his head. */
+/** His eyes stay under its band, which is two pixels down his forehead with a line under it, and beside its bobble, wherever he looks. */
+const UNDER_A_BAND: View = [0, 23, Infinity, 3]
+const SANTA = outlined(
+  '#8c1f29',
+  '............rrrrrrrrr.....',
+  '.......rrrrrrrrrrrrrrr....',
+  '...rrrrrrrrrrrrrrrrrrrr...',
+  '.rrrrrrrrrrrrrrrrrrrrrrr..',
+  'WWWWWWWWWWWWWWWWWWWW.rrr..',
+  'WWWWWWWWWWWWWWWWWWWW.rrr..',
+  '......................WWW.',
+  '......................WWW.',
+)
+/** His Santa hat, across his head, its end hanging down beside his ear with the bobble on it. */
 const santa: Hat = (x, y) => {
   if (paint.isCoarse) {
     // Its rim lies on his head rather than around it, so that no character of it has more than two colors.
@@ -26,13 +39,7 @@ const santa: Hat = (x, y) => {
     r(x + 22, y - 12, 4, 4, FUR)
     return r(x + 12, y - 4, 14, 4, FUR)
   }
-  edge(x + 11, y - 1, 13, 2)
-  r(x + 13, y - 4, 9, 3, RED)
-  r(x + 15, y - 6, 7, 2, RED)
-  r(x + 18, y - 8, 5, 2, RED)
-  edge(x + 22, y - 8, 3, 3)
-  r(x + 22, y - 8, 3, 3, PAPER)
-  r(x + 11, y - 1, 13, 2, PAPER)
+  SANTA(x + 1, y - 4)
 }
 
 /** The pieces of a hat on a head whose top left is at 0. */
@@ -54,7 +61,7 @@ const squash = (x: number, y: number, pieces: readonly Part[], room: number): vo
 
 // ---- What there is ----
 
-type Garment = { name: string; body: (x: number, y: number, h: number) => void; arm?: (x: number, y: number, isRight: boolean) => void; view?: View }
+type Garment = { name: string; body: (x: number, y: number, h: number, neck: number) => void; arm?: (x: number, y: number, isRight: boolean) => void; boot?: string; view?: View }
 type Extra = {
   name: string
   body?: (x: number, y: number, h: number) => void
@@ -69,7 +76,7 @@ type Extra = {
 type Named<T> = Readonly<Record<string, T>>
 /** Everything for each slot by its name, in the order it is offered in. */
 export const WARDROBE: { hat: Named<{ name: string; draw: Hat; view?: View; isSealed?: boolean }>; clothes: Named<Garment>; accessory: Named<Extra> } = {
-  hat: { santa: { name: 'Santa hat', draw: santa }, ...Object.fromEntries(Object.entries(HATS).map(([key, { draw, ...rest }]) => [key, { ...rest, draw: (x: number, y: number) => draw(x, y, 0) }])) },
+  hat: { santa: { name: 'Santa hat', draw: santa, view: UNDER_A_BAND }, ...HATS },
   clothes: CLOTHES,
   accessory: ACCESSORIES,
 }
@@ -145,7 +152,7 @@ const staysOn = (face: Face, left: number, gap: number): number => {
 
 const hatOf = once(({ draw }: { draw: Hat }) => piecesOf(draw))
 /** What of his clothes comes up over his head: a sheet, or a hood. */
-const hoodOf = once((garment: Garment) => piecesOf((x, y) => garment.body(x, y, 16)).filter(([, y]) => y < 0))
+const hoodOf = once((garment: Garment) => piecesOf((x, y) => garment.body(x, y, 16, COLLAR)).filter(([, y]) => y < 0))
 /** What there is to know of a look before he moves in it, without a hat if there is a nightcap on. */
 const fitOf = (hasHat: boolean) =>
   once((look: Look) => {
@@ -194,9 +201,8 @@ export const dress = (look: Look = NOTHING, cap = 0): void => {
     if (!isRight) floor = y
     garment?.arm?.(x, y, isRight)
   }
-  // The same turned a quarter: what is next to him is at the top then, and it is as wide as an arm is long.
-  dressed.hang = (x, y, isRight) =>
-    drawnBy(() => garment?.arm?.(20, 20, isRight)).forEach(([left, top, w, h, color]) => put(x + half((top - 20) * 1.25), y + (isRight ? left - 21 : 24 - left - w), half(h * 1.25), w, color))
+  const { boot } = garment ?? {}
+  if (boot !== undefined) dressed.shoe = (x, y, w, h) => put(x, y, w, h, boot)
   const { face, over } = extra ?? {}
   if (face !== undefined) {
     dressed.beard = beardOf(face)
@@ -219,10 +225,10 @@ export const dress = (look: Look = NOTHING, cap = 0): void => {
   }
   if (top !== undefined) dressed.hat = { x: 0, y: 0, draw, ...top }
   // From back to front: his clothes, what is around his neck, his hat, and what is on his shoulder. What is on his face comes with his eyes.
-  dressed.body = (x, y, h) => {
+  if (extra?.body !== undefined) dressed.tied = (x, y, h) => cutFor(x, () => lined(() => extra.body?.(x, y, h), line))
+  dressed.body = (x, y, h, neck) => {
     if (paint.lid !== undefined) floor = paint.lid
-    if (garment !== undefined) cutFor(x, () => garment.body(x, y, h))
-    if (extra?.body !== undefined) cutFor(x, () => lined(() => extra.body?.(x, y, h), line))
+    if (garment !== undefined) cutFor(x, () => garment.body(x, y, h, neck))
     // A hat keeps its size, in the middle of his head.
     const on = x + Math.round(paint.wider / 2)
     if (dressed.hat !== undefined) Object.assign(dressed.hat, { x: on, y })

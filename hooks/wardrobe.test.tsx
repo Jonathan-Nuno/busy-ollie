@@ -277,32 +277,48 @@ test('what goes where from back to front: his clothes, what is around his neck, 
   dress()
 })
 
+/** The sleeve of the leg whose paw has its tip at `at`: what is laid right after that, piece by piece on the fur of that leg. */
+const sleeveAt = (parts: readonly Part[], at: number): Part[] => {
+  let first = at
+  while (parts[first - 1]?.[4] === DOG.coat.fur) first--
+  const leg = parts.slice(first, at)
+  const isOnIt = ([x, y, w, h]: Part): boolean => leg.some(([left, top, wide, high]) => x >= left && y >= top && x + w <= left + wide && y + h <= top + high)
+  const fur: readonly string[] = Object.values(DOG.coat)
+  const end = parts.findIndex((part, i) => i > at && (fur.includes(part[4]) || !isOnIt(part)))
+  return parts.slice(at + 1, end < 0 ? parts.length : end)
+}
+
 test('all that is on his arm goes up with it when he waves, however many pieces it is', () => {
   const [shirt] = ITEMS.filter(({ is }) => is.clothes === 'football')
   if (shirt === undefined) throw new Error('no shirt')
   const { arm } = shirt.worn
   const striped: Item = { ...shirt, is: { clothes: 'striped' }, worn: { ...shirt.worn, arm: (x, y, isRight) => [arm, arm, arm].forEach(one => one?.(x, y, isRight)) } }
   withMore([striped], () => {
-    for (const [outfit, pieces] of [[{ clothes: 'football' }, 2], [striped.is, 6], [{ hat: 'santa', accessory: 'shades' }, 0]] as const) {
+    /** How many pieces his sleeve is in each frame he has that leg up, all of them on the leg and none on the tip of its paw. */
+    const sleeves = (outfit: Outfit): number[] => {
       const him = actor(calm(begin(doing('idle'), alone(outfit))))
       him.run(3)
       him.point('down', 36, 30, 'left')
-      let ups = 0
+      const counts: number[] = []
       him.run(60, parts => {
         // With the leg down there is no sleeve.
         if (!isUp(parts)) return
-        ups += 1
         const at = pawAt(parts)
-        const y = parts[at]?.[1] ?? 0
-        // The half pixel is what a sleeve lies lower than the paw, as it is cut in whole ones.
-        expect([outfit, parts.slice(at + 1, at + 2 + pieces).filter(([, top, w, h]) => top - y >= 0 && top - y <= 0.5 && w <= 3 && h === 4).length]).toEqual([outfit, pieces])
+        const [x = 0, y = 0, w = 0, h = 0] = parts[at] ?? []
+        const sleeve = sleeveAt(parts, at)
+        expect([outfit, sleeve.filter(([left, top, wide, high]) => left < x + w && left + wide > x && top < y + h && top + high > y)]).toEqual([outfit, []])
+        counts.push(sleeve.length)
       })
-      expect(ups > 20).toBe(true)
+      expect(counts.length > 20).toBe(true)
+      return counts
     }
+    const [plain, thrice, none] = [sleeves({ clothes: 'football' }), sleeves(striped.is), sleeves({ hat: 'santa', accessory: 'shades' })]
+    // His shirt's is there in every one of them, three times as much cloth is three times the pieces, and with no clothes on there is none.
+    expect(plain.every(n => n > 0)).toBe(true)
+    expect(thrice).toEqual(plain.map(n => n * 3))
+    expect(none).toEqual(plain.map(() => 0))
   })
 })
-
-// ---- The right button ----
 
 test('a right-click on him asks for his wardrobe, wherever he is, and otherwise leaves him to what he is at', () => {
   for (const [act, computer] of [...SITUATIONS, ['compact', 0] as const, ['done', 2] as const]) {
@@ -525,7 +541,7 @@ test('his nightcap and his cocoa come up with him again, awake or asleep', () =>
     const him = actor(isAsleep ? Object.assign(asleep('spent'), { cap: 1 }) : calm(begin(doing('spent'))))
     him.run(6)
     him.live.wants = alone({ clothes: 'football' })
-    const has = (parts: readonly Part[]): boolean => parts.some(([, , w, , color]) => w === 22 && color === '#6aabf1')
+    const has = (parts: readonly Part[]): boolean => parts.some(([, , w, , color]) => w === 22 && color === '#6f8fe0')
     let shows = 0
     him.run(60, parts => {
       const body = bodyOf(parts)

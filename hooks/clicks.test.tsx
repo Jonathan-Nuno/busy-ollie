@@ -12,7 +12,8 @@ import { COATS, INK, INSET, isCoat } from './pixels'
 import { COMPUTERS, frame, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 import type { Part, Scene } from './scenes'
 
-const BLUE = '#6aabf1'
+/** The blue of his nightcap. */
+const NIGHTCAP = '#6f8fe0'
 const LINE = '#9aa8a0'
 const WORK = ['command', 'reply', 'code', 'read', 'web', 'team'] as const
 const DESK = [...WORK, 'think', 'pause'] as const
@@ -664,7 +665,7 @@ test('while he can\'t get through he still smiles at a click, and goes on trying
 })
 
 test('out of usage he smiles over his cocoa, and woken he waves with his nightcap on, then has his cocoa again', () => {
-  const has = (parts: readonly Part[]): boolean => parts.some(([, , w, , color]) => w === 22 && color === BLUE)
+  const has = (parts: readonly Part[]): boolean => parts.some(([, , w, , color]) => w === 22 && color === NIGHTCAP)
   const him = actor(calm(begin(doing('spent'))))
   // At every point of a sip and a nod.
   for (let i = 0; i < 24; i++) {

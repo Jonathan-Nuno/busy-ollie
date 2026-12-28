@@ -762,12 +762,9 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
     raised: [0, wave],
     step: stride,
     looks: turn,
-    clothes: on && (() => on.body(1, top, 46)),
+    clothes: on && (() => on.body(1, top, 47)),
     hat: on && (() => on.hat(1, top)),
-    sleeve: on && ((x, y, isRight) => {
-      on.arm(x, y, isRight)
-      on.side(x, y + 2, top + 5, isRight)
-    }),
+    sleeve: on?.arm,
     front: () => {
       if (clicked.mini?.(id) === true) return
       pupFace(1, top, isDone ? 'happy' : isBlinking === true || isNodding ? 'shut' : 'open', 0, isNodding ? 0 : ey, () => on?.face(3, top + 2 + (isDone || isNodding ? 0 : ey)))
