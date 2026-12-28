@@ -16,7 +16,7 @@ import type { Part } from './scenes'
 
 const FIVE = [0, 1, 2, 3, 4]
 const at = (now: Partial<Doing> = {}): Doing => ({ act: 'team', task: 'code', computer: 2, helpers: FIVE, born: 9, ...now })
-/** One frame of him, the `i`th since something began, as `clawd.tsx` has it. */
+/** One frame of him, the `i`th since something began, as `ollie.tsx` has it. */
 const step = (live: Live, i: number, room = MOST_HELPERS, isStill = false): Part[] => {
   if (i % 3 === 0) tick(live)
   deliver(live, room, isStill)
@@ -194,13 +194,13 @@ test('with motion turned down the others are simply not there', () => {
 
 const wardrobe = (surface: 'desktop' | 'vscode') =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'Pane',
     requestId: 'wardrobe',
-    props: { title: 'Clawd’s wardrobe', isFocused: false, bodyColumns: 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Ollie’s wardrobe', isFocused: false, bodyColumns: 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     surface,
   }) as const
-const beside = { plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} }, surface: 'desktop' } as const
+const beside = { plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} }, surface: 'desktop' } as const
 
 /** Stands in for Claude Code, with a store that can be out of order. */
 const engine = (on: On, kept = new Map<string, unknown>()): { kept: Map<string, unknown>; is: { broken: boolean } } => {
@@ -225,7 +225,7 @@ for (const surface of ['desktop', 'vscode'] as const) {
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     await $.turn.start({ text: 'hi', turnId: 't1' })
     const him = paced(await $.ui.mount(beside))
-    const minis = async (): Promise<number> => (await him.findAll({ type: 'Box', in: 'clawd-0' })).filter(({ props }) => props.backgroundColor === CLAY && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01).length
+    const minis = async (): Promise<number> => (await him.findAll({ type: 'Box', in: 'ollie-0' })).filter(({ props }) => props.backgroundColor === CLAY && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01).length
     for (const id of ['a', 'b', 'c']) await $.turn.start({ text: '', turnId: id, agentId: id })
     await him.advance(3000)
     expect(await minis()).toBe(3)
@@ -364,7 +364,7 @@ test('with five minis he is drawn whatever they all wear, however much there is 
   const him = paced(await $.ui.mount(beside))
   for (const id of ['a', 'b', 'c', 'd', 'e']) await $.turn.start({ text: '', turnId: id, agentId: id })
   await him.advance(4000)
-  const boxes = await him.findAll({ type: 'Box', in: 'clawd-0' })
+  const boxes = await him.findAll({ type: 'Box', in: 'ollie-0' })
   expect(boxes.filter(({ props }) => props.backgroundColor === CLAY && Math.abs(Number(props.width) - 12 / (16 / 3)) < 0.01)).toHaveLength(5)
   expect(boxes.length > 500).toBe(true)
   await him.unmount()

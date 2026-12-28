@@ -1,12 +1,12 @@
 {
-  "name": "busy-clawd",
-  "owner": { "name": "samyin999" },
-  "description": "busy-clawd, a small Clawd on the message box who acts out what Claude is doing.",
+  "name": "busy-ollie",
+  "owner": { "name": "Jonathan-Nuno" },
+  "description": "busy-ollie, a small Maltipoo on the message box who acts out what Claude is doing.",
   "plugins": [
     {
-      "name": "busy-clawd",
+      "name": "busy-ollie",
       "source": "./",
-      "description": "A small Clawd on the message box who acts out what Claude is doing."
+      "description": "Ollie the Maltipoo on the message box, who acts out what Claude is doing."
     }
   ]
 }

@@ -49,7 +49,7 @@ const alone = () => {
     /** Which try at drawing him is on the page, if he is there at all. */
     shown: async (): Promise<string | undefined> => {
       const tree = await call('ui.render', { surface: 'desktop', component: 'BesidePrompt', props: { floatColumns: 150, maxColumns: 12 } })
-      return /"(clawd-\d+)"/.exec(JSON.stringify(tree))?.[1]
+      return /"(ollie-\d+)"/.exec(JSON.stringify(tree))?.[1]
     },
     fail: (element: string) => call('ui.fault', { element, phase: 'render', reason: 'did not answer a render within 2000ms' }),
     pass: async (ms: number): Promise<void> => {
@@ -65,52 +65,52 @@ const alone = () => {
 test('when the app gives up on his drawing he steps out, and comes back by himself', async () => {
   const { call, shown, fail, pass } = alone()
   await call('session.start', {})
-  expect(await shown()).toBe('clawd-0')
-  await fail('clawd-0')
+  expect(await shown()).toBe('ollie-0')
+  await fail('ollie-0')
   // Gone at once, and no error left in his place.
   expect(await shown()).toBe(undefined)
   await pass(1400)
   expect(await shown()).toBe(undefined)
   await pass(200)
   // A new name is a new frame, which the app has not given up on.
-  expect(await shown()).toBe('clawd-1')
+  expect(await shown()).toBe('ollie-1')
   // Late news of the one before is no reason to go again.
-  await fail('clawd-0')
-  expect(await shown()).toBe('clawd-1')
+  await fail('ollie-0')
+  expect(await shown()).toBe('ollie-1')
 
   // Each time it goes wrong again he stays away for longer.
   let take = 1
   for (const wait of [4000, 10_000, 30_000, ...Array<number>(11).fill(60_000)]) {
-    await fail(`clawd-${take}`)
+    await fail(`ollie-${take}`)
     // Told twice, he still only counts it once.
-    await fail(`clawd-${take}`)
+    await fail(`ollie-${take}`)
     await pass(wait - 100)
     expect([wait, await shown()]).toEqual([wait, undefined])
     await pass(200)
     take += 1
-    expect([wait, await shown()]).toEqual([wait, `clawd-${take}`])
+    expect([wait, await shown()]).toEqual([wait, `ollie-${take}`])
   }
 
   // Then he waits for the next message, rather than trying for ever.
-  await fail(`clawd-${take}`)
+  await fail(`ollie-${take}`)
   await pass(60 * 60_000)
   expect(await shown()).toBe(undefined)
   await call('turn.start', { turnId: 't1' })
-  expect(await shown()).toBe(`clawd-${take + 1}`)
+  expect(await shown()).toBe(`ollie-${take + 1}`)
 
   // After a good while without trouble, the next time counts as the first.
   await pass(4 * 60_000)
-  await fail(`clawd-${take + 1}`)
+  await fail(`ollie-${take + 1}`)
   // A message meanwhile doesn't hurry him.
   await call('turn.start', { turnId: 't2' })
   expect(await shown()).toBe(undefined)
   await pass(1600)
-  expect(await shown()).toBe(`clawd-${take + 2}`)
+  expect(await shown()).toBe(`ollie-${take + 2}`)
 
   // Nor does a reload lose him.
-  await fail(`clawd-${take + 2}`)
+  await fail(`ollie-${take + 2}`)
   await call('session.start', {})
-  expect(await shown()).toBe(`clawd-${take + 3}`)
+  expect(await shown()).toBe(`ollie-${take + 3}`)
 })
 
 test('when his ticks come late he asks for no drawing until they have been on time for a while', () => {

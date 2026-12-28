@@ -13,7 +13,7 @@ import type { Helper, Part, Scene } from './scenes'
 
 const beside = (floatColumns: number) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns, isWorking: false, view: {} },
@@ -1070,7 +1070,7 @@ test('pondering has the thought and no computer, and he sits down once for the w
 test('the helpers are really drawn, and leave when their agents finish', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(beside(150))
-  const count = async (): Promise<number> => (await ui.findAll({ type: 'Box', in: 'clawd-0' })).length
+  const count = async (): Promise<number> => (await ui.findAll({ type: 'Box', in: 'ollie-0' })).length
   const settle = async (ticks: number): Promise<void> => {
     for (let i = 0; i < ticks; i++) await ui.advance(100)
   }

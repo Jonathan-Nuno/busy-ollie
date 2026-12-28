@@ -7,13 +7,13 @@ import type { Access } from './keeper'
 
 /**
  * A terminal's classic layout has no place beside the message box, so there he can only have rows of his own above it. They
- * are taken from the conversation, so nobody gets that without picking it, in his wardrobe or with `/clawd on`.
+ * are taken from the conversation, so nobody gets that without picking it, in his wardrobe or with `/ollie on`.
  */
 export const CLASSIC = [
   ['off', 'Off'],
   ['on', 'While Claude works'],
 ] as const
-const classic = atom({ plugin: 'busy-clawd', key: 'classic' } as const, null as Classic | null)
+const classic = atom({ plugin: 'busy-ollie', key: 'classic' } as const, null as Classic | null)
 
 /** Which it is, whatever was kept or sent: only this one word has him there. */
 export const classicFrom: (kept: unknown) => Classic = oneOf<Classic>(CLASSIC)
@@ -40,7 +40,7 @@ export async function lookAtClassic($: EngineInterface): Promise<void> {
  * Only while Claude works. What the classic layout has drawn last stays in the terminal when Claude Code ends, and nobody is
  * told before it does, so at rest he must be gone already. Then nothing moves either while someone reads further up.
  */
-const visit = atom({ plugin: 'busy-clawd', key: 'visit' } as const, 'gone' as Visit)
+const visit = atom({ plugin: 'busy-ollie', key: 'visit' } as const, 'gone' as Visit)
 /** How long he has to go down behind the message box, in milliseconds. */
 const GOES_DOWN = 350
 type Timer = ReturnType<EngineInterface['clock']['after']>

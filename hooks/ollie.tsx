@@ -39,7 +39,7 @@ const RISES = 6
 /** All of it this much further down, but for what is behind the message box then. */
 const lower = (parts: Part[], by: number): Part[] => (by === 0 ? parts : parts.flatMap(([x, y, w, h, color]): Part[] => (y + by < HEIGHT ? [[x, y + by, w, Math.min(h, HEIGHT - y - by), color]] : [])))
 
-/** Each drawn Clawd's own progress, kept beside its surface because a surface's state is read-only. */
+/** Each drawn Ollie's own progress, kept beside its surface because a surface's state is read-only. */
 /** In the fullscreen layout he has a `perch`, and in the classic one he is so many of his pixels too `low`: never both. */
 type Life = { live: Live; view: View; perch?: Perch; low: number }
 const lives = new WeakMap<object, Life>()
@@ -65,7 +65,7 @@ const lengthOf = (from: number, to: number, hair: number): number => short(short
 /** What was last drawn, and how it was looked at then. */
 type Drawn = { parts: Part[]; view: View }
 
-const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
+const Ollie: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
   const { Box, Text } = surface.elements
   const everyone = everyoneFrom(kept)
   let mine = lives.get(surface)
@@ -168,4 +168,4 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
   )
 }
 
-export default Clawd
+export default Ollie

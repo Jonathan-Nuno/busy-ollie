@@ -2,7 +2,7 @@ import type { Cut } from '../types'
 import { fur, INK, onMini, put, times, within } from './pixels'
 
 /**
- * The agents of an agent of his: a tiny Clawd each, a quarter of his size, who sits on the laptop of the mini it belongs to
+ * The agents of an agent of his: a tiny Ollie each, a quarter of his size, who sits on the laptop of the mini it belongs to
  * and swings its feet over the edge. There is room for two at a time. The others wait until one has left, but they all have
  * their bar on his screen.
  */

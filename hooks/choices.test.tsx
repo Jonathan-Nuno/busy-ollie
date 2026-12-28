@@ -56,7 +56,7 @@ test('nothing is ever called something else, no two are the same, and all of it 
 // ---- What he does ----
 
 type Film = { live: Live; tell: (now: Partial<Doing>) => void; play: (frames: number, see?: (parts: Part[]) => void) => Part[] }
-/** Plays him as `clawd.tsx` does, with somebody looking. */
+/** Plays him as `ollie.tsx` does, with somebody looking. */
 const film = (start: Partial<Doing> & { act: Act }, chosen: Chosen = {}, room = 0, isStill = false): Film => {
   let doing: Doing = { task: 'code', computer: 2, helpers: [], born: 9, ...start }
   const live = begin(doing, undefined, undefined, undefined, chosen)

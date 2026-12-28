@@ -1199,7 +1199,7 @@ test('before he has sat down he compacts on his feet, and nothing keeps him on i
 test('all of it is really drawn on the message box, moving or not', async ($, on) => {
   const { ask, fails, runs, ends, has, clock, last } = session($, on)
   const ui = await $.ui.mount({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} },
@@ -1209,7 +1209,7 @@ test('all of it is really drawn on the message box, moving or not', async ($, on
     // The kit doesn't draw him again by itself while a reply is on its way.
     await ui.redraw()
     for (let i = 0; i < 40; i++) await ui.advance(100)
-    return (await ui.findAll({ type: 'Box', in: 'clawd-0' })).map(box => (box as { props?: { backgroundColor?: unknown } }).props?.backgroundColor)
+    return (await ui.findAll({ type: 'Box', in: 'ollie-0' })).map(box => (box as { props?: { backgroundColor?: unknown } }).props?.backgroundColor)
   }
   const number = async (color: string): Promise<number> => (await colors()).filter(other => other === color).length
   const ways = new Set<string | undefined>()

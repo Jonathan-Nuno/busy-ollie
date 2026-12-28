@@ -12,14 +12,14 @@ import { roomInClassic } from './terminal'
 
 const band = ({ bodyColumns = 95, maxRows = 30, hasSurvey = false, isFullscreen = false } = {}) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'AbovePrompt',
     requestId: 'site:above-prompt',
     props: { hasSurvey, isCollapsed: false, isWorking: false, maxRows, bodyColumns, scroll: { offset: 0, bodyRows: maxRows }, view: {} },
     surface: 'terminal',
     viewport: { columns: bodyColumns + 5, rows: maxRows, isFullscreen },
   }) as const
-const beside = { plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} }, surface: 'terminal' } as const
+const beside = { plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} }, surface: 'terminal' } as const
 const START = { cwd: '/', surface: 'terminal', isInteractive: true } as const
 
 /** Stands in for Claude Code, with a store that can be out of order. */
@@ -52,18 +52,18 @@ const engine = (on: On, kept = new Map<string, unknown>(), variables: Record<str
 }
 const ON = () => new Map<string, unknown>([['classic', 'on']])
 const type = async ($: Engine, args: string, isFullscreen = false): Promise<string | undefined> =>
-  (await $.command.run({ command: 'clawd', args, origin: { kind: 'composer' }, presentation: { isFullscreen, columns: 120 } })).text
+  (await $.command.run({ command: 'ollie', args, origin: { kind: 'composer' }, presentation: { isFullscreen, columns: 120 } })).text
 const begin = ($: Engine, turnId = 't1') => $.turn.start({ text: 'hi', turnId })
 const over = ($: Engine, reason: 'answer' | 'aborted' = 'answer', turnId = 't1') => $.turn.complete({ turnId, answer: 'x', durationMs: 1, isAborted: reason === 'aborted', reason })
 
 type Mounted = { find: (query: { type: 'Client' }) => Promise<{ props: Record<string, unknown> } | undefined>; findAll: (query: { type: 'Text'; in: string }) => Promise<readonly { text: string; props: Record<string, unknown> }[]>; advance: (ms: number) => Promise<unknown> }
 const isThere = async (ui: Mounted): Promise<boolean> => (await ui.find({ type: 'Client' })) !== undefined
-const picture = async (ui: Mounted): Promise<string> => JSON.stringify((await ui.findAll({ type: 'Text', in: 'clawd-0' })).map(({ text, props }) => [text, props]))
+const picture = async (ui: Mounted): Promise<string> => JSON.stringify((await ui.findAll({ type: 'Text', in: 'ollie-0' })).map(({ text, props }) => [text, props]))
 /** How many of his characters there are. */
-const muchOf = async (ui: Mounted): Promise<number> => (await ui.findAll({ type: 'Text', in: 'clawd-0' })).reduce((sum, { text }) => sum + [...text].filter(one => one !== ' ').length, 0)
+const muchOf = async (ui: Mounted): Promise<number> => (await ui.findAll({ type: 'Text', in: 'ollie-0' })).reduce((sum, { text }) => sum + [...text].filter(one => one !== ' ').length, 0)
 /** The row his top is in, counted from the top, or one past the last if there is nothing of him. */
 const topOf = async (ui: Mounted): Promise<number> => {
-  const at = [...(await ui.findAll({ type: 'Text', in: 'clawd-0' })).map(({ text }) => text).join('')].findIndex(one => one !== ' ')
+  const at = [...(await ui.findAll({ type: 'Text', in: 'ollie-0' })).map(({ text }) => text).join('')].findIndex(one => one !== ' ')
   return at === -1 ? ROWS : Math.floor(at / columnsFor(5))
 }
 /** Time goes by for him and for Claude Code alike. */
@@ -250,7 +250,7 @@ test('without colors he is solid there as well', async ($, on) => {
   const ui = await $.ui.mount(band())
   await begin($)
   await pass(ui, clock, 600)
-  const texts = await ui.findAll({ type: 'Text', in: 'clawd-0' })
+  const texts = await ui.findAll({ type: 'Text', in: 'ollie-0' })
   expect(texts.some(({ props }) => 'color' in props || 'backgroundColor' in props)).toBe(false)
   expect(/█[▌▐▙▟▛▜█]{3,}/.test(texts.map(({ text }) => text).join(''))).toBe(true)
   await ui.unmount()
@@ -262,9 +262,9 @@ test('what he is made of is picked in his wardrobe there too, and counts at once
   const ui = paced(await $.ui.mount(band()))
   await begin($)
   await pass(ui, clock, 600)
-  const isQuarters = async (): Promise<boolean> => (await ui.findAll({ type: 'Text', in: 'clawd-0' })).every(({ text }) => [...text].every(one => ' ▀▄▌▐▚▞▘▝▖▗▛▜▙▟█'.includes(one)))
+  const isQuarters = async (): Promise<boolean> => (await ui.findAll({ type: 'Text', in: 'ollie-0' })).every(({ text }) => [...text].every(one => ' ▀▄▌▐▚▞▘▝▖▗▛▜▙▟█'.includes(one)))
   expect(await isQuarters()).toBe(false)
-  const pane = await $.ui.mount({ plugin: 'busy-clawd', component: 'Pane', requestId: 'wardrobe', props: { title: 'Clawd’s wardrobe', isFocused: true, bodyColumns: 90, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} }, surface: 'terminal' })
+  const pane = await $.ui.mount({ plugin: 'busy-ollie', component: 'Pane', requestId: 'wardrobe', props: { title: 'Ollie’s wardrobe', isFocused: true, bodyColumns: 90, placement: 'inline', scroll: { offset: 0, bodyRows: 12 }, view: {} }, surface: 'terminal' })
   await pane.press({ key: 'side-animations' })
   await pane.press({ key: 'style-quarters' })
   await pass(ui, clock, 200)
@@ -286,24 +286,24 @@ test('where everything is read out loud he stays away, whatever was picked, and 
   await ui.unmount()
 })
 
-test('`/clawd` names both ways in one line, and turns him on and off by typing', async ($, on) => {
+test('`/ollie` names both ways in one line, and turns him on and off by typing', async ($, on) => {
   const { kept, opened, clock } = engine(on)
   await $.session.start(START)
   const ui = await $.ui.mount(band())
   const said = (await type($, '')) ?? ''
-  expect([said.includes('/tui fullscreen'), said.includes('/clawd on'), said.includes('\n'), said.length < 160]).toEqual([true, true, false, true])
+  expect([said.includes('/tui fullscreen'), said.includes('/ollie on'), said.includes('\n'), said.length < 160]).toEqual([true, true, false, true])
   expect(opened).toEqual([])
   await begin($)
   await pass(ui, clock, 300)
   expect(await isThere(ui)).toBe(false)
   // In the middle of something he is there at once.
-  expect(await type($, ' On ')).toContain('/clawd off')
+  expect(await type($, ' On ')).toContain('/ollie off')
   await pass(ui, clock, 600)
   expect([kept.get('classic'), await isThere(ui)]).toEqual(['on', true])
   // Now that he comes there, there is someone to dress.
   expect(await type($, '')).toBe(undefined)
   expect(opened).toEqual([expect.objectContaining({ id: 'wardrobe', focus: true, closeOnEscape: true })])
-  expect(await type($, 'off')).toContain('/clawd on')
+  expect(await type($, 'off')).toContain('/ollie on')
   await ui.advance(1)
   expect([kept.get('classic'), await isThere(ui)]).toEqual(['off', false])
   await ui.unmount()
@@ -375,17 +375,17 @@ test('whatever else is in the band goes above him, and is otherwise left as it i
     const one = band({ isFullscreen })
     await (await $.ui.mount({ ...one, component: 'AbovePromptList', props: { ...one.props, rows: plugins.map(rowOf) } } as never)).unmount()
   }
-  await list(false, ['a', 'busy-clawd', 'z'])
-  await list(false, ['a', 'busy-clawd'])
+  await list(false, ['a', 'busy-ollie', 'z'])
+  await list(false, ['a', 'busy-ollie'])
   await list(false, ['z', 'a'])
-  await list(true, ['busy-clawd', 'z'])
-  expect(seen).toEqual([['a', 'z', 'busy-clawd'], ['a', 'busy-clawd'], ['z', 'a'], ['busy-clawd', 'z']])
+  await list(true, ['busy-ollie', 'z'])
+  expect(seen).toEqual([['a', 'z', 'busy-ollie'], ['a', 'busy-ollie'], ['z', 'a'], ['busy-ollie', 'z']])
 })
 
 test('it is in his wardrobe in a terminal, beside the other two, and not in the app', async ($, on) => {
   const { kept } = engine(on)
   await $.session.start(START)
-  const pane = (surface: 'terminal' | 'desktop') => ({ plugin: 'busy-clawd', component: 'Pane', requestId: 'wardrobe', props: { title: 'Clawd’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }, surface }) as const
+  const pane = (surface: 'terminal' | 'desktop') => ({ plugin: 'busy-ollie', component: 'Pane', requestId: 'wardrobe', props: { title: 'Ollie’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }, surface }) as const
   const ui = await $.ui.mount(pane('terminal'))
   await ui.press({ key: 'side-animations' })
   const labels = async (): Promise<unknown[]> => (await ui.findAll({ type: 'Button' })).filter(({ key }) => key?.startsWith('classic-') === true).map(({ props }) => props.label)

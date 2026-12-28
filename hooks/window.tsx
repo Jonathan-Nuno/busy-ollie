@@ -30,7 +30,7 @@ const PANE = 'wardrobe'
  * leaves him room on top of it.
  */
 export async function openWardrobe($: EngineInterface): Promise<boolean> {
-  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Clawd’s wardrobe', ...(terminal.isHere ? { columns: 40, rows: 12, focus: true, closeOnEscape: true } : { columns: 72 }) })
+  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Ollie’s wardrobe', ...(terminal.isHere ? { columns: 40, rows: 12, focus: true, closeOnEscape: true } : { columns: 72 }) })
 
   return isPlaced
 }
@@ -75,7 +75,7 @@ const NOTHING = idOf({})
 /** Who is being dressed: him, or the mini with this number, from 1. */
 const lookOf = ({ him, minis }: Everyone, who: number): Look => (who === 0 ? him : (minis[who - 1] ?? {}))
 const SEATS = [0, 1, 2, 3, 4, 5]
-const titleOf = (who: number): string => (who === 0 ? 'Clawd' : `Mini ${who}`)
+const titleOf = (who: number): string => (who === 0 ? 'Ollie' : `Pup ${who}`)
 const withLook = ({ him, minis }: Everyone, who: number, look: Look): Everyone => {
   const [a, b, c, d, e] = minis.map((one, i) => (i === who - 1 ? look : one))
 
@@ -246,10 +246,10 @@ const TABS = [
 ] as const
 const PARTS = [
   ['everyone', 'Everyone'],
-  ['him', 'Just Clawd'],
-  ['minis', 'Just the minis'],
+  ['him', 'Just Ollie'],
+  ['minis', 'Just the pups'],
 ] as const
-const shown = atom({ plugin: 'busy-clawd', key: 'window' } as const, { tab: 'crews', who: 0, part: 'everyone' } as Shown)
+const shown = atom({ plugin: 'busy-ollie', key: 'window' } as const, { tab: 'crews', who: 0, part: 'everyone' } as Shown)
 
 type Card = { key: string; name: string; isOn: boolean; picture: Picture; wear: (now: Everyone) => Everyone; isThing?: boolean }
 const crewCard = (key: string, name: string, crew: Everyone, now: Everyone, part: Shown['part'], size: number): Card => ({
@@ -263,7 +263,7 @@ const crewCard = (key: string, name: string, crew: Everyone, now: Everyone, part
 const nameOf = (everyone: Everyone): string =>
   idOfAll(everyone) === idOfAll(NOBODY)
     ? 'Nothing on'
-    : (Object.values(CREWS).find(crew => idOfAll(crew) === idOfAll(everyone))?.name ?? (namesOf(everyone.him).slice(0, 2).join(', ') || 'Just the minis'))
+    : (Object.values(CREWS).find(crew => idOfAll(crew) === idOfAll(everyone))?.name ?? (namesOf(everyone.him).slice(0, 2).join(', ') || 'Just the pups'))
 /** Every different look in the crews for him or for a mini. A crew whose minis aren't all alike has its number on each. */
 const setsFor = (who: number): { key: string; name: string; look: Look }[] => {
   const seen = new Set<string>()
@@ -348,7 +348,7 @@ export function hangWardrobe(on: On): void {
     const names = namesOf(look).join(', ') || 'nothing on'
     const isAnyoneDressed = [now.him, ...now.minis].some(one => idOf(one) !== NOTHING)
     const isSaved = favourites.some(one => idOfAll(one) === idOfAll(now))
-    const undress = `Undress ${who === 0 ? 'Clawd' : `mini ${who}`}`
+    const undress = `Undress ${who === 0 ? 'Ollie' : `pup ${who}`}`
     const star = isSaved ? '★ Remove from favourites' : '☆ Save this look'
     const keepOrDrop = async (): Promise<void> => {
       await (isSaved ? forgetLook($, now) : saveLook($, now))
@@ -456,7 +456,7 @@ export function hangWardrobe(on: On): void {
     if (e.props.placement === 'widget') {
       return (
         <Box flexDirection="column" alignItems="center">
-          <Svg {...photoOf(now, 2)} alt="Clawd and his minis" />
+          <Svg {...photoOf(now, 2)} alt="Ollie and his pups" />
         </Box>
       )
     }

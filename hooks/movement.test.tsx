@@ -15,17 +15,17 @@ import { frame } from './scenes'
 // Whether he moves although less motion was asked for: nobody gets that without picking it, and it counts at once.
 
 const spots = {
-  desktop: { plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} }, surface: 'desktop' },
-  terminal: { plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} }, surface: 'terminal' },
+  desktop: { plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} }, surface: 'desktop' },
+  terminal: { plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} }, surface: 'terminal' },
 } as const
 type Surface = keyof typeof spots
 const SURFACES = ['desktop', 'terminal'] as const
 const wardrobe = (surface: Surface | 'vscode') =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'Pane',
     requestId: 'wardrobe',
-    props: { title: 'Clawd’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Ollie’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     surface,
   }) as const
 
@@ -55,7 +55,7 @@ const start = ($: Engine, surface: Surface) => $.session.start({ cwd: '/', surfa
 
 type Mounted = { advance: (ms: number) => Promise<unknown>; findAll: (query: { type: 'Box' | 'Text'; in: string }) => Promise<readonly { text: string; props: Record<string, unknown> }[]>; find: (query: { type: 'Client' }) => Promise<{ props: Record<string, unknown> } | undefined> }
 /** All that is drawn of him. */
-const look = async (ui: Mounted): Promise<string> => JSON.stringify([...(await ui.findAll({ type: 'Box', in: 'clawd-0' })), ...(await ui.findAll({ type: 'Text', in: 'clawd-0' }))].map(({ text, props }) => [text, props]))
+const look = async (ui: Mounted): Promise<string> => JSON.stringify([...(await ui.findAll({ type: 'Box', in: 'ollie-0' })), ...(await ui.findAll({ type: 'Text', in: 'ollie-0' }))].map(({ text, props }) => [text, props]))
 /** The same without his eyes, which he may well be blinking with just then. */
 const stance = (picture: string): string => (JSON.parse(picture) as [string, Record<string, unknown>][]).filter(([, { color, backgroundColor }]) => (color ?? backgroundColor) === CLAY && backgroundColor !== INK).map(one => JSON.stringify(one)).join()
 /** Every picture of him in so many frames. */
@@ -255,7 +255,7 @@ test('it is in the lists as well, each choice with a name of its own, and the wi
   }
 })
 
-/** One frame of him, the `i`th since something began, as `clawd.tsx` has it: where his body is. */
+/** One frame of him, the `i`th since something began, as `ollie.tsx` has it: where his body is. */
 const bodyAt = (live: Live, i: number, isStill: boolean): readonly [number, number] => {
   if (i % 3 === 0) tick(live, !isStill)
   move(live, 0, isStill)

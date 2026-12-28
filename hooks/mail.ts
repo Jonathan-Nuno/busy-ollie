@@ -6,7 +6,7 @@ import type { Kind, Turn } from './repertoire'
 
 /**
  * Messages. To an agent of his own: a paper plane that lands on its laptop, or a call on both their screens. Between this
- * conversation and another session: the other Clawd comes up on his screen, and a letter goes through the glass, which
+ * conversation and another session: the other Ollie comes up on his screen, and a letter goes through the glass, which
  * stretches like jelly, or he walks up and reaches out for it. When each is played, and what puts it away, is in `post.ts`.
  * All times are in tenths of a second.
  */
@@ -256,7 +256,7 @@ const page = (x: number, y: number, wide: number, high: number): void => {
   if (tall > 9) put(left + across - 6, top + tall - 5, 3, 3, ACCENT)
 }
 
-// ---- The other Clawd, on the screen ----
+// ---- The other Ollie, on the screen ----
 
 /** Two thirds of him, and he stays that small: how wide and high his body is, and how high with his legs. */
 const SMALL = { wide: 16, body: 11, high: 14 } as const

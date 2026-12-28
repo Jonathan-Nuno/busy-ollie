@@ -73,7 +73,7 @@ const ends = (turnId: string, reason = 'answer'): Promise<void> => call('turn.co
 
 test('told by two windows at once that his drawing failed, he counts it once', async () => {
   await call('session.start', {})
-  const e = { element: 'clawd-0', phase: 'render', reason: 'did not answer a render within 2000ms' }
+  const e = { element: 'ollie-0', phase: 'render', reason: 'did not answer a render within 2000ms' }
   await Promise.all([call('ui.fault', e), call('ui.fault', e)])
   expect(stage()?.isOff).toBe(true)
   await pass(1600)
@@ -150,14 +150,14 @@ test('gone when the conversation is swapped, he is back at once in the next, and
   const fails = (element: string): Promise<void> => call('ui.fault', { element, phase: 'render', reason: 'did not answer a render within 2000ms' })
   await pass(10 * 60_000)
   const { take } = stage() ?? { take: 0 }
-  await fails(`clawd-${take}`)
+  await fails(`ollie-${take}`)
   expect(stage()?.isOff).toBe(true)
   await call('session.load', { door: 'clear' }, async () => {
     kept.clear()
     return { id: 'newest' }
   })
   expect(stage()?.isOff ?? false).toBe(false)
-  await fails('clawd-0')
+  await fails('ollie-0')
   expect(stage()?.isOff).toBe(true)
   await pass(5000)
   expect(stage()).toEqual({ take: 1, isOff: false })

@@ -15,7 +15,7 @@ const HOPPER = 1
 
 // Small jumps and flashes there once were, a frame or two long: each stays gone.
 
-// ---- Played by hand, the way `clawd.tsx` does it ----
+// ---- Played by hand, the way `ollie.tsx` does it ----
 
 type Film = { live: Live; tell: (now: Partial<Doing>, inRoom?: number) => void; play: (frames: number, see?: (parts: Part[], live: Live) => void) => Part[] }
 /** `turn` is 0 for a plane or jelly to be next, and 1 for a call or a walk. */
@@ -224,7 +224,7 @@ test('an agent that finished while there was no room for it does not shoot up on
 // ---- The same on a mounted drawing ----
 
 const beside = (floatColumns: number) =>
-  ({ plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns, isWorking: false, view: {} }, surface: 'desktop' }) as const
+  ({ plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 12, floatRows: 14, floatColumns, isWorking: false, view: {} }, surface: 'desktop' }) as const
 const engine = (on: On): void => {
   mock.clock(on, { now: 1_000_000 })
   on('agent.list', () => ({ value: [] }))
@@ -242,7 +242,7 @@ const partsOf = (boxes: readonly { props: Record<string, unknown> }[]): Part[] =
 test('when the window changes width he is where he belongs at once, and stays there', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(beside(150))
-  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' }))
+  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
   await ui.advance(1000)
   const seen: unknown[] = []
   for (const [floatColumns, room] of [[90, 1], [150, 5], [100, 3]] as const) {
@@ -269,7 +269,7 @@ test('with motion turned down an agent that finishes neither hops nor throws spa
   let sparks = 0
   for (let i = 0; i < 60; i++) {
     await ui.advance(33)
-    const minis = partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' })).filter(([x]) => x < 5 * HELPER_WIDTH)
+    const minis = partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' })).filter(([x]) => x < 5 * HELPER_WIDTH)
     looks.add(JSON.stringify(minis.filter(([, , , , color]) => color !== INK)))
     sparks = Math.max(sparks, minis.filter(([, y, w, h, color]) => y < 33 && w <= 1 && h <= 1 && color === GOLD).length)
   }
@@ -281,7 +281,7 @@ test('with motion turned down an agent that finishes neither hops nor throws spa
 test('with motion turned down he is drawn still at once when the window changes width', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(beside(150))
-  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' }))
+  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
   await ui.setMotionReduced(true)
   await $.turn.start({ text: 'hi', turnId: 't1' })
   for (const id of ['a', 'b', 'c']) await $.turn.start({ text: '', turnId: id, agentId: id })
@@ -296,7 +296,7 @@ test('with motion turned down he is drawn still at once when the window changes 
 test('motion turned down partway through an idle stops that too', async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(beside(150))
-  const drawn = async (): Promise<string> => JSON.stringify(partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' })))
+  const drawn = async (): Promise<string> => JSON.stringify(partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' })))
   let most = 0
   // Whichever he starts with: the shortest takes three seconds.
   for (let round = 0; round < 4; round++) {

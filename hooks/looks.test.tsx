@@ -24,7 +24,7 @@ const doing = (helpers: number[], more: Partial<Doing> = {}): Doing => ({ act: '
 /** Frames from the one it goes down in to the one it is up again in. */
 const CHANGES = DUCK + 13
 
-// ---- All of them, played the way `clawd.tsx` plays them ----
+// ---- All of them, played the way `ollie.tsx` plays them ----
 
 type Troupe = { live: Live; tell: (now: Doing) => void; next: () => Part[]; run: (frames: number, see?: (parts: Part[]) => void) => Part[]; until: (is: () => boolean, most?: number) => number; mini: (id: number) => Mini; click: (id: number) => void; room: (now: number) => void }
 const troupe = (start: Doing, everyone = NOBODY, room = MOST_HELPERS, isStill = false): Troupe => {

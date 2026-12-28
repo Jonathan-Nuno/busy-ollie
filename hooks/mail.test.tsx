@@ -17,7 +17,7 @@ const [CLAY, HAND, PAPER, WALL, INK] = ['#d97757', '#bf5f3e', '#f4f1ea', '#33443
 // ---- What it looks like ----
 
 type Film = { live: Live; tell: (now: Partial<Doing>) => void; play: (frames: number, see?: (parts: Part[], live: Live) => void) => Part[]; click: (x: number, y: number) => void }
-/** Plays him frame by frame as `clawd.tsx` does. `turn` is 0 for a plane or jelly to be next, and 1 for a call or a walk. */
+/** Plays him frame by frame as `ollie.tsx` does. `turn` is 0 for a plane or jelly to be next, and 1 for a call or a walk. */
 const film = (start: Partial<Doing> & { act: Act }, turn = 0, room = 0, isStill = false): Film => {
   let doing: Doing = { task: 'code', computer: 2, helpers: [], born: 9, mail: [{ id: 2 + turn, way: 'out' }], ...start }
   const live = begin(doing)
@@ -81,7 +81,7 @@ const steady = (width: number, most: number, what: readonly unknown[]): ((parts:
     ;[wasX, wasY] = [x, y]
   }
 }
-/** A letter on the move and the other Clawd, or a hop on the big keyboard. */
+/** A letter on the move and the other Ollie, or a hop on the big keyboard. */
 const A_STEP = 470
 /** With minis at work and someone popping up besides. */
 const WITH_MINIS = 560
@@ -277,7 +277,7 @@ test('with motion turned down a letter is one still picture for as long as it is
   }
 })
 
-test('the other Clawd stays small, is whole, and is only ever on the glass but for a stub', () => {
+test('the other Ollie stays small, is whole, and is only ever on the glass but for a stub', () => {
   for (const [turn, way] of LETTERS) {
     const { live, tell, play } = film({ act: 'code' }, turn)
     play(45)
@@ -755,13 +755,13 @@ test('reloaded, he goes on counting from the last message, and it is really draw
   await $.session.start({ cwd: 'C:/x', surface: 'desktop', isInteractive: true })
   await settle()
   const ui = await $.ui.mount({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} },
     surface: 'desktop',
   })
-  const walls = async (): Promise<number> => (await ui.findAll({ type: 'Box', in: 'clawd-0' })).filter(box => (box as { props?: { backgroundColor?: unknown } }).props?.backgroundColor === WALL).length
+  const walls = async (): Promise<number> => (await ui.findAll({ type: 'Box', in: 'ollie-0' })).filter(box => (box as { props?: { backgroundColor?: unknown } }).props?.backgroundColor === WALL).length
   await ui.advance(1000)
   expect(await walls()).toBe(0)
   const turn = await prompt(PEER, LETTER)

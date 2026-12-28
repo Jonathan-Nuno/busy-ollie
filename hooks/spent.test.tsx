@@ -26,7 +26,7 @@ const spent = (more: Partial<Spent> = {}): Spent => ({ how: 'slump', isAtDesk: t
 const out = (more: Partial<Spent> = {}, rest: Partial<Doing> = {}): Doing => doing('spent', { spent: spent(more), ...rest })
 const WAYS: readonly [string, Partial<Spent>][] = [['slump', {}], ['slump', { isAtDesk: false }], ['nightcap', { how: 'nightcap' }], ['bar', { how: 'bar' }]]
 
-/** Plays him the way `clawd.tsx` does, frame by frame, with a clock of his own. */
+/** Plays him the way `ollie.tsx` does, frame by frame, with a clock of his own. */
 type Film = { live: Live; tell: (now: Doing) => void; set: (ms: number) => void; click: () => void; now: () => Part[]; play: (frames: number, see?: (parts: Part[], live: Live, isDrawn: boolean) => void) => Part[] }
 const film = (from: Doing, { room = 0, isStill = false, wears = NOBODY }: { room?: number; isStill?: boolean; wears?: Everyone } = {}): Film => {
   let clock = NOW

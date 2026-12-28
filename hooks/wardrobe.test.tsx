@@ -43,7 +43,7 @@ const withMore = (more: readonly Item[], run: () => void): void => {
 const [SANTA] = ITEMS.filter(({ is }) => is.hat === 'santa')
 const hats = (many: number): Item[] => (SANTA === undefined ? [] : Array.from({ length: many }, (_, i) => ({ ...SANTA, is: { hat: `h${i}` } })))
 
-// ---- One of him, played the way `clawd.tsx` plays him ----
+// ---- One of him, played the way `ollie.tsx` plays him ----
 
 type Actor = {
   live: Live
@@ -624,7 +624,7 @@ test('with motion turned down he simply has it on', () => {
 
 const beside = (floatColumns: number) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns, isWorking: false, view: {} },
@@ -647,7 +647,7 @@ const outfitIn = (parts: readonly Part[]): string[] => {
 }
 /** Everything of a picture but his eyes, which may be blinking. */
 const pictureOf = (parts: readonly Part[]): Part[] => parts.filter(([, , , , color]) => color !== INK)
-const seenIn = async (ui: Mounted, name = 'clawd-0'): Promise<Part[]> =>
+const seenIn = async (ui: Mounted, name = 'ollie-0'): Promise<Part[]> =>
   (await ui.findAll({ type: 'Box', in: name }))
     .filter(({ props }) => typeof props.backgroundColor === 'string')
     .map(({ props }) => {
@@ -746,7 +746,7 @@ test('two parts that touch still do on the screen, at any scaling and wherever t
   await first.unmount()
   const ui = await $.ui.mount(beside(80))
   await ui.advance(100)
-  const boxes = (await ui.findAll({ type: 'Box', in: 'clawd-0' })).filter(({ props }) => typeof props.backgroundColor === 'string').map(({ props }) => props)
+  const boxes = (await ui.findAll({ type: 'Box', in: 'ollie-0' })).filter(({ props }) => typeof props.backgroundColor === 'string').map(({ props }) => props)
   const parts = await seenIn(ui)
   await ui.unmount()
   // As the app does it: a column is 7.2 pixels wide and a row 16 high, a place counts to three decimals, and everything is cut off at a 64th.

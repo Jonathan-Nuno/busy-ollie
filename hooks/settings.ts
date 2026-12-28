@@ -42,7 +42,7 @@ function settings($: EngineInterface): readonly AnySetting[] {
   return [
     settingOf<number>({
       id: 'company',
-      title: 'Minis beside him',
+      title: 'Pups beside him',
       ...(!terminal.isClassic && { aside: '(one fits here)' }),
       options: COMPANY,
       now: () => companyNow($),

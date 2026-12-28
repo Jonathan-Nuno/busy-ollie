@@ -2,7 +2,7 @@
 export type OwnWork = 'command' | 'reply' | 'code' | 'read' | 'web'
 /** What his screen can show: his own work, how his agents are getting on while he has none, or that he can't get through. */
 export type ScreenAct = OwnWork | 'team' | 'stuck'
-/** What Clawd is acting out. He ponders on his feet before the work starts, and thinks at his computer after that.
+/** What Ollie is acting out. He ponders on his feet before the work starts, and thinks at his computer after that.
  * Interrupted there, he pauses where he is; `lost` is the same after he never got through. Out of usage, he is `spent`. */
 export type Act = 'idle' | 'ponder' | 'think' | 'pause' | 'lost' | 'spent' | 'compact' | 'done' | ScreenAct
 /** How an agent ended that didn't finish: something went wrong, or it was stopped. */
@@ -110,7 +110,7 @@ export type Stage = { take: number; isOff: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
-    'busy-clawd': {
+    'busy-ollie': {
       crew: Doing
       stage: Stage
       outfit: Picked | null

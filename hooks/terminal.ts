@@ -56,11 +56,11 @@ export const roomInClassic = (columns: number, rows: number): number | undefined
   return free < 0 || rows < LEAST_ROWS ? undefined : Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / ACROSS)))
 }
 
-/** What `/clawd` says if there is no place for him, or not even in the other layout as everything is read out, and if nothing can be opened at all, and what a right-click says if only that one doesn't open it. */
-export const NO_PLACE = 'Clawd lives in the fullscreen layout: type /tui fullscreen. Or type /clawd on, and he comes by here while Claude works.'
-export const READ_OUT = 'Clawd is only a drawing, so he isn’t there in screen reader mode.'
-/** What it says in the classic layout after `/clawd on` and `/clawd off`. */
-export const COMES = `Clawd now stands above the message box while Claude works, if the window is at least ${LEAST_ROWS} rows high. Type /clawd off to stop that, or /clawd for his wardrobe.`
-export const STAYS_AWAY = 'Clawd stays away from this layout. Type /clawd on to have him back, or /tui fullscreen for the layout he lives in.'
-export const TYPE_IT = 'Type /clawd to open Clawd’s wardrobe'
-export const NOWHERE = 'Clawd’s wardrobe can’t be opened here. He is in the desktop app, and in a terminal’s fullscreen layout.'
+/** What `/ollie` says if there is no place for him, or not even in the other layout as everything is read out, and if nothing can be opened at all, and what a right-click says if only that one doesn't open it. */
+export const NO_PLACE = 'Ollie lives in the fullscreen layout: type /tui fullscreen. Or type /ollie on, and he comes by here while Claude works.'
+export const READ_OUT = 'Ollie is only a drawing, so he isn’t there in screen reader mode.'
+/** What it says in the classic layout after `/ollie on` and `/ollie off`. */
+export const COMES = `Ollie now stands above the message box while Claude works, if the window is at least ${LEAST_ROWS} rows high. Type /ollie off to stop that, or /ollie for his wardrobe.`
+export const STAYS_AWAY = 'Ollie stays away from this layout. Type /ollie on to have him back, or /tui fullscreen for the layout he lives in.'
+export const TYPE_IT = 'Type /ollie to open Ollie’s wardrobe'
+export const NOWHERE = 'Ollie’s wardrobe can’t be opened here. He is in the desktop app, and in a terminal’s fullscreen layout.'

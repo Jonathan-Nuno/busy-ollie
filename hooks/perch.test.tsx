@@ -83,7 +83,7 @@ test('holding still he is simply where he should be, after the same moment', () 
   expect(new Set(down)).toEqual(new Set([2, 0]))
 })
 
-const PLACE = { plugin: 'busy-clawd', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} } } as const
+const PLACE = { plugin: 'busy-ollie', component: 'BesidePrompt', requestId: 'site:beside-prompt', props: { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} } } as const
 const quiet = (on: On): ReturnType<typeof mock.clock> => {
   mock.env(on, { TERM: 'xterm-256color' })
   mock.store(on)
@@ -101,8 +101,8 @@ test('drawn, he goes up onto a tip and down again, and a click still finds him',
   const ui = await $.ui.mount({ ...PLACE, surface: 'terminal' })
   // What is around is cut to as much as he has.
   await ui.resize({ columns: columnsFor(1), rows: ROOMY })
-  const over = async (): Promise<unknown> => (await ui.findAll({ type: 'Box', in: 'clawd-0' })).find(({ props }) => props.flexDirection === 'column')?.props.paddingTop
-  const looks = async (): Promise<string> => (await ui.findAll({ type: 'Text', in: 'clawd-0' })).map(({ text }) => text).join('')
+  const over = async (): Promise<unknown> => (await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => props.flexDirection === 'column')?.props.paddingTop
+  const looks = async (): Promise<string> => (await ui.findAll({ type: 'Text', in: 'ollie-0' })).map(({ text }) => text).join('')
   const pass = async (ms: number): Promise<void> => {
     for (let at = 0; at < ms; at += FRAME_MS) await ui.advance(FRAME_MS)
   }
@@ -129,7 +129,7 @@ test('drawn afresh with something there already, he is on it at once', async ($,
   await ui.resize({ columns: columnsFor(1), rows: ROOMY })
   await ui.setBeneath([line(1)])
   await ui.advance(FRAME_MS * 2)
-  expect((await ui.findAll({ type: 'Box', in: 'clawd-0' })).find(({ props }) => props.flexDirection === 'column')?.props.paddingTop).toBe(2)
+  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).find(({ props }) => props.flexDirection === 'column')?.props.paddingTop).toBe(2)
   await clock.advance(10)
   await ui.unmount()
 })
@@ -142,6 +142,6 @@ test('in the app he is where he always was', async ($, on) => {
   await ui.resize({ columns: 90, rows: 4 })
   await ui.setBeneath([{ x: 0, y: 0, columns: 90, rows: 4, kind: 'interface' }])
   await ui.advance(400)
-  expect((await ui.findAll({ type: 'Box', in: 'clawd-0' })).some(({ props }) => 'paddingTop' in props)).toBe(false)
+  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => 'paddingTop' in props)).toBe(false)
   await ui.unmount()
 })

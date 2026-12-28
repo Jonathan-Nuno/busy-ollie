@@ -16,7 +16,7 @@ import { FROM_RIGHT, roomInClassic, roomInTerminal, styleHere, terminal } from '
 
 /**
  * Where he stands: beside the message box or, in a terminal's classic layout, on rows of his own above it. Here is how much
- * room there is and what his drawing is given. `clawd.tsx` draws him.
+ * room there is and what his drawing is given. `ollie.tsx` draws him.
  */
 
 /** Columns kept free at the message box's left end, where the app says `5 subagents working`. */
@@ -53,7 +53,7 @@ export async function besidePrompt($: EngineInterface, e: RenderInput<'BesidePro
   return (
     <Box width={0} height={0}>
       <Box position="absolute" anchor="above" right={FROM_RIGHT} bottom={isTerminal ? -LOWER : 0} width={columns} height={rows}>
-        <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
+        <Client key={nameOf(now)} module="./ollie.tsx" width={columns} height={rows} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
       </Box>
     </Box>
   )
@@ -80,13 +80,13 @@ export async function abovePrompt($: EngineInterface, e: RenderInput<'AbovePromp
 
   return (
     <Box width={e.props.bodyColumns} height={ROWS} justifyContent="flex-end">
-      <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={ROWS} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), style: await styleHere($), ...(terminal.isPlain && { isPlain: true }), isUp: here === 'here' }} />
+      <Client key={nameOf(now)} module="./ollie.tsx" width={columns} height={ROWS} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), style: await styleHere($), ...(terminal.isPlain && { isPlain: true }), isUp: here === 'here' }} />
     </Box>
   )
 }
 /** The rows above the message box with his at the end, as he is to stand on it, or nothing if they are fine as they are. */
 export const hisRowLast = <T extends { plugin: string }>(rows: readonly T[]): T[] | undefined => {
-  const isHis = ({ plugin }: T): boolean => plugin === 'busy-clawd'
+  const isHis = ({ plugin }: T): boolean => plugin === 'busy-ollie'
   if (!terminal.isClassic || !rows.slice(0, -1).some(isHis)) return undefined
 
   return [...rows.filter(row => !isHis(row)), ...rows.filter(isHis)]

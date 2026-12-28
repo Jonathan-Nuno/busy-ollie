@@ -7,7 +7,7 @@ export type Part = readonly [number, number, number, number, string]
  */
 export const PER_COLUMN = 16 / 3
 export const PER_ROW = 12
-/** Clawd's own space, and what each helper beside him adds. */
+/** Ollie's own space, and what each helper beside him adds. */
 export const WIDTH = 96
 export const HELPER_WIDTH = 38
 /** Where a helper's own art begins in that, with room to its left for wings or a wide brim. */
@@ -51,7 +51,7 @@ export const LEFT = 12
 /** All that shows of what is being drawn, for a page under the edges of its screen. */
 type Window = { left: number; top: number; right: number; bottom: number }
 /**
- * The drawing under way. `origin` is where the art's own left edge is: Clawd's, or a helper's. `drop` is how far down
+ * The drawing under way. `origin` is where the art's own left edge is: Ollie's, or a helper's. `drop` is how far down
  * it has slipped behind the message box, which hides what is below its edge. `isBlinking` shuts eyes that are open.
  * `window` is all that shows of it for now, if not everything. `into` is how much he is still in the middle of
  * passing the time: 1 while he is, falling to 0 as he puts it away. `lean` is how far he leans toward his screen, off his
@@ -244,7 +244,7 @@ export const pupBody = (x: number, y: number, h: number): void => {
   ;[paint.pup] = laid(() => fur(x, y, 12, h))
 }
 
-// ---- Clawd's own pieces ----
+// ---- Ollie's own pieces ----
 
 /** With `peek` only his right eye is open, and with `stir` it is on its way there. */
 export type Look = 'open' | 'shut' | 'happy' | 'peek' | 'stir'

@@ -42,14 +42,14 @@ const WHO: Readonly<Record<string, 'note' | 'agent' | 'schedule'>> = { 'task-not
 /** Why a response ended in an error, as far as that matters to him. */
 const WHY: Readonly<Record<string, 'noAnswer' | 'noUsage'>> = { overloaded: 'noAnswer', server_error: 'noAnswer', rate_limit: 'noUsage', billing_error: 'noUsage' }
 
-/** `/clawd`, which opens his wardrobe at once, whatever Claude is doing. He gets by without it, if it can't be had: someone may have a command of their own by that name. */
+/** `/ollie`, which opens his wardrobe at once, whatever Claude is doing. He gets by without it, if it can't be had: someone may have a command of their own by that name. */
 let hasCommand = false
 async function addCommand($: EngineInterface): Promise<void> {
-  await $.command.register({ name: 'clawd', description: 'Open Clawd’s wardrobe', immediate: true })
+  await $.command.register({ name: 'ollie', description: 'Open Ollie’s wardrobe', immediate: true })
   hasCommand = true
 }
 
-/** What `/clawd` answers in the classic layout. Nothing, if it is to open his wardrobe: that is of no use where he never comes. */
+/** What `/ollie` answers in the classic layout. Nothing, if it is to open his wardrobe: that is of no use where he never comes. */
 async function answerInClassic($: EngineInterface, typed: string): Promise<string | undefined> {
   if (await isReadOut($)) return READ_OUT
   const word = typed.trim().toLowerCase()
@@ -87,7 +87,7 @@ export const register: Register = on => {
       // An older one, where he can't tell a no from an answer.
     }
     terminal.isHere = e.surface === 'terminal'
-    // Waited for, or `/clawd` as the first thing anyone types would go to Claude.
+    // Waited for, or `/ollie` as the first thing anyone types would go to Claude.
     await addCommand($).catch(() => undefined)
     // First of all, as he may be drawn any moment now.
     void lookAtLastArrival($).catch(() => undefined)
@@ -275,7 +275,7 @@ export const register: Register = on => {
   })
 
   // The same for whoever would rather type, or whose terminal keeps right-clicks to itself.
-  on('command.run', { command: 'clawd' }, async ($, e, next) => {
+  on('command.run', { command: 'ollie' }, async ($, e, next) => {
     if (!hasCommand) return next(e)
     const text = terminal.isHere && !e.presentation.isFullscreen ? await answerInClassic($, e.args) : undefined
     if (text !== undefined) return { text, isTextDisplayOnly: true }

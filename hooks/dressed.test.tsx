@@ -40,7 +40,7 @@ const SHARE = 32
 const TURN = 0
 const shared = <T,>(all: readonly T[], story: number, share = SHARE): T[] => all.filter((_, i) => (i + story + TURN) % share === 0)
 
-// ---- Played by hand, the way `clawd.tsx` does it ----
+// ---- Played by hand, the way `ollie.tsx` does it ----
 
 /** A story: how it starts, what comes when, and when he is clicked. */
 type Story = { from?: Partial<Doing>; news?: [number, Partial<Doing>][]; click?: number; room?: number; frames: number; idle?: number; free?: number; set?: Partial<Live>; wears?: Outfit }

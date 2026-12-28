@@ -24,7 +24,7 @@ const SECOND = 30
 
 const doing = (act: Act, helpers: number[] = [], computer = 1): Doing => ({ act, task: 'reply', computer, helpers, born: 9 })
 
-// ---- One of him, played the way `clawd.tsx` plays him ----
+// ---- One of him, played the way `ollie.tsx` plays him ----
 
 type Actor = { live: Live; room: number; now: () => Part[]; skip: (frames: number) => void; next: () => Part[]; click: (x: number, y: number) => void; clickHim: () => void; clickMini: (id: number) => void }
 const actor = (live: Live, room = 0, isStill = false): Actor => {
@@ -678,7 +678,7 @@ test('with everyone waving at once it all stays inside its space and small enoug
 
 const beside = (floatColumns: number) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns, isWorking: false, view: {} },
@@ -716,7 +716,7 @@ test('a real press on him gets a smile, and the right button, hovering, letting 
   // With room for minis but none there, and in a window with no room for any.
   for (const [floatColumns, room] of [[150, MOST_HELPERS], [80, 0]] as const) {
     const ui = await $.ui.mount(beside(floatColumns))
-    const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' }))
+    const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
     const smilesAfter = async (event: ClientPointerEvent): Promise<boolean> => {
       await ui.pointer(event)
       let has = false
@@ -752,7 +752,7 @@ test('a press is felt without the fraction of a cell too', async ($, on) => {
   await ui.advance(100)
   await ui.pointer({ type: 'down', x: 6, y: 3, button: 'left' })
   await ui.advance(200)
-  expect(isSmiling(partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' })))).toBe(true)
+  expect(isSmiling(partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' })))).toBe(true)
   await ui.unmount()
 })
 
@@ -760,7 +760,7 @@ test('a real press on any of several minis makes that one wave and no other, and
   engine(on)
   const ui = await $.ui.mount(beside(150))
   const room = MOST_HELPERS
-  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'clawd-0' }))
+  const drawn = async (): Promise<Part[]> => partsOf(await ui.findAll({ type: 'Box', in: 'ollie-0' }))
   const watch = async (): Promise<{ who: number[]; isHis: boolean }> => {
     const who = new Set<number>()
     let isHis = false

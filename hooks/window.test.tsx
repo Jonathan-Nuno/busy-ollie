@@ -9,10 +9,10 @@ import { RACKS } from './window'
 
 const window = <S extends 'desktop' | 'terminal' | 'vscode' | 'mobile'>(surface: S, bodyColumns = 67, placement: 'dock' | 'widget' = 'dock') =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'Pane',
     requestId: 'wardrobe',
-    props: { title: 'Clawd’s wardrobe', isFocused: false, bodyColumns, placement, scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Ollie’s wardrobe', isFocused: false, bodyColumns, placement, scroll: { offset: 0, bodyRows: 40 }, view: {} },
     surface,
   }) as const
 /** What stands in for Claude Code itself. It has a store, and says how often something was opened. */
@@ -69,7 +69,7 @@ test('it opens when he asks for it, and never by itself', async ($, on) => {
   const { opened } = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const him = await $.ui.mount({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} },
@@ -85,7 +85,7 @@ test('it opens when he asks for it, and never by itself', async ($, on) => {
   await him.post({ wardrobe: true })
   // It is the same one each time, beside the chat, and nobody's typing is taken away.
   expect(opened).toHaveLength(2)
-  for (const one of opened) expect(one).toEqual({ id: 'wardrobe', title: 'Clawd’s wardrobe', columns: 72 })
+  for (const one of opened) expect(one).toEqual({ id: 'wardrobe', title: 'Ollie’s wardrobe', columns: 72 })
   await him.unmount()
 })
 
@@ -224,7 +224,7 @@ test('a look is saved with the star and taken out with it, and dresses them agai
   await go(ui, 'who-0', 'tab-favourites')
   // The newest comes first, each is called after the crew it is or what he has on, and the one that is on is marked.
   const cards = await buttons(ui, 'saved')
-  expect(cards.map(one => labelOf(one).replace(', on now', ''))).toEqual(['Just the minis', saysOf(mixed.him).split(', ').slice(0, 2).join(', '), first[1].name])
+  expect(cards.map(one => labelOf(one).replace(', on now', ''))).toEqual(['Just the pups', saysOf(mixed.him).split(', ').slice(0, 2).join(', '), first[1].name])
   expect(await marked(ui)).toEqual([cards[0]?.key])
   await go(ui, cards[2]?.key ?? '')
   expect(await worn(ui)).toEqual(sayAll(a))

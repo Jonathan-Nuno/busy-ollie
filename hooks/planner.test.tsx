@@ -14,10 +14,10 @@ import { NOBODY } from './wardrobe'
 const at = (year: number, month: number, day: number, hour = 0, minute = 0): number => new Date(year, month - 1, day, hour, minute).getTime()
 const pane = <S extends 'desktop' | 'terminal' | 'vscode' | 'mobile'>(surface: S, bodyColumns = 67) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'Pane',
     requestId: 'wardrobe',
-    props: { title: 'Clawd’s wardrobe', isFocused: false, bodyColumns, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Ollie’s wardrobe', isFocused: false, bodyColumns, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     surface,
   }) as const
 /** What stands in for Claude Code, and what is in its store: as it was given, and as it was written since. */
@@ -131,7 +131,7 @@ for (const surface of SURFACES) {
     await says('Sundays, 17:30')
     await go(ui, 'plan-day-3', 'plan-day-0', 'plan-day-1')
     await says('Mon, Wed, 17:30')
-    expect(await chosen(ui)).toEqual([...(surface === 'desktop' ? [] : ['Outfits', 'Clawd', 'Schedule']), 'Some days', 'Monday', 'Wednesday'])
+    expect(await chosen(ui)).toEqual([...(surface === 'desktop' ? [] : ['Outfits', 'Ollie', 'Schedule']), 'Some days', 'Monday', 'Wednesday'])
     await go(ui, 'plan-which-weekend')
     await says('Weekends, 17:30')
     // Dates begin with today, all day, and the last goes along with the first.

@@ -321,7 +321,7 @@ const blank = (x: number, y: number, w: number, h: number, t: number): void => {
   if (t % 10 < 5) r(x + 6, y + 1, 2, 3, TERM_GREEN)
 }
 
-// ---- Clawd ----
+// ---- Ollie ----
 
 /**
  * How he sits at a computer: typing, only scrolling, trying to get through, or still while he thinks. `beat` is how far

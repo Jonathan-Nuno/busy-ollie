@@ -13,7 +13,7 @@ import { sillyFor } from './thoughts'
 
 const beside = ({ floatColumns = 40, floatRows = 8 } = {}) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: { maxColumns: 50, floatRows, floatColumns, isWorking: false, view: {} },
@@ -57,7 +57,7 @@ const turnUp = async ($: Engine, { clock }: { clock: ReturnType<typeof mock.cloc
   await ui.unmount()
 }
 type Drawn = { find: (query: { type: 'Client' }) => Promise<unknown>; findAll: (query: { type: 'Text' | 'Box'; in: string }) => Promise<readonly { text: string; props: Record<string, unknown> }[]> }
-const textsOf = async (ui: Drawn) => ui.findAll({ type: 'Text', in: 'clawd-0' })
+const textsOf = async (ui: Drawn) => ui.findAll({ type: 'Text', in: 'ollie-0' })
 /** Everything he is made of, in one line, and only what has his eyes in it. */
 const lineOf = async (ui: Drawn): Promise<string> => (await textsOf(ui)).map(({ text }) => text).join('')
 const lookOf = async (ui: Drawn): Promise<string> => JSON.stringify((await textsOf(ui)).filter(({ props }) => props.color === NIGHT || props.backgroundColor === NIGHT).map(({ text, props }) => [text, props.color]))
@@ -72,7 +72,7 @@ test('in a terminal he is nothing but characters, as wide and as high as he says
   expect([...line].every(one => BLOCKS.includes(one))).toBe(true)
   expect((await textsOf(ui)).some(({ props }) => props.color === CLAY || props.backgroundColor === CLAY)).toBe(true)
   // Whatever he doesn't cover shows what is behind it.
-  expect((await ui.findAll({ type: 'Box', in: 'clawd-0' })).some(({ props }) => 'backgroundColor' in props)).toBe(false)
+  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => 'backgroundColor' in props)).toBe(false)
   expect((await ui.find({ type: 'Client' }))?.props).toMatchObject({ width: columnsFor(1), height: HIGH })
   await ui.unmount()
 })
@@ -198,8 +198,8 @@ test('the app draws him as it always has, whatever he is made of in a terminal',
   await turnUp($, seen)
   const ui = await $.ui.mount({ ...beside({ floatColumns: 150, floatRows: 14 }), surface: 'desktop' })
   await wait(ui, 2)
-  expect(await ui.findAll({ type: 'Text', in: 'clawd-0' })).toHaveLength(0)
-  expect((await ui.findAll({ type: 'Box', in: 'clawd-0' })).some(({ props }) => props.backgroundColor === CLAY)).toBe(true)
+  expect(await ui.findAll({ type: 'Text', in: 'ollie-0' })).toHaveLength(0)
+  expect((await ui.findAll({ type: 'Box', in: 'ollie-0' })).some(({ props }) => props.backgroundColor === CLAY)).toBe(true)
   await ui.unmount()
 })
 
@@ -289,12 +289,12 @@ test('he turns up there as well, and only once', async ($, on) => {
 })
 
 const START = { cwd: '/', surface: 'terminal', isInteractive: true } as const
-const typed = (isFullscreen: boolean) => ({ command: 'clawd', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen, columns: 120 } }) as const
+const typed = (isFullscreen: boolean) => ({ command: 'ollie', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen, columns: 120 } }) as const
 
-test('`/clawd` is there from the start, and opens the wardrobe where it can be used by keyboard', async ($, on) => {
+test('`/ollie` is there from the start, and opens the wardrobe where it can be used by keyboard', async ($, on) => {
   const { opened, commands } = engine(on)
   await $.session.start(START)
-  expect(commands).toEqual([expect.objectContaining({ name: 'clawd', immediate: true })])
+  expect(commands).toEqual([expect.objectContaining({ name: 'ollie', immediate: true })])
   expect((await $.command.run(typed(true))).text).toBe(undefined)
   expect(opened).toEqual([expect.objectContaining({ id: 'wardrobe', focus: true, closeOnEscape: true })])
 })
@@ -317,11 +317,11 @@ test('in the app it opens the same window as a right-click on him, and takes no 
   await ui.post({ wardrobe: true })
   expect(opened).toHaveLength(2)
   expect(opened[1]).toEqual(opened[0])
-  expect(opened[0]).toEqual({ id: 'wardrobe', title: 'Clawd’s wardrobe', columns: 72 })
+  expect(opened[0]).toEqual({ id: 'wardrobe', title: 'Ollie’s wardrobe', columns: 72 })
   await ui.unmount()
 })
 
-test('a `/clawd` that is somebody else’s does what it always did', async ($, on) => {
+test('a `/ollie` that is somebody else’s does what it always did', async ($, on) => {
   const opened: unknown[] = []
   mock.clock(on, { now: 1_000_000 })
   mock.store(on)
@@ -377,16 +377,16 @@ test('where a right-click may not open anything it says what to type', async ($,
   await ui.post({ wardrobe: true })
   await ui.advance(100)
   expect(opened).toHaveLength(1)
-  expect(toasts).toEqual([expect.stringContaining('/clawd')])
+  expect(toasts).toEqual([expect.stringContaining('/ollie')])
   await ui.unmount()
 })
 
 const pane = (placement: 'dock' | 'inline', isFocused = true) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'Pane',
     requestId: 'wardrobe',
-    props: { title: 'Clawd’s wardrobe', isFocused, bodyColumns: 38, placement, scroll: { offset: 0, bodyRows: 30 }, view: {} },
+    props: { title: 'Ollie’s wardrobe', isFocused, bodyColumns: 38, placement, scroll: { offset: 0, bodyRows: 30 }, view: {} },
     surface: 'terminal',
   }) as const
 
@@ -415,7 +415,7 @@ test('in his wardrobe everything is a button, and what is picked is on him at on
     // Nothing new before any of them, or the keys would end up on another one.
     expect((await buttons()).slice(0, keys.length)).toEqual(keys)
     await ui.press({ key: 'who-2' })
-    expect((await ui.find({ key: 'who-2' }))?.props.label).toBe('Mini 2 (on)')
+    expect((await ui.find({ key: 'who-2' }))?.props.label).toBe('Pup 2 (on)')
     if (placement === 'dock') expect((await picture()).includes(CLAY)).toBe(true)
     await ui.press({ key: 'undress-all' })
     expect(await buttons()).toEqual(keys)
@@ -454,7 +454,7 @@ test('without the variables, or without a way to add a command, he is there all 
 
 /** Has Claude Code draw its line with such a working word, and gives back what of it came through to where that is done. */
 const spinner = (word: string, surface: 'terminal' | 'desktop' = 'terminal') =>
-  ({ plugin: 'busy-clawd', component: 'Spinner', requestId: 's1', props: { word, message: null, suffix: '…', mode: 'thinking' }, surface }) as const
+  ({ plugin: 'busy-ollie', component: 'Spinner', requestId: 's1', props: { word, message: null, suffix: '…', mode: 'thinking' }, surface }) as const
 /** Everything he is told, and one short think after another until one of them is a silly one. */
 const thinks = ($: Engine, on: On) => {
   const told: Doing[] = []
@@ -510,7 +510,7 @@ test('the working word there says which silly thing he does, whether it is known
 test('in the schedule the keys stay where they are of use, though what was pressed may be gone', async ($, on) => {
   const seen = engine(on)
   const focused: unknown[] = []
-  on('ui.focus', { plugin: 'busy-clawd' }, (_, e) => {
+  on('ui.focus', { plugin: 'busy-ollie' }, (_, e) => {
     focused.push(e.element)
     return {}
   })
@@ -547,7 +547,7 @@ test('in the schedule the keys stay where they are of use, though what was press
 test('a second Enter on what is at the end of the list undresses nobody else', async ($, on) => {
   const seen = engine(on)
   const focused: unknown[] = []
-  on('ui.focus', { plugin: 'busy-clawd' }, (_, e) => {
+  on('ui.focus', { plugin: 'busy-ollie' }, (_, e) => {
     focused.push(e.element)
     return {}
   })

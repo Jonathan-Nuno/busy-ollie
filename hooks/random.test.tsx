@@ -323,7 +323,7 @@ for (const isMessy of [false, true]) {
         if (random() < 0.3) await now.pass(pick([500, 5000, 60_000, 600_000]))
         // Another mod's own use of a tool.
         if (random() < 0.2) await raise('tool.call', { tool: pick([...TOOLS, 'Agent']), tool_use_id: `mod${++ids}` })
-        if (random() < 0.2) await raise('ui.fault', { element: `clawd-${now.stage()?.take ?? 0}` })
+        if (random() < 0.2) await raise('ui.fault', { element: `ollie-${now.stage()?.take ?? 0}` })
         for (const [id, status] of agents) if (status === 'running' && random() < 0.5) await over(now, id)
       }
       for (const [id] of agents) await over(now, id)

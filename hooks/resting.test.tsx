@@ -13,14 +13,14 @@ const SURFACES = ['desktop', 'terminal'] as const
 type Surface = (typeof SURFACES)[number]
 const spot = (surface: Surface) =>
   ({
-    plugin: 'busy-clawd',
+    plugin: 'busy-ollie',
     component: 'BesidePrompt',
     requestId: 'site:beside-prompt',
     props: surface === 'desktop' ? { maxColumns: 12, floatRows: 14, floatColumns: 150, isWorking: false, view: {} } : { maxColumns: 50, floatRows: 8, floatColumns: 40, isWorking: false, view: {} },
     surface,
   }) as const
 const wardrobe = (surface: Surface) =>
-  ({ plugin: 'busy-clawd', component: 'Pane', requestId: 'wardrobe', props: { title: 'Clawd’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }, surface }) as const
+  ({ plugin: 'busy-ollie', component: 'Pane', requestId: 'wardrobe', props: { title: 'Ollie’s wardrobe', isFocused: true, bodyColumns: surface === 'terminal' ? 38 : 67, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} }, surface }) as const
 
 const engine = (on: On, kept: Map<string, unknown>): ReturnType<typeof mock.clock> => {
   const clock = mock.clock(on, { now: NOW })
@@ -42,7 +42,7 @@ const engine = (on: On, kept: Map<string, unknown>): ReturnType<typeof mock.cloc
   return clock
 }
 type Mounted = { advance: (ms: number) => Promise<unknown>; findAll: (query: { type: 'Box' | 'Text'; in: string }) => Promise<readonly { text: string; props: Record<string, unknown> }[]>; find: (query: { type: 'Client' }) => Promise<{ props: Record<string, unknown> } | undefined> }
-const look = async (ui: Mounted): Promise<string> => JSON.stringify([...(await ui.findAll({ type: 'Box', in: 'clawd-0' })), ...(await ui.findAll({ type: 'Text', in: 'clawd-0' }))].map(({ text, props }) => [text, props]))
+const look = async (ui: Mounted): Promise<string> => JSON.stringify([...(await ui.findAll({ type: 'Box', in: 'ollie-0' })), ...(await ui.findAll({ type: 'Text', in: 'ollie-0' }))].map(({ text, props }) => [text, props]))
 const film = async (ui: Mounted, frames: number): Promise<Set<string>> => {
   const seen = new Set<string>()
   for (let i = 0; i < frames; i++) {

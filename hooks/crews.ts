@@ -30,7 +30,7 @@ export const CREWS: Record<string, Crew> = {
     ],
   },
   hospital: {
-    name: 'Dr Clawd',
+    name: 'Dr Ollie',
     him: { hat: 'mirror', clothes: 'lab', accessory: 'stethoscope' },
     minis: [
       { hat: 'nurse', clothes: 'scrubs' },
